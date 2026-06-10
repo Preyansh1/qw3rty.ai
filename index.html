@@ -285,7 +285,6 @@
 
     .logo-char {
       display: inline-block;
-      opacity: 0;
       color: var(--white);
     }
 
@@ -1269,16 +1268,15 @@
           { x: 150, y: -150, r: -90 },
         ];
         const d = dirs[i % dirs.length];
-        gsap.from(char, {
-          x: d.x,
-          y: d.y,
-          rotation: d.r,
-          opacity: 0,
-          scale: 0,
-          duration: 1.2,
-          delay: i * 0.05,
-          ease: 'elastic.out(1, 0.5)',
-        });
+        gsap.fromTo(char,
+          { x: d.x, y: d.y, rotation: d.r, opacity: 0, scale: 0 },
+          {
+            x: 0, y: 0, rotation: 0, opacity: 1, scale: 1,
+            duration: 1.2,
+            delay: i * 0.05,
+            ease: 'elastic.out(1, 0.5)',
+          }
+        );
       });
     }
 
