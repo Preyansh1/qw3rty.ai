@@ -1,0 +1,18 @@
+version: "3.8"
+services:
+  qw3rty:
+    build: .
+    container_name: qw3rty-ai
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      ADMIN_USERNAME: nothingmch69m10
+      # Use ADMIN_PASSWORD_HASH_B64 (base64-encoded bcrypt hash) to avoid
+      # shell $ expansion issues. Generate with: node gen-hash.js
+      ADMIN_PASSWORD_HASH_B64: JDJiJDEyJHlLU1FIMmt1akJvMnhQOWNTa25ONE9WWjg3enpxWk1VajJ0dEpxdjJmenN6ak54VDFqaHRt
+      SESSION_SECRET: 1756644c0e508e6874739be31ff97b788099daae0715bd274343f7c18068a888
+      COOKIE_DOMAIN: .qw3rty.ai
+      AGENT_VAULT_PATH: x7k9m2p4q8w3n6j1

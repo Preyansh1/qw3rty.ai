@@ -12,7 +12,6 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 const ADMIN_USERNAME = process.env.ADMIN_USERNAME || 'nothingmch69m10';
-const ADMIN_PASSWORD_HASH = process.env.ADMIN_PASSWORD_HASH;
 const SESSION_SECRET = process.env.SESSION_SECRET;
 const COOKIE_DOMAIN = process.env.COOKIE_DOMAIN || '.qw3rty.ai';
 const AGENT_VAULT = process.env.AGENT_VAULT_PATH || 'x7k9m2p4q8w3n6j1';
@@ -20,10 +19,36 @@ const AGENT_CONSOLE = `/v1/${AGENT_VAULT}`;
 const AGENT_ORIGIN = 'https://agent.qw3rty.ai';
 const MAIN_ORIGIN = 'https://qw3rty.ai';
 
-if (!ADMIN_PASSWORD_HASH || !SESSION_SECRET) {
-  console.error('FATAL: Set ADMIN_PASSWORD_HASH and SESSION_SECRET environment variables.');
+if (!SESSION_SECRET) {
+  console.error('FATAL: Set SESSION_SECRET environment variable.');
   process.exit(1);
 }
+
+// Resolve admin password hash: try ADMIN_PASSWORD_HASH first, then
+// ADMIN_PASSWORD_HASH_B64 (base64 to avoid shell $ expansion), then
+// ADMIN_PASSWORD (plaintext, hashed at startup as last resort).
+function resolveAdminHash() {
+  const raw = process.env.ADMIN_PASSWORD_HASH || '';
+  if (raw.startsWith('$2')) return raw;
+
+  const b64encoded = process.env.ADMIN_PASSWORD_HASH_B64 || '';
+  if (b64encoded) {
+    const decoded = Buffer.from(b64encoded, 'base64').toString('utf8');
+    if (decoded.startsWith('$2')) return decoded;
+    console.warn('ADMIN_PASSWORD_HASH_B64 set but does not decode to a valid bcrypt hash');
+  }
+
+  const plain = process.env.ADMIN_PASSWORD || '';
+  if (plain) {
+    console.warn('Using ADMIN_PASSWORD (plaintext) — set ADMIN_PASSWORD_HASH for production.');
+    return bcrypt.hashSync(plain, 12);
+  }
+
+  console.error('FATAL: Set ADMIN_PASSWORD_HASH, ADMIN_PASSWORD_HASH_B64, or ADMIN_PASSWORD.');
+  process.exit(1);
+}
+
+const ADMIN_PASSWORD_HASH = resolveAdminHash();
 
 app.set('trust proxy', 1);
 
@@ -107,6 +132,18 @@ const loginLimiter = rateLimit({
   handler: (_req, res) => {
     res.status(429).json({ error: 'Too many attempts. Try again in 15 minutes.' });
   },
+});
+
+app.get('/api/health', (_req, res) => {
+  const bcryptValid = ADMIN_PASSWORD_HASH && ADMIN_PASSWORD_HASH.startsWith('$2');
+  res.json({
+    status: 'ok',
+    bcryptHashValid: !!bcryptValid,
+    bcryptHashPrefix: ADMIN_PASSWORD_HASH ? ADMIN_PASSWORD_HASH.substring(0, 10) + '...' : 'MISSING',
+    hostname: _req.hostname,
+    sessionSecretSet: !!SESSION_SECRET,
+    nodeEnv: process.env.NODE_ENV || 'not set',
+  });
 });
 
 app.use((req, res, next) => {

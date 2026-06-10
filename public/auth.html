@@ -124,6 +124,7 @@
       <p class="error" id="errorMsg"></p>
     </form>
     <p class="secure-note">256-BIT TLS · HTTPONLY COOKIES · ZERO PUBLIC SIGNUP</p>
+    <p style="margin-top:0.5rem;font-family:var(--font-mono);font-size:8px;letter-spacing:0.1em;color:var(--muted);text-align:center;opacity:0.4;">?debug for diagnostics</p>
   </div>
 
   <script>
@@ -174,6 +175,8 @@
     })();
 
     let csrfToken = '';
+    const urlParams = new URLSearchParams(window.location.search);
+    const debugMode = urlParams.has('debug');
 
     async function loadCsrf() {
       try {
@@ -181,8 +184,9 @@
         const data = await res.json();
         csrfToken = data.csrfToken || '';
       } catch {
-        document.getElementById('errorMsg').textContent = 'Unable to initialize secure session. Refresh the page.';
-        document.getElementById('errorMsg').classList.add('show');
+        const errEl = document.getElementById('errorMsg');
+        errEl.textContent = 'Unable to initialize secure session. Refresh the page.';
+        errEl.classList.add('show');
       }
     }
 
@@ -196,6 +200,26 @@
           location.href = 'https://agent.qw3rty.ai/v1/x7k9m2p4q8w3n6j1';
         }
       } catch { /* show form anyway */ }
+    }
+
+    async function runDiagnostics() {
+      const diagDiv = document.createElement('div');
+      diagDiv.style.cssText = 'margin-top:1rem;padding:0.75rem;background:rgba(0,0,0,0.8);border:1px solid rgba(255,255,255,0.15);border-radius:8px;font-family:var(--font-mono);font-size:11px;line-height:1.6;color:#aaa;';
+      diagDiv.innerHTML = '<div style="color:var(--cyan);margin-bottom:0.5rem;">[ DIAGNOSTIC ]</div><div id="diagContent">Running...</div>';
+      document.querySelector('.panel').appendChild(diagDiv);
+      const dc = document.getElementById('diagContent');
+      try {
+        const h = await fetch('/api/health').then(r => r.json());
+        dc.innerHTML = `
+          Server: ${h.status}<br/>
+          Hash valid: ${h.bcryptHashValid}<br/>
+          Hash prefix: ${h.bcryptHashPrefix}<br/>
+          Hostname: ${h.hostname}<br/>
+          Session secret: ${h.sessionSecretSet}<br/>
+          Node env: ${h.nodeEnv}<br/>`;
+      } catch (e) {
+        dc.textContent = 'Health check failed: ' + e.message;
+      }
     }
 
     document.getElementById('loginForm').addEventListener('submit', async (e) => {
@@ -234,6 +258,7 @@
 
     loadCsrf();
     checkSession();
+    if (debugMode) runDiagnostics();
   </script>
 </body>
 </html>
