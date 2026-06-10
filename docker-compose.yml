@@ -10,9 +10,9 @@ services:
       NODE_ENV: production
       PORT: 3000
       ADMIN_USERNAME: nothingmch69m10
-      # Use ADMIN_PASSWORD_HASH_B64 (base64-encoded bcrypt hash) to avoid
-      # shell $ expansion issues. Generate with: node gen-hash.js
-      ADMIN_PASSWORD_HASH_B64: JDJiJDEyJHlLU1FIMmt1akJvMnhQOWNTa25ONE9WWjg3enpxWk1VajJ0dEpxdjJmenN6ak54VDFqaHRt
-      SESSION_SECRET: 1756644c0e508e6874739be31ff97b788099daae0715bd274343f7c18068a888
+      ADMIN_PASSWORD: admin123
+      # Or use ADMIN_PASSWORD_HASH_B64 (base64-encoded bcrypt hash) to avoid shell $ expansion:
+      # ADMIN_PASSWORD_HASH_B64: JDJiJDEyJHlYTDhBdjl2YTIzM0RXT1o0a0RkLy5nc01XazdIWlBGTlZhczF3NWZSLk1tL09rczJQNS8y
+      SESSION_SECRET: 154997f3fda2766d41aeff4a7d3f236088869a93d1616cee1562e9d8afb128ba
       COOKIE_DOMAIN: .qw3rty.ai
       AGENT_VAULT_PATH: x7k9m2p4q8w3n6j1

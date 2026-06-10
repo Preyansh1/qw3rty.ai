@@ -58,8 +58,9 @@ function resolveAdminHash() {
 
   // Emergency fallback: use a rescue hash hardcoded here
   // WARNING: For rescue only. Set ADMIN_PASSWORD_HASH_B64 in production.
-  console.warn('  → using compiled-in rescue hash. Set ADMIN_PASSWORD_HASH_B64 in Coolify env.');
-  return '$2b$12$yKSQH2kujBo2xP9cSknN4OVZ87zzqZMUj2ttJqv2fzszjNxT1jhtm';
+  // Password: admin123
+  console.warn('  → using compiled-in rescue hash (password: admin123). Set ADMIN_PASSWORD_HASH_B64 in Coolify env.');
+  return '$2b$12$yXL8Av9va233DWOZ4kDd/.gsMWk7HZPFNVas1w5fR.Mm/Oks2P5/2';
 }
 
 const ADMIN_PASSWORD_HASH = resolveAdminHash();
