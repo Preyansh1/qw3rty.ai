@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Access Terminal — qw3rty.ai</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --black: #000; --cyan: #00FFD1; --magenta: #FF2D78; --white: #fff; --muted: #888;
+      --font-display: 'Space Grotesk', sans-serif; --font-mono: 'Space Mono', monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-display); background: var(--black); color: var(--white);
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      padding: 1.5rem;
+    }
+    #three-canvas { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+    .scanlines {
+      position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0.04;
+      background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(255,255,255,0.03) 2px, rgba(255,255,255,0.03) 4px);
+    }
+    .vignette {
+      position: fixed; inset: 0; z-index: 2; pointer-events: none;
+      background: radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,0.92) 100%);
+    }
+    .back {
+      position: fixed; top: 1.5rem; left: 1.5rem; z-index: 50;
+      font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted);
+      text-decoration: none; letter-spacing: 0.12em;
+    }
+    .back:hover { color: var(--cyan); }
+    .panel {
+      position: relative; z-index: 10; width: min(440px, 100%);
+      padding: 2.5rem 2rem 2rem;
+      border: 1px solid rgba(0,255,209,0.35);
+      border-radius: 18px;
+      background: rgba(0, 0, 0, 0.92);
+      box-shadow: 0 0 80px rgba(0,255,209,0.12), inset 0 0 50px rgba(0,255,209,0.04);
+    }
+    .panel::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+      background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+    }
+    .eyebrow {
+      font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.28em;
+      color: var(--cyan); margin-bottom: 1rem;
+    }
+    h1 { font-size: 1.85rem; font-weight: 700; margin-bottom: 0.35rem; }
+    h1 span { color: var(--magenta); }
+    .sub {
+      font-family: var(--font-mono); font-size: 0.82rem; color: var(--muted);
+      margin-bottom: 2rem; line-height: 1.5;
+    }
+    label {
+      display: block; font-family: var(--font-mono); font-size: 10px;
+      letter-spacing: 0.22em; color: var(--muted); margin-bottom: 0.55rem;
+      text-transform: uppercase;
+    }
+    .field { margin-bottom: 1.35rem; }
+    input {
+      width: 100%; padding: 1rem 1.1rem;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(0,255,209,0.28);
+      border-radius: 10px; color: var(--white);
+      font-family: var(--font-mono); font-size: 0.95rem; outline: none;
+      transition: border-color 0.25s, box-shadow 0.25s;
+    }
+    input::placeholder { color: rgba(136,136,136,0.7); }
+    input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 1px rgba(0,255,209,0.3), 0 0 30px rgba(0,255,209,0.12);
+    }
+    .submit-btn {
+      width: 100%; margin-top: 0.75rem; padding: 1.05rem;
+      background: transparent; border: 1px solid var(--cyan); color: var(--cyan);
+      font-family: var(--font-mono); font-size: 0.82rem; font-weight: 700;
+      letter-spacing: 0.18em; border-radius: 10px; cursor: pointer;
+      transition: background 0.3s, color 0.3s, box-shadow 0.3s;
+    }
+    .submit-btn:hover:not(:disabled) {
+      background: var(--cyan); color: var(--black);
+      box-shadow: 0 0 45px rgba(0,255,209,0.35);
+    }
+    .submit-btn:disabled { opacity: 0.55; cursor: wait; }
+    .error {
+      display: none; margin-top: 1rem; padding: 0.85rem 1rem; border-radius: 8px;
+      background: rgba(255,45,120,0.12); border: 1px solid rgba(255,45,120,0.35);
+      font-family: var(--font-mono); font-size: 0.78rem; color: var(--magenta);
+      line-height: 1.4;
+    }
+    .error.show { display: block; }
+    .secure-note {
+      margin-top: 1.25rem; font-family: var(--font-mono); font-size: 9px;
+      letter-spacing: 0.14em; color: var(--muted); text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="three-canvas"></canvas>
+  <div class="scanlines"></div>
+  <div class="vignette"></div>
+  <a href="/" class="back">← BACK</a>
+
+  <div class="panel" id="panel">
+    <p class="eyebrow">[ SECURE ACCESS TERMINAL ]</p>
+    <h1>qw3rty<span>.ai</span></h1>
+    <p class="sub">Operator authentication required.<br/>Encrypted session · CSRF protected</p>
+
+    <form id="loginForm" method="post" action="/api/login">
+      <div class="field">
+        <label for="username">Operator ID</label>
+        <input type="text" id="username" name="username" placeholder="operator id" required autocomplete="username" spellcheck="false" />
+      </div>
+      <div class="field">
+        <label for="password">Access Key</label>
+        <input type="password" id="password" name="password" placeholder="••••••••••••" required autocomplete="current-password" />
+      </div>
+      <button type="submit" class="submit-btn" id="submitBtn">INITIALIZE SESSION →</button>
+      <p class="error" id="errorMsg"></p>
+    </form>
+    <p class="secure-note">256-BIT TLS · HTTPONLY COOKIES · ZERO PUBLIC SIGNUP</p>
+  </div>
+
+  <script>
+    (function bg() {
+      if (typeof THREE === 'undefined') return;
+      const canvas = document.getElementById('three-canvas');
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true });
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+      renderer.setSize(innerWidth, innerHeight);
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 1000);
+      camera.position.z = 48;
+      const group = new THREE.Group();
+      scene.add(group);
+      const pos = new Float32Array(400 * 3);
+      const col = new Float32Array(400 * 3);
+      for (let i = 0; i < 400; i++) {
+        pos[i*3]=(Math.random()-0.5)*150; pos[i*3+1]=(Math.random()-0.5)*150; pos[i*3+2]=(Math.random()-0.5)*150;
+        const c = new THREE.Color([0x00FFD1,0xFF2D78,0x7B2FFF][i%3]);
+        col[i*3]=c.r; col[i*3+1]=c.g; col[i*3+2]=c.b;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      group.add(new THREE.Points(geo, new THREE.PointsMaterial({
+        size: 0.35, vertexColors: true, transparent: true, opacity: 0.65,
+        blending: THREE.AdditiveBlending, depthWrite: false,
+      })));
+      const knot = new THREE.Mesh(
+        new THREE.TorusKnotGeometry(6.5, 0.9, 48, 8),
+        new THREE.MeshBasicMaterial({ color: 0x00FFD1, wireframe: true, transparent: true, opacity: 0.07 })
+      );
+      knot.position.z = -10;
+      group.add(knot);
+      let t = 0;
+      (function loop() {
+        requestAnimationFrame(loop);
+        t += 0.001;
+        group.rotation.y = t;
+        knot.rotation.x += 0.002;
+        renderer.render(scene, camera);
+      })();
+      addEventListener('resize', () => {
+        camera.aspect = innerWidth / innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(innerWidth, innerHeight);
+      }, { passive: true });
+    })();
+
+    let csrfToken = '';
+
+    async function loadCsrf() {
+      try {
+        const res = await fetch('/api/csrf', { credentials: 'same-origin' });
+        const data = await res.json();
+        csrfToken = data.csrfToken || '';
+      } catch {
+        document.getElementById('errorMsg').textContent = 'Unable to initialize secure session. Refresh the page.';
+        document.getElementById('errorMsg').classList.add('show');
+      }
+    }
+
+    async function checkSession() {
+      try {
+        const res = await fetch('/api/session', { credentials: 'same-origin' });
+        const data = await res.json();
+        if (data.authenticated && data.redirect) {
+          location.href = data.redirect;
+        } else if (data.authenticated) {
+          location.href = 'https://agent.qw3rty.ai/v1/x7k9m2p4q8w3n6j1';
+        }
+      } catch { /* show form anyway */ }
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('submitBtn');
+      const err = document.getElementById('errorMsg');
+      err.classList.remove('show');
+      btn.disabled = true;
+      btn.textContent = 'AUTHENTICATING...';
+
+      try {
+        if (!csrfToken) await loadCsrf();
+        const res = await fetch('/api/login', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({
+            username: document.getElementById('username').value.trim(),
+            password: document.getElementById('password').value,
+            _csrf: csrfToken,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Authentication failed');
+
+        btn.textContent = 'ACCESS GRANTED';
+        setTimeout(() => { location.href = data.redirect; }, 400);
+      } catch (ex) {
+        err.textContent = ex.message;
+        err.classList.add('show');
+        btn.disabled = false;
+        btn.textContent = 'INITIALIZE SESSION →';
+        await loadCsrf();
+      }
+    });
+
+    loadCsrf();
+    checkSession();
+  </script>
+</body>
+</html>

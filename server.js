@@ -10,9 +10,15 @@ const rateLimit = require('express-rate-limit');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+
 const ADMIN_USERNAME = process.env.ADMIN_USERNAME || 'nothingmch69m10';
 const ADMIN_PASSWORD_HASH = process.env.ADMIN_PASSWORD_HASH;
 const SESSION_SECRET = process.env.SESSION_SECRET;
+const COOKIE_DOMAIN = process.env.COOKIE_DOMAIN || '.qw3rty.ai';
+const AGENT_VAULT = process.env.AGENT_VAULT_PATH || 'x7k9m2p4q8w3n6j1';
+const AGENT_CONSOLE = `/v1/${AGENT_VAULT}`;
+const AGENT_ORIGIN = 'https://agent.qw3rty.ai';
+const MAIN_ORIGIN = 'https://qw3rty.ai';
 
 if (!ADMIN_PASSWORD_HASH || !SESSION_SECRET) {
   console.error('FATAL: Set ADMIN_PASSWORD_HASH and SESSION_SECRET environment variables.');
@@ -49,10 +55,12 @@ app.use(session({
   saveUninitialized: false,
   rolling: true,
   cookie: {
+    domain: COOKIE_DOMAIN,
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
-    sameSite: 'strict',
+    sameSite: 'lax',
     maxAge: 1000 * 60 * 60 * 8,
+    path: '/',
   },
 }));
 
@@ -74,18 +82,21 @@ function ensureCsrf(req, _res, next) {
   next();
 }
 
-function requireAuth(req, res, next) {
-  if (req.session?.authenticated === true && req.session.user === ADMIN_USERNAME) {
-    return next();
-  }
-  return res.redirect('/login');
+function isAuthenticated(req) {
+  return req.session?.authenticated === true && req.session.user === ADMIN_USERNAME;
 }
 
 function requireAuthApi(req, res, next) {
-  if (req.session?.authenticated === true && req.session.user === ADMIN_USERNAME) {
-    return next();
-  }
+  if (isAuthenticated(req)) return next();
   return res.status(401).json({ error: 'Unauthorized' });
+}
+
+function isAgentHost(req) {
+  return req.hostname === 'agent.qw3rty.ai';
+}
+
+function isMainHost(req) {
+  return req.hostname === 'qw3rty.ai' || req.hostname === 'www.qw3rty.ai';
 }
 
 const loginLimiter = rateLimit({
@@ -99,24 +110,12 @@ const loginLimiter = rateLimit({
 });
 
 app.use((req, res, next) => {
-  if (req.path === '/agents.html') return res.status(404).end();
+  const blocked = ['/agents.html', '/login.html', '/auth.html', '/agent-console.html'];
+  if (blocked.includes(req.path)) return res.status(404).end();
   next();
 });
 
 app.use(express.static(path.join(__dirname, 'public'), { index: false }));
-
-app.get('/', (_req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'index.html'));
-});
-
-app.get('/login', ensureCsrf, (req, res) => {
-  if (req.session.authenticated) return res.redirect('/agents');
-  res.sendFile(path.join(__dirname, 'public', 'login.html'));
-});
-
-app.get('/agents', requireAuth, (_req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'agents.html'));
-});
 
 app.get('/api/csrf', ensureCsrf, (req, res) => {
   res.json({ csrfToken: req.session.csrfToken });
@@ -124,8 +123,8 @@ app.get('/api/csrf', ensureCsrf, (req, res) => {
 
 app.get('/api/session', (req, res) => {
   res.json({
-    authenticated: req.session?.authenticated === true,
-    user: req.session?.authenticated ? req.session.user : null,
+    authenticated: isAuthenticated(req),
+    user: isAuthenticated(req) ? req.session.user : null,
   });
 });
 
@@ -149,7 +148,6 @@ app.post('/api/login', loginLimiter, ensureCsrf, async (req, res) => {
     return res.status(401).json({ error: 'Invalid credentials' });
   }
 
-  const oldCsrf = req.session.csrfToken;
   req.session.regenerate((err) => {
     if (err) return res.status(500).json({ error: 'Server error' });
 
@@ -158,15 +156,62 @@ app.post('/api/login', loginLimiter, ensureCsrf, async (req, res) => {
     req.session.csrfToken = crypto.randomBytes(32).toString('hex');
     req.session.loginAt = Date.now();
 
-    res.json({ success: true, redirect: '/agents' });
+    res.json({
+      success: true,
+      redirect: `${AGENT_ORIGIN}${AGENT_CONSOLE}`,
+    });
   });
 });
 
 app.post('/api/logout', requireAuthApi, (req, res) => {
   req.session.destroy(() => {
-    res.clearCookie('qw3rty.sid');
-    res.json({ success: true, redirect: '/' });
+    res.clearCookie('qw3rty.sid', { domain: COOKIE_DOMAIN, path: '/' });
+    res.json({ success: true, redirect: `${MAIN_ORIGIN}/` });
   });
+});
+
+app.get('/', (req, res, next) => {
+  if (!isMainHost(req)) return next();
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
+app.get('/auth', ensureCsrf, (req, res, next) => {
+  if (!isMainHost(req)) return next();
+  if (isAuthenticated(req)) {
+    return res.redirect(`${AGENT_ORIGIN}${AGENT_CONSOLE}`);
+  }
+  res.sendFile(path.join(__dirname, 'public', 'auth.html'));
+});
+
+app.get('/login', (req, res, next) => {
+  if (!isMainHost(req)) return next();
+  res.redirect('/auth');
+});
+
+app.get(['/', '/v1', '/v1/'], (req, res, next) => {
+  if (!isAgentHost(req)) return next();
+  if (isAuthenticated(req)) {
+    return res.redirect(AGENT_CONSOLE);
+  }
+  return res.redirect(`${MAIN_ORIGIN}/auth`);
+});
+
+app.get(`/v1/:vault`, (req, res, next) => {
+  if (!isAgentHost(req)) return next();
+  if (req.params.vault !== AGENT_VAULT) {
+    return res.status(404).send('Not found');
+  }
+  if (!isAuthenticated(req)) {
+    return res.redirect(`${MAIN_ORIGIN}/auth`);
+  }
+  res.sendFile(path.join(__dirname, 'public', 'agent-console.html'));
+});
+
+app.use((req, res, next) => {
+  if (isAgentHost(req) && req.path.startsWith('/v1/')) {
+    return res.status(404).send('Not found');
+  }
+  next();
 });
 
 app.use((_req, res) => {
@@ -174,5 +219,7 @@ app.use((_req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`qw3rty.ai listening on port ${PORT}`);
+  console.log(`qw3rty.ai listening on :${PORT}`);
+  console.log(`Auth: ${MAIN_ORIGIN}/auth`);
+  console.log(`Console: ${AGENT_ORIGIN}${AGENT_CONSOLE}`);
 });
