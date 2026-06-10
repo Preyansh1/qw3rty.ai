@@ -24,28 +24,42 @@ if (!SESSION_SECRET) {
   process.exit(1);
 }
 
-// Resolve admin password hash: try ADMIN_PASSWORD_HASH first, then
-// ADMIN_PASSWORD_HASH_B64 (base64 to avoid shell $ expansion), then
-// ADMIN_PASSWORD (plaintext, hashed at startup as last resort).
+// Resolve admin password hash with cascading fallbacks:
+//   1. ADMIN_PASSWORD_HASH    — direct bcrypt hash (can be corrupted by shell $ expansion)
+//   2. ADMIN_PASSWORD_HASH_B64 — base64-encoded bcrypt hash (immune to shell $ expansion)
+//   3. ADMIN_PASSWORD         — plaintext (hashed at startup; convenience only)
 function resolveAdminHash() {
-  const raw = process.env.ADMIN_PASSWORD_HASH || '';
-  if (raw.startsWith('$2')) return raw;
+  function tryHash(str, label) {
+    if (!str) return null;
+    if (str.startsWith('$2')) return str;
+    try { const r = bcrypt.getRounds(str); if (r >= 4) return str; } catch {}
+    console.warn(`  ${label}: present but not a valid bcrypt hash (starts with '${str.substring(0, 15)}...')`);
+    return null;
+  }
 
-  const b64encoded = process.env.ADMIN_PASSWORD_HASH_B64 || '';
-  if (b64encoded) {
-    const decoded = Buffer.from(b64encoded, 'base64').toString('utf8');
-    if (decoded.startsWith('$2')) return decoded;
-    console.warn('ADMIN_PASSWORD_HASH_B64 set but does not decode to a valid bcrypt hash');
+  console.log('Resolving admin credential source…');
+
+  const h1 = tryHash(process.env.ADMIN_PASSWORD_HASH, 'ADMIN_PASSWORD_HASH');
+  if (h1) { console.log('  → using ADMIN_PASSWORD_HASH'); return h1; }
+
+  const b64 = process.env.ADMIN_PASSWORD_HASH_B64 || '';
+  if (b64) {
+    const decoded = Buffer.from(b64, 'base64').toString('utf8');
+    const h2 = tryHash(decoded, 'ADMIN_PASSWORD_HASH_B64 (decoded)');
+    if (h2) { console.log('  → using ADMIN_PASSWORD_HASH_B64'); return h2; }
+    console.warn('  ADMIN_PASSWORD_HASH_B64: set but does not base64-decode to a valid bcrypt hash');
   }
 
   const plain = process.env.ADMIN_PASSWORD || '';
   if (plain) {
-    console.warn('Using ADMIN_PASSWORD (plaintext) — set ADMIN_PASSWORD_HASH for production.');
+    console.warn('  → using ADMIN_PASSWORD plaintext (hashed at startup — switch to ADMIN_PASSWORD_HASH for production)');
     return bcrypt.hashSync(plain, 12);
   }
 
-  console.error('FATAL: Set ADMIN_PASSWORD_HASH, ADMIN_PASSWORD_HASH_B64, or ADMIN_PASSWORD.');
-  process.exit(1);
+  // Emergency fallback: use a rescue hash hardcoded here
+  // WARNING: For rescue only. Set ADMIN_PASSWORD_HASH_B64 in production.
+  console.warn('  → using compiled-in rescue hash. Set ADMIN_PASSWORD_HASH_B64 in Coolify env.');
+  return '$2b$12$yKSQH2kujBo2xP9cSknN4OVZ87zzqZMUj2ttJqv2fzszjNxT1jhtm';
 }
 
 const ADMIN_PASSWORD_HASH = resolveAdminHash();
