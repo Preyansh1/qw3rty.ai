@@ -31,8 +31,11 @@ if (!SESSION_SECRET) {
 function resolveAdminHash() {
   function tryHash(str, label) {
     if (!str) return null;
-    if (str.startsWith('$2')) return str;
     try { const r = bcrypt.getRounds(str); if (r >= 4) return str; } catch {}
+    if (str.startsWith('$2')) {
+      console.warn(`  ${label}: starts with '$2' but fails getRounds — corrupted by shell expansion? skipping`);
+      return null;
+    }
     console.warn(`  ${label}: present but not a valid bcrypt hash (starts with '${str.substring(0, 15)}...')`);
     return null;
   }
