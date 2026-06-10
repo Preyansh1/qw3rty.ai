@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Access Terminal — qw3rty.ai</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <style>
+    :root {
+      --black: #000; --cyan: #00FFD1; --magenta: #FF2D78; --white: #fff; --muted: #444;
+      --font-display: 'Space Grotesk', sans-serif; --font-mono: 'Space Mono', monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-display); background: var(--black); color: var(--white);
+      min-height: 100vh; overflow: hidden; display: flex; align-items: center; justify-content: center;
+    }
+    #three-canvas { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+    .scanlines {
+      position: fixed; inset: 0; z-index: 2; pointer-events: none; opacity: 0.03;
+      background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(255,255,255,0.025) 2px, rgba(255,255,255,0.025) 4px);
+    }
+    .vignette {
+      position: fixed; inset: 0; z-index: 3; pointer-events: none;
+      background: radial-gradient(ellipse at center, transparent 35%, rgba(0,0,0,0.9) 100%);
+    }
+    .panel {
+      position: relative; z-index: 10; width: min(420px, 92vw);
+      padding: 2.5rem 2rem; border: 1px solid rgba(0,255,209,0.25); border-radius: 16px;
+      background: rgba(0,0,0,0.75); backdrop-filter: blur(24px);
+      box-shadow: 0 0 60px rgba(0,255,209,0.08), inset 0 0 40px rgba(0,255,209,0.03);
+      opacity: 0; transform: translateY(30px);
+    }
+    .panel.visible { opacity: 1; transform: none; transition: opacity 0.8s ease, transform 0.8s cubic-bezier(0.16,1,0.3,1); }
+    .eyebrow {
+      font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.25em;
+      color: var(--cyan); margin-bottom: 1rem; text-transform: uppercase;
+    }
+    h1 {
+      font-size: 1.75rem; font-weight: 700; margin-bottom: 0.35rem; letter-spacing: -0.02em;
+    }
+    h1 span { color: var(--magenta); }
+    .sub {
+      font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); margin-bottom: 2rem;
+    }
+    label {
+      display: block; font-family: var(--font-mono); font-size: 10px;
+      letter-spacing: 0.2em; color: var(--muted); margin-bottom: 0.5rem; text-transform: uppercase;
+    }
+    .field { margin-bottom: 1.25rem; }
+    input {
+      width: 100%; padding: 0.9rem 1rem; background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(0,255,209,0.2); border-radius: 10px; color: var(--white);
+      font-family: var(--font-mono); font-size: 0.9rem; outline: none;
+      transition: border-color 0.3s, box-shadow 0.3s;
+    }
+    input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 25px rgba(0,255,209,0.15);
+    }
+    .submit-btn {
+      width: 100%; margin-top: 0.5rem; padding: 1rem;
+      background: transparent; border: 1px solid var(--cyan); color: var(--cyan);
+      font-family: var(--font-mono); font-size: 0.85rem; font-weight: 700;
+      letter-spacing: 0.15em; border-radius: 10px; cursor: pointer;
+      position: relative; overflow: hidden; transition: background 0.35s, color 0.35s, box-shadow 0.35s;
+    }
+    .submit-btn:hover:not(:disabled) {
+      background: var(--cyan); color: var(--black); box-shadow: 0 0 40px rgba(0,255,209,0.35);
+    }
+    .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .error {
+      display: none; margin-top: 1rem; padding: 0.75rem; border-radius: 8px;
+      background: rgba(255,45,120,0.1); border: 1px solid rgba(255,45,120,0.3);
+      font-family: var(--font-mono); font-size: 0.75rem; color: var(--magenta);
+    }
+    .error.show { display: block; }
+    .back {
+      position: fixed; top: 1.5rem; left: 1.5rem; z-index: 20;
+      font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted);
+      text-decoration: none; letter-spacing: 0.1em; transition: color 0.3s;
+    }
+    .back:hover { color: var(--cyan); }
+  </style>
+</head>
+<body>
+  <canvas id="three-canvas"></canvas>
+  <div class="scanlines"></div>
+  <div class="vignette"></div>
+  <a href="/" class="back">← BACK</a>
+
+  <div class="panel" id="panel">
+    <p class="eyebrow">[ SECURE ACCESS TERMINAL ]</p>
+    <h1>qw3rty<span>.ai</span></h1>
+    <p class="sub">Operator authentication required.</p>
+
+    <form id="loginForm" autocomplete="off">
+      <div class="field">
+        <label for="username">Operator ID</label>
+        <input type="text" id="username" name="username" required autocomplete="username" spellcheck="false" />
+      </div>
+      <div class="field">
+        <label for="password">Access Key</label>
+        <input type="password" id="password" name="password" required autocomplete="current-password" />
+      </div>
+      <button type="submit" class="submit-btn" id="submitBtn">INITIALIZE SESSION →</button>
+      <p class="error" id="errorMsg"></p>
+    </form>
+  </div>
+
+  <script>
+    (function initBg() {
+      const canvas = document.getElementById('three-canvas');
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true });
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+      renderer.setSize(innerWidth, innerHeight);
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 1000);
+      camera.position.z = 50;
+      const group = new THREE.Group();
+      scene.add(group);
+      const count = 500;
+      const pos = new Float32Array(count * 3);
+      const col = new Float32Array(count * 3);
+      const colors = [0x00FFD1, 0xFF2D78, 0x7B2FFF];
+      for (let i = 0; i < count; i++) {
+        pos[i*3] = (Math.random()-0.5)*160;
+        pos[i*3+1] = (Math.random()-0.5)*160;
+        pos[i*3+2] = (Math.random()-0.5)*160;
+        const c = new THREE.Color(colors[i % 3]);
+        col[i*3]=c.r; col[i*3+1]=c.g; col[i*3+2]=c.b;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      group.add(new THREE.Points(geo, new THREE.PointsMaterial({
+        size: 0.35, vertexColors: true, transparent: true, opacity: 0.7,
+        blending: THREE.AdditiveBlending, depthWrite: false,
+      })));
+      const knot = new THREE.Mesh(
+        new THREE.TorusKnotGeometry(7, 1, 48, 8),
+        new THREE.MeshBasicMaterial({ color: 0x00FFD1, wireframe: true, transparent: true, opacity: 0.08 })
+      );
+      knot.position.z = -12;
+      group.add(knot);
+      let ry = 0;
+      function tick() {
+        requestAnimationFrame(tick);
+        ry += 0.001;
+        group.rotation.y = ry;
+        knot.rotation.x += 0.002;
+        renderer.render(scene, camera);
+      }
+      tick();
+      addEventListener('resize', () => {
+        camera.aspect = innerWidth / innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(innerWidth, innerHeight);
+      }, { passive: true });
+    })();
+
+    let csrfToken = '';
+
+    async function init() {
+      const session = await fetch('/api/session').then(r => r.json());
+      if (session.authenticated) {
+        location.href = '/agents';
+        return;
+      }
+      const data = await fetch('/api/csrf').then(r => r.json());
+      csrfToken = data.csrfToken;
+      document.getElementById('panel').classList.add('visible');
+      gsap.from('#panel', { opacity: 0, y: 40, duration: 0.9, ease: 'power3.out', delay: 0.2 });
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('submitBtn');
+      const err = document.getElementById('errorMsg');
+      err.classList.remove('show');
+      btn.disabled = true;
+      btn.textContent = 'AUTHENTICATING...';
+
+      try {
+        const res = await fetch('/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            username: document.getElementById('username').value,
+            password: document.getElementById('password').value,
+            _csrf: csrfToken,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Authentication failed');
+
+        btn.textContent = 'ACCESS GRANTED';
+        gsap.to('#panel', {
+          opacity: 0, scale: 0.95, duration: 0.5, ease: 'power2.in',
+          onComplete: () => { location.href = data.redirect || '/agents'; },
+        });
+      } catch (ex) {
+        err.textContent = ex.message;
+        err.classList.add('show');
+        btn.disabled = false;
+        btn.textContent = 'INITIALIZE SESSION →';
+        const fresh = await fetch('/api/csrf').then(r => r.json());
+        csrfToken = fresh.csrfToken;
+      }
+    });
+
+    init();
+  </script>
+</body>
+</html>

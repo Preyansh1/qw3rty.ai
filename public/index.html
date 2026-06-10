@@ -12,7 +12,6 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 
   <style>
     :root {
@@ -35,8 +34,9 @@
       font-family: var(--font-display);
       background: var(--black);
       color: var(--white);
-      overflow-x: hidden;
+      overflow: hidden;
       cursor: none;
+      height: 100vh;
     }
 
     a, button, input { cursor: none; font-family: inherit; }
@@ -77,25 +77,28 @@
     /* ─── CUSTOM CURSOR ─── */
     .cursor-dot {
       position: fixed;
+      top: 0;
+      left: 0;
       width: 8px;
       height: 8px;
       background: var(--cyan);
       border-radius: 50%;
       pointer-events: none;
       z-index: 99999;
-      transform: translate(-50%, -50%);
-      mix-blend-mode: difference;
+      will-change: transform;
     }
 
     .cursor-ring {
       position: fixed;
+      top: 0;
+      left: 0;
       width: 32px;
       height: 32px;
       border: 1px solid rgba(0, 255, 209, 0.6);
       border-radius: 50%;
       pointer-events: none;
       z-index: 99998;
-      transform: translate(-50%, -50%);
+      will-change: transform, width, height;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -332,6 +335,56 @@
       opacity: 0.85;
     }
 
+    /* ─── LOGIN PORTAL (hover "3") ─── */
+    .logo-char-wrap.login-portal {
+      z-index: 20;
+    }
+
+    .logo-char-wrap.login-portal .logo-char {
+      will-change: transform, opacity;
+    }
+
+    .login-morph-btn {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35em;
+      padding: 0.35em 0.75em;
+      min-width: 2.2em;
+      border: 1px solid var(--cyan);
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(12px);
+      font-family: var(--font-mono);
+      font-size: 0.115em;
+      font-weight: 700;
+      letter-spacing: 0.25em;
+      color: var(--cyan);
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      box-shadow: 0 0 40px rgba(0, 255, 209, 0.2), inset 0 0 20px rgba(0, 255, 209, 0.05);
+    }
+
+    .logo-char-wrap.login-portal.portal-active .login-morph-btn {
+      pointer-events: auto;
+    }
+
+    .login-morph-btn:hover {
+      background: var(--cyan);
+      color: var(--black);
+      box-shadow: 0 0 50px rgba(0, 255, 209, 0.5);
+    }
+
+    .login-morph-icon {
+      font-size: 1.2em;
+      line-height: 1;
+    }
+
     .typewriter-line {
       font-family: var(--font-mono);
       font-size: clamp(1rem, 3vw, 1.5rem);
@@ -350,399 +403,26 @@
       animation: blink 0.7s step-end infinite;
     }
 
-    .scroll-indicator {
-      position: absolute;
-      bottom: 2.5rem;
-      left: 50%;
-      transform: translateX(-50%);
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-      opacity: 0;
-    }
-
-    .scroll-line {
-      width: 1px;
-      height: 48px;
-      background: linear-gradient(to bottom, var(--cyan), transparent);
-      animation: scrollPulse 2s ease infinite;
-    }
-
-    @keyframes scrollPulse {
-      0%, 100% { transform: scaleY(1); opacity: 1; }
-      50% { transform: scaleY(0.6); opacity: 0.4; }
-    }
-
-    .scroll-label {
-      font-family: var(--font-mono);
-      font-size: 9px;
-      letter-spacing: 0.35em;
-      color: var(--muted);
-      writing-mode: vertical-rl;
-    }
-
-    .scroll-arrow {
-      font-size: 10px;
-      color: var(--cyan);
-      animation: scrollPulse 2s ease infinite;
-    }
-
-    /* ─── COUNTDOWN ─── */
-    .countdown-section {
-      padding: 6rem 1.5rem;
-      max-width: 1100px;
-      margin: 0 auto;
-    }
-
-    .countdown-header {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      letter-spacing: 0.35em;
-      color: var(--muted);
-      text-align: center;
-      margin-bottom: 3rem;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 1rem;
-    }
-
-    .countdown-header .dash {
-      flex: 1;
-      max-width: 80px;
-      height: 1px;
-      background: linear-gradient(90deg, transparent, var(--cyan), transparent);
-      animation: dashPulse 3s ease infinite;
-    }
-
-    @keyframes dashPulse {
-      0%, 100% { opacity: 0.3; }
-      50% { opacity: 1; }
-    }
-
-    .countdown-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 1.25rem;
-    }
-
-    .count-card {
-      background: var(--black);
-      border: 1px solid rgba(0, 255, 209, 0.3);
-      border-radius: 12px;
-      padding: 2rem 1rem;
-      text-align: center;
-      box-shadow: inset 0 0 30px rgba(0, 255, 209, 0.05);
-      transition: transform 0.4s cubic-bezier(0.16,1,0.3,1),
-                  box-shadow 0.4s ease,
-                  border-color 0.4s ease;
-    }
-
-    .count-card:hover {
-      transform: translateY(-8px);
-      border-color: var(--cyan);
-      box-shadow: inset 0 0 40px rgba(0, 255, 209, 0.12),
-                  0 20px 40px rgba(0, 255, 209, 0.08);
-    }
-
-    .flip-wrap {
-      perspective: 400px;
-      height: clamp(4rem, 12vw, 7.5rem);
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .flip-inner {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      transform-style: preserve-3d;
-    }
-
-    .flip-digit {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-family: var(--font-display);
-      font-weight: 700;
-      font-size: clamp(3rem, 10vw, 7.5rem);
-      line-height: 1;
-      backface-visibility: hidden;
-    }
-
-    .flip-digit.out {
-      animation: flipOut 0.5s cubic-bezier(0.16,1,0.3,1) forwards;
-    }
-
-    .flip-digit.in {
-      animation: flipIn 0.5s cubic-bezier(0.16,1,0.3,1) forwards;
-    }
-
-    @keyframes flipOut {
-      from { transform: rotateX(0deg); opacity: 1; }
-      to { transform: rotateX(-90deg); opacity: 0; }
-    }
-
-    @keyframes flipIn {
-      from { transform: rotateX(90deg); opacity: 0; }
-      to { transform: rotateX(0deg); opacity: 1; }
-    }
-
-    .count-label {
-      font-family: var(--font-mono);
-      font-size: 10px;
-      letter-spacing: 0.3em;
-      color: var(--muted);
-      margin-top: 1rem;
-      text-transform: uppercase;
-    }
-
-    /* ─── FEATURES ─── */
-    .features-section {
-      padding: 4rem 1.5rem 6rem;
-      max-width: 1200px;
-      margin: 0 auto;
-    }
-
-    .features-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 1.5rem;
-    }
-
-    .feature-card {
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(0, 255, 209, 0.2);
-      border-radius: 16px;
-      padding: 40px;
-      transition: transform 0.4s cubic-bezier(0.16,1,0.3,1),
-                  border-color 0.4s ease,
-                  box-shadow 0.4s ease;
-    }
-
-    .feature-card:hover {
-      transform: translateY(-6px);
-      border-color: rgba(0, 255, 209, 0.5);
-      box-shadow: 0 20px 60px rgba(0, 255, 209, 0.08);
-    }
-
-    .feature-icon {
-      width: 48px;
-      height: 48px;
-      margin-bottom: 1.5rem;
-      stroke: var(--cyan);
-      fill: none;
-      stroke-width: 1.5;
-      transition: transform 0.5s cubic-bezier(0.16,1,0.3,1);
-    }
-
-    .feature-card:hover .feature-icon {
-      transform: scale(1.1) rotate(5deg);
-    }
-
-    .feature-card:nth-child(2):hover .feature-icon {
-      animation: iconPulse 0.6s ease;
-    }
-
-    @keyframes iconPulse {
-      0%, 100% { transform: scale(1.1); }
-      50% { transform: scale(1.2); }
-    }
-
-    .feature-card h3 {
-      font-size: 1.25rem;
-      font-weight: 700;
-      margin-bottom: 0.75rem;
-    }
-
-    .feature-card p {
-      font-size: 0.95rem;
-      line-height: 1.65;
-      color: var(--muted);
-    }
-
-    /* ─── EMAIL ─── */
-    .email-section {
-      padding: 5rem 1.5rem 6rem;
-      max-width: 520px;
-      margin: 0 auto;
-      text-align: center;
-    }
-
-    .email-headline {
-      font-size: clamp(1.75rem, 4vw, 2.25rem);
-      font-weight: 700;
-      margin-bottom: 0.75rem;
-      position: relative;
-    }
-
-    .email-sub {
-      font-family: var(--font-mono);
-      font-size: 0.85rem;
-      color: var(--muted);
-      margin-bottom: 2rem;
-    }
-
-    .input-shell {
-      position: relative;
-      max-width: 480px;
-      margin: 0 auto 1.25rem;
-      border-radius: 10px;
-      padding: 2px;
-    }
-
-    .input-shell::before {
-      content: '';
-      position: absolute;
-      inset: -1px;
-      border-radius: 11px;
-      background: conic-gradient(from var(--border-angle, 0deg), transparent 60%, var(--cyan) 90%, transparent 100%);
-      opacity: 0;
-      transition: opacity 0.3s;
-      z-index: 0;
-      animation: spinBorder 3s linear infinite;
-    }
-
-    .input-shell:focus-within::before { opacity: 1; }
-
-    @property --border-angle {
-      syntax: '<angle>';
-      initial-value: 0deg;
-      inherits: false;
-    }
-
-    @keyframes spinBorder {
-      to { --border-angle: 360deg; }
-    }
-
-    .input-shell input {
-      position: relative;
-      z-index: 1;
-      width: 100%;
-      padding: 1rem 1.25rem;
-      background: var(--black);
-      border: 1px solid rgba(0, 255, 209, 0.25);
-      border-radius: 9px;
-      color: var(--white);
-      font-family: var(--font-mono);
-      font-size: 0.9rem;
-      outline: none;
-      transition: border-color 0.3s, box-shadow 0.3s;
-    }
-
-    .input-shell:focus-within input {
-      border-color: var(--cyan);
-      box-shadow: 0 0 30px rgba(0, 255, 209, 0.15);
-    }
-
-    .input-shell input::placeholder { color: var(--muted); }
-
-    .access-btn {
-      position: relative;
-      display: inline-block;
-      min-width: 220px;
-      padding: 1rem 2rem;
-      background: var(--black);
-      border: 1px solid var(--cyan);
-      color: var(--cyan);
-      font-family: var(--font-mono);
-      font-size: 0.85rem;
-      font-weight: 700;
-      letter-spacing: 0.05em;
-      border-radius: 10px;
-      overflow: hidden;
-      transition: color 0.4s, background 0.4s, box-shadow 0.4s;
-    }
-
-    .access-btn::after {
-      content: '';
-      position: absolute;
-      top: 0;
-      left: -100%;
-      width: 60%;
-      height: 100%;
-      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.35), transparent);
-      transform: skewX(-20deg);
-    }
-
-    .access-btn:hover {
-      background: var(--cyan);
-      color: var(--black);
-      box-shadow: 0 0 40px rgba(0, 255, 209, 0.35);
-    }
-
-    .access-btn:hover::after {
-      animation: btnShimmer 0.7s ease forwards;
-    }
-
-    @keyframes btnShimmer {
-      to { left: 150%; }
-    }
-
-    .access-btn.loading {
-      pointer-events: none;
-      color: transparent;
-      background: rgba(0, 255, 209, 0.1);
-    }
-
-    .access-btn .progress-fill {
-      position: absolute;
-      left: 0;
-      top: 0;
-      height: 100%;
-      width: 0%;
-      background: var(--cyan);
-      border-radius: 9px;
-      transition: width 0.05s linear;
-    }
-
-    .access-btn.success {
-      background: rgba(0, 255, 209, 0.15);
-      color: var(--cyan);
-      border-color: var(--cyan);
-    }
-
-    .email-trust {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.5rem;
-      margin-top: 1.5rem;
-      font-family: var(--font-mono);
-      font-size: 9px;
-      letter-spacing: 0.12em;
-      color: var(--muted);
-    }
-
-    .email-trust svg {
-      width: 12px;
-      height: 12px;
-      stroke: var(--muted);
-      fill: none;
-    }
-
     /* ─── FOOTER ─── */
-    .footer-line {
-      height: 1px;
-      background: linear-gradient(90deg, transparent, var(--cyan), transparent);
-      opacity: 0.3;
-      margin: 0 2rem;
-    }
-
     footer {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 2rem 2.5rem;
+      padding: 1.5rem 2.5rem;
       flex-wrap: wrap;
       gap: 1rem;
+      border-top: 1px solid rgba(0, 255, 209, 0.1);
+      background: linear-gradient(to top, rgba(0,0,0,0.9), transparent);
+      opacity: 0;
+      transition: opacity 0.8s ease;
     }
+
+    footer.visible { opacity: 1; }
 
     .footer-left {
       display: flex;
@@ -801,8 +481,6 @@
       .cursor-dot, .cursor-ring { display: none; }
       a, button, input { cursor: pointer; }
 
-      .countdown-grid { grid-template-columns: repeat(2, 1fr); }
-      .features-grid { grid-template-columns: 1fr; }
       nav, footer { padding: 1rem 1.25rem; }
     }
 
@@ -854,104 +532,9 @@
       <div class="typewriter-line">
         <span id="typewriterText"></span><span class="typewriter-cursor"></span>
       </div>
-
-      <div class="scroll-indicator" id="scrollIndicator">
-        <span class="scroll-label">SCROLL</span>
-        <div class="scroll-line"></div>
-        <span class="scroll-arrow">↓</span>
-      </div>
     </section>
 
-    <!-- Countdown -->
-    <section class="countdown-section" id="countdownSection">
-      <div class="countdown-header">
-        <span class="dash"></span>
-        <span>LAUNCH SEQUENCE INITIATED</span>
-        <span class="dash"></span>
-      </div>
-      <div class="countdown-grid">
-        <div class="count-card interactive" data-unit="days">
-          <div class="flip-wrap"><div class="flip-inner" id="flipDays"><span class="flip-digit">00</span></div></div>
-          <div class="count-label">Days</div>
-        </div>
-        <div class="count-card interactive" data-unit="hours">
-          <div class="flip-wrap"><div class="flip-inner" id="flipHours"><span class="flip-digit">00</span></div></div>
-          <div class="count-label">Hrs</div>
-        </div>
-        <div class="count-card interactive" data-unit="minutes">
-          <div class="flip-wrap"><div class="flip-inner" id="flipMinutes"><span class="flip-digit">00</span></div></div>
-          <div class="count-label">Min</div>
-        </div>
-        <div class="count-card interactive" data-unit="seconds">
-          <div class="flip-wrap"><div class="flip-inner" id="flipSeconds"><span class="flip-digit">00</span></div></div>
-          <div class="count-label">Sec</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Features -->
-    <section class="features-section" id="featuresSection">
-      <div class="features-grid">
-        <article class="feature-card interactive">
-          <svg class="feature-icon" viewBox="0 0 48 48">
-            <circle cx="24" cy="24" r="18"/>
-            <line x1="24" y1="6" x2="24" y2="42"/>
-            <line x1="6" y1="24" x2="42" y2="24"/>
-            <circle cx="24" cy="24" r="4"/>
-          </svg>
-          <h3>Autonomous Recon</h3>
-          <p>AI agents that map your entire attack surface in minutes, not weeks.</p>
-        </article>
-        <article class="feature-card interactive">
-          <svg class="feature-icon" viewBox="0 0 48 48">
-            <circle cx="24" cy="8" r="4"/>
-            <circle cx="8" cy="32" r="4"/>
-            <circle cx="40" cy="32" r="4"/>
-            <circle cx="24" cy="40" r="4"/>
-            <line x1="24" y1="12" x2="10" y2="29"/>
-            <line x1="24" y1="12" x2="38" y2="29"/>
-            <line x1="12" y1="32" x2="36" y2="32"/>
-            <line x1="24" y1="36" x2="24" y2="12"/>
-          </svg>
-          <h3>Neural Exploit Engine</h3>
-          <p>Adaptive penetration testing that learns and evolves with every scan.</p>
-        </article>
-        <article class="feature-card interactive">
-          <svg class="feature-icon" viewBox="0 0 48 48">
-            <path d="M24 4 L8 12 V24 C8 34 15 42 24 44 C33 42 40 34 40 24 V12 Z"/>
-            <path d="M24 16 L24 32 M18 24 L30 24" stroke-linecap="round"/>
-            <path d="M28 8 L32 4 M34 14 L38 12" stroke-linecap="round"/>
-          </svg>
-          <h3>Real-Time Defense</h3>
-          <p>From detection to response in milliseconds. Always watching.</p>
-        </article>
-      </div>
-    </section>
-
-    <!-- Email -->
-    <section class="email-section" id="emailSection">
-      <h2 class="email-headline" id="emailHeadline">Request Early Access</h2>
-      <p class="email-sub">Join the waitlist. First access. Zero noise.</p>
-      <form id="emailForm">
-        <div class="input-shell">
-          <input type="email" id="emailInput" placeholder="operator@domain.com" required autocomplete="email" />
-        </div>
-        <button type="submit" class="access-btn interactive" id="accessBtn">
-          <span class="btn-text">INITIALIZE ACCESS →</span>
-          <span class="progress-fill" id="btnProgress"></span>
-        </button>
-      </form>
-      <div class="email-trust">
-        <svg viewBox="0 0 24 24" stroke-width="2">
-          <rect x="5" y="11" width="14" height="10" rx="2"/>
-          <path d="M8 11V7a4 4 0 018 0v4"/>
-        </svg>
-        256-BIT ENCRYPTED · NO SPAM · EARLY ACCESS ONLY
-      </div>
-    </section>
-
-    <div class="footer-line"></div>
-    <footer>
+    <footer id="siteFooter">
       <div class="footer-left">
         <span class="footer-logo">qw3rty.ai</span>
         <span class="footer-copy">© 2025 All rights reserved.</span>
@@ -1014,7 +597,7 @@
       for (let i = 0; i < line.text.length; i++) {
         displayed += line.text[i];
         el.textContent = displayed;
-        if (onChar) onChar();
+        if (onChar && i % 3 === 0) onChar();
         await sleep(18 + Math.random() * 12);
       }
 
@@ -1031,10 +614,10 @@
         el.appendChild(pct);
 
         el.classList.add('visible');
-        for (let p = 0; p <= line.target; p += 2) {
+        for (let p = 0; p <= line.target; p += 10) {
           barFill.style.width = p + '%';
           pct.textContent = '[' + '█'.repeat(Math.floor(p / 10)) + '░'.repeat(10 - Math.floor(p / 10)) + '] ' + p + '%';
-          await sleep(25);
+          await sleep(40);
         }
       } else {
         el.classList.add('visible');
@@ -1070,12 +653,18 @@
     }
 
     /* ═══════════════════════════════════════
-       THREE.JS — Particle field + torus knot
+       THREE.JS — Optimized particle field
        ═══════════════════════════════════════ */
     function initThree() {
       const canvas = document.getElementById('three-canvas');
-      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      const isMobile = window.matchMedia('(max-width: 768px)').matches;
+      const renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: false,
+        alpha: true,
+        powerPreference: 'high-performance',
+      });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1 : 1.5));
       renderer.setSize(window.innerWidth, window.innerHeight);
 
       const scene = new THREE.Scene();
@@ -1086,15 +675,15 @@
       scene.add(group);
 
       const colors = [0x00FFD1, 0xFF2D78, 0x7B2FFF];
-      const count = 2000;
+      const count = isMobile ? 400 : 800;
       const positions = new Float32Array(count * 3);
       const particleColors = new Float32Array(count * 3);
 
       for (let i = 0; i < count; i++) {
-        positions[i * 3] = (Math.random() - 0.5) * 200;
-        positions[i * 3 + 1] = (Math.random() - 0.5) * 200;
-        positions[i * 3 + 2] = (Math.random() - 0.5) * 200;
-        const c = new THREE.Color(colors[Math.floor(Math.random() * colors.length)]);
+        positions[i * 3] = (Math.random() - 0.5) * 180;
+        positions[i * 3 + 1] = (Math.random() - 0.5) * 180;
+        positions[i * 3 + 2] = (Math.random() - 0.5) * 180;
+        const c = new THREE.Color(colors[i % 3]);
         particleColors[i * 3] = c.r;
         particleColors[i * 3 + 1] = c.g;
         particleColors[i * 3 + 2] = c.b;
@@ -1104,83 +693,72 @@
       geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
       geo.setAttribute('color', new THREE.BufferAttribute(particleColors, 3));
 
-      const mat = new THREE.PointsMaterial({
-        size: 0.35,
+      group.add(new THREE.Points(geo, new THREE.PointsMaterial({
+        size: 0.4,
         vertexColors: true,
         transparent: true,
-        opacity: 0.85,
+        opacity: 0.75,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
-      });
+        sizeAttenuation: true,
+      })));
 
-      const particles = new THREE.Points(geo, mat);
-      group.add(particles);
-
-      const glowMat = new THREE.PointsMaterial({
-        size: 0.8,
-        vertexColors: true,
-        transparent: true,
-        opacity: 0.15,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      });
-      const glowParticles = new THREE.Points(geo.clone(), glowMat);
-      group.add(glowParticles);
-
-      const knotGeo = new THREE.TorusKnotGeometry(8, 1.2, 128, 16);
-      const knotMat = new THREE.MeshBasicMaterial({
-        color: 0x00FFD1,
-        wireframe: true,
-        transparent: true,
-        opacity: 0.12,
-      });
-      const knot = new THREE.Mesh(knotGeo, knotMat);
+      const knot = new THREE.Mesh(
+        new THREE.TorusKnotGeometry(8, 1.2, 64, 8),
+        new THREE.MeshBasicMaterial({
+          color: 0x00FFD1,
+          wireframe: true,
+          transparent: true,
+          opacity: 0.1,
+        })
+      );
       knot.position.z = -15;
       group.add(knot);
 
-      const knotMat2 = new THREE.MeshBasicMaterial({
-        color: 0xFF2D78,
-        wireframe: true,
-        transparent: true,
-        opacity: 0.06,
-      });
-      const knot2 = new THREE.Mesh(knotGeo.clone(), knotMat2);
-      knot2.scale.set(1.3, 1.3, 1.3);
-      knot2.position.z = -15;
-      group.add(knot2);
-
       let mouseX = 0, mouseY = 0;
+      let rotX = 0, rotY = 0;
       let autoRotY = 0;
+      let visible = true;
+
       document.addEventListener('mousemove', (e) => {
         mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
         mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+      }, { passive: true });
+
+      document.addEventListener('visibilitychange', () => {
+        visible = !document.hidden;
       });
 
-      const maxTilt = 5 * Math.PI / 180;
+      const maxTilt = 4 * Math.PI / 180;
 
       function animate() {
         requestAnimationFrame(animate);
-        autoRotY += 0.0012;
-        knot.rotation.x += 0.003;
-        knot.rotation.y += 0.005;
-        knot2.rotation.x -= 0.002;
-        knot2.rotation.y -= 0.004;
+        if (!visible) return;
+
+        autoRotY += 0.0008;
+        knot.rotation.x += 0.002;
+        knot.rotation.y += 0.003;
 
         const targetY = autoRotY + mouseX * maxTilt;
         const targetX = -mouseY * maxTilt;
-        group.rotation.y += (targetY - group.rotation.y) * 0.04;
-        group.rotation.x += (targetX - group.rotation.x) * 0.04;
+        rotY += (targetY - rotY) * 0.03;
+        rotX += (targetX - rotX) * 0.03;
+        group.rotation.set(rotX, rotY, 0);
 
         renderer.render(scene, camera);
       }
 
       animate();
 
+      let resizeTimer;
       window.addEventListener('resize', () => {
-        camera.aspect = window.innerWidth / window.innerHeight;
-        camera.updateProjectionMatrix();
-        renderer.setSize(window.innerWidth, window.innerHeight);
-      });
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+          camera.aspect = window.innerWidth / window.innerHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(window.innerWidth, window.innerHeight);
+        }, 150);
+      }, { passive: true });
     }
 
     /* ═══════════════════════════════════════
@@ -1196,14 +774,12 @@
       document.addEventListener('mousemove', (e) => {
         mx = e.clientX;
         my = e.clientY;
-        dot.style.left = mx + 'px';
-        dot.style.top = my + 'px';
-      });
+      }, { passive: true });
 
-      document.querySelectorAll('.interactive, a, button, input').forEach(el => {
-        el.addEventListener('mouseenter', () => ring.classList.add('hover'));
-        el.addEventListener('mouseleave', () => ring.classList.remove('hover'));
-      });
+      document.body.addEventListener('mouseover', (e) => {
+        const t = e.target.closest('.interactive, a, button, .login-portal');
+        ring.classList.toggle('hover', !!t);
+      }, { passive: true });
 
       document.addEventListener('mousedown', (e) => {
         const burst = document.createElement('div');
@@ -1223,10 +799,10 @@
       });
 
       function tick() {
-        rx += (mx - rx) * 0.1;
-        ry += (my - ry) * 0.1;
-        ring.style.left = rx + 'px';
-        ring.style.top = ry + 'px';
+        rx += (mx - rx) * 0.12;
+        ry += (my - ry) * 0.12;
+        dot.style.transform = `translate3d(${mx}px, ${my}px, 0) translate(-50%, -50%)`;
+        ring.style.transform = `translate3d(${rx}px, ${ry}px, 0) translate(-50%, -50%)`;
         requestAnimationFrame(tick);
       }
       tick();
@@ -1253,7 +829,53 @@
         span.className = 'logo-char' + (m ? ' magenta' : '');
         span.textContent = c;
         wrap.appendChild(span);
+
+        if (c === '3') {
+          wrap.classList.add('login-portal', 'interactive');
+          const btn = document.createElement('a');
+          btn.href = '/login';
+          btn.className = 'login-morph-btn';
+          btn.setAttribute('aria-label', 'Login');
+          btn.innerHTML = '<span class="login-morph-icon">◈</span><span>LOGIN</span>';
+          wrap.appendChild(btn);
+        }
+
         logo.appendChild(wrap);
+      });
+      initLoginPortalMorph();
+    }
+
+    function initLoginPortalMorph() {
+      const portal = document.querySelector('.login-portal');
+      if (!portal || typeof gsap === 'undefined') return;
+
+      const char = portal.querySelector('.logo-char');
+      const btn = portal.querySelector('.login-morph-btn');
+      gsap.set(btn, { opacity: 0, scale: 0.5, y: 12 });
+
+      portal.addEventListener('mouseenter', () => {
+        portal.classList.add('portal-active');
+        gsap.to(char, { opacity: 0, scale: 0.35, y: -16, duration: 0.5, ease: 'power3.out' });
+        gsap.to(btn, { opacity: 1, scale: 1, y: 0, duration: 0.55, ease: 'back.out(1.8)' });
+      });
+
+      portal.addEventListener('mouseleave', () => {
+        portal.classList.remove('portal-active');
+        gsap.to(char, { opacity: 1, scale: 1, y: 0, duration: 0.45, ease: 'power3.out' });
+        gsap.to(btn, { opacity: 0, scale: 0.5, y: 12, duration: 0.35, ease: 'power2.in' });
+      });
+
+      function activatePortal() {
+        portal.classList.add('portal-active');
+        gsap.to(char, { opacity: 0, scale: 0.35, y: -16, duration: 0.5, ease: 'power3.out' });
+        gsap.to(btn, { opacity: 1, scale: 1, y: 0, duration: 0.55, ease: 'back.out(1.8)' });
+      }
+
+      portal.addEventListener('click', (e) => {
+        if (!portal.classList.contains('portal-active')) {
+          e.preventDefault();
+          activatePortal();
+        }
       });
     }
 
@@ -1269,12 +891,13 @@
         ];
         const d = dirs[i % dirs.length];
         gsap.fromTo(char,
-          { x: d.x, y: d.y, rotation: d.r, opacity: 0, scale: 0 },
+          { x: d.x, y: d.y, rotation: d.r, opacity: 0, scale: 0, force3D: true },
           {
             x: 0, y: 0, rotation: 0, opacity: 1, scale: 1,
             duration: 1.2,
             delay: i * 0.05,
             ease: 'elastic.out(1, 0.5)',
+            force3D: true,
           }
         );
       });
@@ -1282,7 +905,7 @@
 
     function initLogoGlitch() {
       const logo = document.getElementById('logo');
-      const chars = document.querySelectorAll('.logo-char:not(.magenta)');
+      const chars = document.querySelectorAll('.logo-char-wrap:not(.login-portal) .logo-char');
 
       function fireGlitch() {
         logo.classList.add('glitching');
@@ -1357,161 +980,20 @@
       setTimeout(tick, 1800);
     }
 
-    /* ═══════════════════════════════════════
-       COUNTDOWN — Slot-machine flip
-       ═══════════════════════════════════════ */
-    function flipDigit(container, newVal) {
-      const current = container.querySelector('.flip-digit');
-      const oldVal = current.textContent;
-      if (oldVal === newVal) return;
-
-      current.classList.add('out');
-      setTimeout(() => {
-        current.remove();
-        const next = document.createElement('span');
-        next.className = 'flip-digit in';
-        next.textContent = newVal;
-        container.appendChild(next);
-        setTimeout(() => next.classList.remove('in'), 500);
-      }, 250);
-    }
-
-    function initCountdown() {
-      const launch = new Date();
-      launch.setDate(launch.getDate() + 90);
-      launch.setHours(0, 0, 0, 0);
-
-      const units = {
-        days: document.getElementById('flipDays'),
-        hours: document.getElementById('flipHours'),
-        minutes: document.getElementById('flipMinutes'),
-        seconds: document.getElementById('flipSeconds'),
-      };
-
-      function pad(n) { return String(n).padStart(2, '0'); }
-
-      function update() {
-        const diff = launch - Date.now();
-        if (diff <= 0) return;
-        const d = Math.floor(diff / 86400000);
-        const h = Math.floor((diff / 3600000) % 24);
-        const m = Math.floor((diff / 60000) % 60);
-        const s = Math.floor((diff / 1000) % 60);
-        flipDigit(units.days, pad(d));
-        flipDigit(units.hours, pad(h));
-        flipDigit(units.minutes, pad(m));
-        flipDigit(units.seconds, pad(s));
-      }
-
-      update();
-      setInterval(update, 1000);
-    }
-
-    /* ═══════════════════════════════════════
-       EMAIL FORM — Button morph
-       ═══════════════════════════════════════ */
-    function initEmailForm() {
-      const form = document.getElementById('emailForm');
-      const btn = document.getElementById('accessBtn');
-      const progress = document.getElementById('btnProgress');
-      const btnText = btn.querySelector('.btn-text');
-
-      form.addEventListener('submit', (e) => {
-        e.preventDefault();
-        if (btn.classList.contains('loading') || btn.classList.contains('success')) return;
-
-        btn.classList.add('loading');
-        progress.style.width = '0%';
-        let p = 0;
-        const iv = setInterval(() => {
-          p += 4;
-          progress.style.width = p + '%';
-          if (p >= 100) {
-            clearInterval(iv);
-            btn.classList.remove('loading');
-            btn.classList.add('success');
-            btnText.textContent = '✓ ACCESS QUEUED';
-            progress.style.width = '0%';
-          }
-        }, 40);
-      });
-    }
-
-    function glitchHeadline() {
-      const el = document.getElementById('emailHeadline');
-      const orig = el.textContent;
-      let frames = 0;
-      const iv = setInterval(() => {
-        if (frames > 12) {
-          el.textContent = orig;
-          clearInterval(iv);
-          return;
-        }
-        el.textContent = orig.split('').map((c, i) =>
-          Math.random() > 0.7 ? glitchSymbols[Math.floor(Math.random() * glitchSymbols.length)] : c
-        ).join('');
-        frames++;
-      }, 50);
-    }
-
-    /* ═══════════════════════════════════════
-       SCROLL REVEALS — GSAP ScrollTrigger
-       ═══════════════════════════════════════ */
-    function initScrollAnimations() {
-      gsap.registerPlugin(ScrollTrigger);
-
-      gsap.from('#countdownSection', {
-        scrollTrigger: { trigger: '#countdownSection', start: 'top 80%' },
-        opacity: 0,
-        y: 60,
-        duration: 1,
-        ease: 'power3.out',
-      });
-
-      gsap.from('.feature-card', {
-        scrollTrigger: { trigger: '#featuresSection', start: 'top 75%' },
-        opacity: 0,
-        y: 60,
-        stagger: 0.15,
-        duration: 0.9,
-        ease: 'power3.out',
-      });
-
-      gsap.from('#emailSection > *', {
-        scrollTrigger: { trigger: '#emailSection', start: 'top 80%' },
-        opacity: 0,
-        y: 60,
-        stagger: 0.1,
-        duration: 0.9,
-        ease: 'power3.out',
-        onStart: () => glitchHeadline(),
-      });
-
-      gsap.from('footer, .footer-line', {
-        scrollTrigger: { trigger: 'footer', start: 'top 95%' },
-        opacity: 0,
-        y: 30,
-        duration: 0.8,
-        ease: 'power2.out',
-      });
-    }
-
     function initMainExperience() {
       buildLogo();
       slamLogo();
       initLogoGlitch();
       initEyebrow();
       initTypewriter();
-      initCountdown();
 
-      gsap.to('#scrollIndicator', {
+      gsap.to('#siteFooter', {
         opacity: 1,
         duration: 1,
-        delay: 2,
+        delay: 1.5,
         ease: 'power2.out',
+        onStart: () => document.getElementById('siteFooter').classList.add('visible'),
       });
-
-      initScrollAnimations();
     }
 
     /* ═══════════════════════════════════════
@@ -1519,7 +1001,6 @@
        ═══════════════════════════════════════ */
     initThree();
     initCursor();
-    initEmailForm();
     runLoader();
   </script>
 </body>
