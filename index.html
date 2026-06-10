@@ -3,58 +3,78 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="qw3rty.ai — Next-gen cybersecurity meets AI. Coming soon." />
-  <title>qw3rty.ai — Coming Soon</title>
+  <meta name="description" content="qw3rty.ai — Autonomous offensive security + AI. Coming soon." />
+  <title>qw3rty.ai</title>
 
-  <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
 
-  <!-- GSAP -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 
   <style>
-    /* =============================================
-       CSS VARIABLES & RESET
-       ============================================= */
     :root {
       --black: #000000;
       --cyan: #00FFD1;
       --magenta: #FF2D78;
+      --purple: #7B2FFF;
       --white: #FFFFFF;
-      --muted: #888888;
-      --font-heading: 'Space Grotesk', sans-serif;
+      --muted: #444444;
+      --border: rgba(0, 255, 209, 0.15);
+      --font-display: 'Space Grotesk', sans-serif;
       --font-mono: 'Space Mono', monospace;
-      --glow-cyan: 0 0 20px rgba(0, 255, 209, 0.4), 0 0 60px rgba(0, 255, 209, 0.15);
-      --glow-magenta: 0 0 20px rgba(255, 45, 120, 0.4);
     }
 
-    *, *::before, *::after {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
 
-    html {
-      scroll-behavior: smooth;
-    }
+    html { scroll-behavior: smooth; }
 
     body {
-      font-family: var(--font-heading);
+      font-family: var(--font-display);
       background: var(--black);
       color: var(--white);
       overflow-x: hidden;
       cursor: none;
-      min-height: 100vh;
     }
 
-    a { color: inherit; text-decoration: none; cursor: none; }
-    button { cursor: none; font-family: inherit; }
+    a, button, input { cursor: none; font-family: inherit; }
+    a { color: inherit; text-decoration: none; }
 
-    /* =============================================
-       CUSTOM CURSOR
-       ============================================= */
+    /* ─── THREE.JS CANVAS ─── */
+    #three-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* ─── OVERLAYS ─── */
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(255,255,255,0.025) 2px,
+        rgba(255,255,255,0.025) 4px
+      );
+      opacity: 0.03;
+    }
+
+    .vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      background: radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.85) 100%);
+    }
+
+    /* ─── CUSTOM CURSOR ─── */
     .cursor-dot {
       position: fixed;
       width: 8px;
@@ -62,39 +82,57 @@
       background: var(--cyan);
       border-radius: 50%;
       pointer-events: none;
-      z-index: 10000;
+      z-index: 99999;
       transform: translate(-50%, -50%);
-      transition: width 0.2s, height 0.2s, background 0.2s;
       mix-blend-mode: difference;
     }
 
     .cursor-ring {
       position: fixed;
-      width: 36px;
-      height: 36px;
-      border: 1px solid rgba(0, 255, 209, 0.5);
+      width: 32px;
+      height: 32px;
+      border: 1px solid rgba(0, 255, 209, 0.6);
       border-radius: 50%;
       pointer-events: none;
-      z-index: 9999;
+      z-index: 99998;
       transform: translate(-50%, -50%);
-      transition: width 0.3s, height 0.3s, border-color 0.3s;
-    }
-
-    .cursor-dot.hover {
-      width: 14px;
-      height: 14px;
-      background: var(--magenta);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: width 0.35s cubic-bezier(0.16,1,0.3,1),
+                  height 0.35s cubic-bezier(0.16,1,0.3,1),
+                  background 0.35s ease;
     }
 
     .cursor-ring.hover {
-      width: 52px;
-      height: 52px;
-      border-color: var(--magenta);
+      width: 60px;
+      height: 60px;
+      background: rgba(0, 255, 209, 0.1);
+      border-color: var(--cyan);
     }
 
-    /* =============================================
-       LOADING SCREEN
-       ============================================= */
+    .cursor-ring-label {
+      font-family: var(--font-mono);
+      font-size: 4px;
+      letter-spacing: 0.05em;
+      color: var(--cyan);
+      opacity: 0;
+      transition: opacity 0.25s;
+    }
+
+    .cursor-ring.hover .cursor-ring-label { opacity: 1; }
+
+    .cursor-burst {
+      position: fixed;
+      border: 1px solid var(--cyan);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 99997;
+      transform: translate(-50%, -50%) scale(0);
+      opacity: 0.8;
+    }
+
+    /* ─── LOADER ─── */
     #loader {
       position: fixed;
       inset: 0;
@@ -103,349 +141,209 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      transition: opacity 0.6s ease, visibility 0.6s ease;
+      padding: 2rem;
     }
 
-    #loader.hidden {
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
+    #loader.glitch-out {
+      animation: loaderGlitchOut 0.6s steps(6) forwards;
+    }
+
+    @keyframes loaderGlitchOut {
+      0% { transform: translate(0); filter: none; clip-path: inset(0); }
+      10% { transform: translate(-8px, 2px); filter: hue-rotate(90deg); clip-path: inset(10% 0 60% 0); }
+      20% { transform: translate(6px, -4px); clip-path: inset(40% 0 20% 0); }
+      30% { transform: translate(-4px, 0); filter: saturate(3); clip-path: inset(70% 0 5% 0); }
+      50% { transform: translate(10px, 3px); opacity: 0.8; clip-path: inset(0 0 100% 0); }
+      100% { transform: translate(0); opacity: 0; visibility: hidden; pointer-events: none; }
     }
 
     .loader-terminal {
       font-family: var(--font-mono);
-      font-size: clamp(0.85rem, 2.5vw, 1.1rem);
+      font-size: clamp(0.7rem, 2vw, 0.9rem);
       color: var(--cyan);
-      text-align: left;
-      min-width: 280px;
+      width: min(560px, 100%);
+      line-height: 1.8;
     }
 
     .loader-line {
       opacity: 0;
-      margin-bottom: 0.5rem;
       white-space: nowrap;
+      overflow: hidden;
     }
 
     .loader-line.visible { opacity: 1; }
 
-    .loader-line::before {
-      content: '> ';
-      color: var(--magenta);
-    }
-
-    .loader-cursor {
+    .loader-line .bar-wrap {
       display: inline-block;
-      width: 10px;
-      height: 1.1em;
-      background: var(--cyan);
-      vertical-align: text-bottom;
-      animation: blink 0.8s step-end infinite;
-    }
-
-    @keyframes blink {
-      50% { opacity: 0; }
-    }
-
-    /* =============================================
-       PERSPECTIVE GRID BACKGROUND
-       ============================================= */
-    .grid-scene {
-      position: fixed;
-      inset: 0;
-      perspective: 600px;
+      width: 120px;
+      height: 8px;
+      background: rgba(0,255,209,0.1);
+      margin-left: 8px;
+      vertical-align: middle;
+      position: relative;
       overflow: hidden;
-      z-index: 0;
-      pointer-events: none;
     }
 
-    .grid-floor {
+    .loader-line .bar-fill {
       position: absolute;
-      width: 200%;
-      height: 200%;
-      left: -50%;
-      bottom: -20%;
-      transform-origin: center bottom;
-      transform: rotateX(72deg);
-      animation: gridMove 20s linear infinite;
+      left: 0;
+      top: 0;
+      height: 100%;
+      width: 0%;
+      background: var(--cyan);
+      transition: width 0.05s linear;
     }
 
-    .grid-floor::before,
-    .grid-floor::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background-image:
-        linear-gradient(rgba(0, 255, 209, 0.08) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(0, 255, 209, 0.08) 1px, transparent 1px);
-      background-size: 60px 60px;
+    .loader-line .pct {
+      margin-left: 6px;
+      color: var(--muted);
+      font-size: 0.75em;
     }
 
-    .grid-floor::after {
-      background-image:
-        linear-gradient(rgba(0, 255, 209, 0.04) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(0, 255, 209, 0.04) 1px, transparent 1px);
-      background-size: 15px 15px;
-      animation: gridMove 10s linear infinite reverse;
-    }
-
-    @keyframes gridMove {
-      0% { transform: rotateX(72deg) translateY(0); }
-      100% { transform: rotateX(72deg) translateY(60px); }
-    }
-
-    .grid-vignette {
-      position: fixed;
-      inset: 0;
-      background: radial-gradient(ellipse at 50% 50%, transparent 0%, var(--black) 75%);
-      z-index: 1;
-      pointer-events: none;
-    }
-
-    /* =============================================
-       PARTICLE CANVAS
-       ============================================= */
-    #particles {
-      position: fixed;
-      inset: 0;
-      z-index: 2;
-      pointer-events: none;
-    }
-
-    /* =============================================
-       SCANLINE OVERLAY
-       ============================================= */
-    .scanlines {
-      position: fixed;
-      inset: 0;
-      z-index: 3;
-      pointer-events: none;
-      background: repeating-linear-gradient(
-        0deg,
-        transparent,
-        transparent 2px,
-        rgba(0, 0, 0, 0.03) 2px,
-        rgba(0, 0, 0, 0.03) 4px
-      );
-    }
-
-    /* =============================================
-       MAIN CONTENT
-       ============================================= */
-    .content {
+    /* ─── MAIN ─── */
+    #main {
       position: relative;
       z-index: 10;
+      opacity: 0;
     }
 
-    /* =============================================
-       NAVIGATION
-       ============================================= */
+    #main.visible { opacity: 1; }
+
+    /* ─── NAV ─── */
     nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 1.5rem 2rem;
-      max-width: 1200px;
-      margin: 0 auto;
+      padding: 1.5rem 2.5rem;
+      mix-blend-mode: difference;
     }
 
     .nav-logo {
       font-family: var(--font-mono);
-      font-size: 1rem;
+      font-size: 0.85rem;
       font-weight: 700;
-      letter-spacing: -0.02em;
-      color: var(--white);
     }
 
     .nav-logo span { color: var(--cyan); }
 
-    .nav-socials {
+    /* ─── HERO ─── */
+    .hero {
+      min-height: 100vh;
       display: flex;
-      gap: 1.25rem;
-      align-items: center;
-    }
-
-    .nav-socials a {
-      display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      width: 36px;
-      height: 36px;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 8px;
-      transition: border-color 0.3s, background 0.3s, transform 0.3s;
-    }
-
-    .nav-socials a:hover {
-      border-color: var(--cyan);
-      background: rgba(0, 255, 209, 0.08);
-      transform: translateY(-2px);
-    }
-
-    .nav-socials svg {
-      width: 18px;
-      height: 18px;
-      fill: var(--muted);
-      transition: fill 0.3s;
-    }
-
-    .nav-socials a:hover svg { fill: var(--cyan); }
-
-    /* =============================================
-       HERO SECTION
-       ============================================= */
-    .hero {
       text-align: center;
-      padding: 4rem 2rem 3rem;
-      max-width: 900px;
-      margin: 0 auto;
+      padding: 6rem 1.5rem 4rem;
+      position: relative;
     }
 
-    /* Glitch Logo */
-    .glitch-wrapper {
+    .hero-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--cyan);
+      letter-spacing: 0.08em;
+      margin-bottom: 2rem;
+      min-height: 1.2em;
+    }
+
+    .hero-eyebrow .blink {
+      animation: blink 0.8s step-end infinite;
+    }
+
+    @keyframes blink { 50% { opacity: 0; } }
+
+    .logo-wrap {
+      position: relative;
+      margin-bottom: 1.5rem;
+    }
+
+    .logo-glow {
+      position: absolute;
+      inset: -30%;
+      background: radial-gradient(ellipse, rgba(0,255,209,0.12) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    .logo {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: clamp(3.5rem, 18vw, 11.25rem);
+      line-height: 0.95;
+      letter-spacing: -0.04em;
+      position: relative;
+    }
+
+    .logo-char {
+      display: inline-block;
+      opacity: 0;
+      color: var(--white);
+    }
+
+    .logo-char.magenta { color: var(--magenta); }
+
+    .logo.glitching .logo-char:not(.magenta)::before,
+    .logo.glitching .logo-char:not(.magenta)::after {
+      content: attr(data-char);
+      position: absolute;
+      left: 0;
+      top: 0;
+    }
+
+    .logo-char-wrap {
       position: relative;
       display: inline-block;
-      margin-bottom: 2rem;
     }
 
-    .glitch-logo {
-      font-family: var(--font-mono);
-      font-size: clamp(3rem, 12vw, 7rem);
-      font-weight: 700;
-      letter-spacing: -0.04em;
-      line-height: 1;
+    .logo-char-wrap .logo-char {
       position: relative;
-      color: var(--white);
-      animation: glitchIntro 1.2s ease forwards;
+      z-index: 1;
     }
 
-    .glitch-logo::before,
-    .glitch-logo::after {
-      content: attr(data-text);
+    .logo.glitching .logo-char-wrap::before,
+    .logo.glitching .logo-char-wrap::after {
+      content: attr(data-char);
       position: absolute;
-      top: 0;
       left: 0;
+      top: 0;
       width: 100%;
-      height: 100%;
-      opacity: 0;
-    }
-
-    .glitch-logo.glitch-active::before {
-      color: var(--cyan);
-      animation: glitchTop 0.3s infinite linear alternate-reverse;
-      clip-path: polygon(0 0, 100% 0, 100% 35%, 0 35%);
-      opacity: 1;
-    }
-
-    .glitch-logo.glitch-active::after {
-      color: var(--magenta);
-      animation: glitchBottom 0.3s infinite linear alternate-reverse;
-      clip-path: polygon(0 65%, 100% 65%, 100% 100%, 0 100%);
-      opacity: 1;
-    }
-
-    @keyframes glitchIntro {
-      0% {
-        opacity: 0;
-        transform: scale(1.1);
-        filter: blur(8px);
-      }
-      20% {
-        opacity: 1;
-        transform: scale(1) translate(4px, -2px);
-        filter: blur(0);
-        text-shadow: -3px 0 var(--cyan), 3px 0 var(--magenta);
-      }
-      40% {
-        transform: translate(-3px, 1px);
-        text-shadow: 3px 0 var(--cyan), -3px 0 var(--magenta);
-      }
-      60% {
-        transform: translate(2px, -1px);
-        text-shadow: -2px 0 var(--magenta), 2px 0 var(--cyan);
-      }
-      80% {
-        transform: translate(-1px, 0);
-        text-shadow: none;
-      }
-      100% {
-        opacity: 1;
-        transform: none;
-        filter: none;
-      }
-    }
-
-    @keyframes glitchTop {
-      0% { transform: translate(3px, 0); }
-      25% { transform: translate(-3px, 1px); }
-      50% { transform: translate(2px, -1px); }
-      75% { transform: translate(-2px, 0); }
-      100% { transform: translate(3px, 0); }
-    }
-
-    @keyframes glitchBottom {
-      0% { transform: translate(-3px, 0); }
-      25% { transform: translate(3px, -1px); }
-      50% { transform: translate(-2px, 1px); }
-      75% { transform: translate(2px, 0); }
-      100% { transform: translate(-3px, 0); }
-    }
-
-    .glitch-noise {
-      position: absolute;
-      inset: -10%;
-      background: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.08'/%3E%3C/svg%3E");
-      opacity: 0;
       pointer-events: none;
-      animation: noiseFlash 1.2s ease forwards;
     }
 
-    @keyframes noiseFlash {
-      0%, 100% { opacity: 0; }
-      15%, 25%, 45%, 55% { opacity: 0.6; }
+    .logo.glitching .logo-char-wrap::before {
+      color: var(--cyan);
+      transform: translate(-4px, 0);
+      clip-path: inset(0 0 55% 0);
+      opacity: 0.85;
     }
 
-    .hero-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.5rem;
+    .logo.glitching .logo-char-wrap::after {
+      color: var(--magenta);
+      transform: translate(4px, 0);
+      clip-path: inset(45% 0 0 0);
+      opacity: 0.85;
+    }
+
+    .typewriter-line {
       font-family: var(--font-mono);
-      font-size: 0.75rem;
-      color: var(--muted);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      padding: 0.4rem 1rem;
-      border-radius: 100px;
-      margin-bottom: 1.5rem;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-    }
-
-    .hero-badge .dot {
-      width: 6px;
-      height: 6px;
-      background: var(--cyan);
-      border-radius: 50%;
-      animation: pulse 2s ease infinite;
-    }
-
-    @keyframes pulse {
-      0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(0, 255, 209, 0.5); }
-      50% { opacity: 0.6; box-shadow: 0 0 0 6px rgba(0, 255, 209, 0); }
-    }
-
-    /* Typewriter */
-    .typewriter {
-      font-family: var(--font-mono);
-      font-size: clamp(0.9rem, 2.5vw, 1.15rem);
-      color: var(--muted);
+      font-size: clamp(1rem, 3vw, 1.5rem);
+      color: var(--white);
       min-height: 1.6em;
-      margin-bottom: 0.5rem;
+      margin-bottom: 3rem;
     }
-
-    .typewriter .highlight { color: var(--cyan); }
 
     .typewriter-cursor {
       display: inline-block;
-      width: 2px;
+      width: 0.55em;
       height: 1.1em;
       background: var(--cyan);
       vertical-align: text-bottom;
@@ -453,302 +351,460 @@
       animation: blink 0.7s step-end infinite;
     }
 
-    /* =============================================
-       COUNTDOWN
-       ============================================= */
+    .scroll-indicator {
+      position: absolute;
+      bottom: 2.5rem;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      opacity: 0;
+    }
+
+    .scroll-line {
+      width: 1px;
+      height: 48px;
+      background: linear-gradient(to bottom, var(--cyan), transparent);
+      animation: scrollPulse 2s ease infinite;
+    }
+
+    @keyframes scrollPulse {
+      0%, 100% { transform: scaleY(1); opacity: 1; }
+      50% { transform: scaleY(0.6); opacity: 0.4; }
+    }
+
+    .scroll-label {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 0.35em;
+      color: var(--muted);
+      writing-mode: vertical-rl;
+    }
+
+    .scroll-arrow {
+      font-size: 10px;
+      color: var(--cyan);
+      animation: scrollPulse 2s ease infinite;
+    }
+
+    /* ─── COUNTDOWN ─── */
     .countdown-section {
-      padding: 3rem 2rem;
-      max-width: 800px;
+      padding: 6rem 1.5rem;
+      max-width: 1100px;
       margin: 0 auto;
     }
 
-    .countdown-label {
+    .countdown-header {
       font-family: var(--font-mono);
-      font-size: 0.75rem;
+      font-size: 11px;
+      letter-spacing: 0.35em;
       color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.15em;
       text-align: center;
-      margin-bottom: 1.5rem;
-    }
-
-    .countdown {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      margin-bottom: 3rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       gap: 1rem;
     }
 
-    .countdown-unit {
-      text-align: center;
-      padding: 1.5rem 0.5rem;
-      border: 1px solid rgba(255, 255, 255, 0.06);
-      border-radius: 12px;
-      background: rgba(255, 255, 255, 0.02);
-      backdrop-filter: blur(10px);
-      position: relative;
-      overflow: hidden;
-    }
-
-    .countdown-unit::before {
-      content: '';
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
+    .countdown-header .dash {
+      flex: 1;
+      max-width: 80px;
       height: 1px;
       background: linear-gradient(90deg, transparent, var(--cyan), transparent);
-      opacity: 0.5;
+      animation: dashPulse 3s ease infinite;
     }
 
-    .countdown-value {
-      font-family: var(--font-mono);
-      font-size: clamp(2rem, 6vw, 3.5rem);
-      font-weight: 700;
-      color: var(--white);
-      line-height: 1;
-      display: block;
+    @keyframes dashPulse {
+      0%, 100% { opacity: 0.3; }
+      50% { opacity: 1; }
     }
 
-    .countdown-name {
-      font-family: var(--font-mono);
-      font-size: 0.65rem;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
-      margin-top: 0.5rem;
-      display: block;
+    .countdown-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1.25rem;
     }
 
-    /* =============================================
-       TAGLINE BLOCK
-       ============================================= */
-    .tagline-block {
-      padding: 4rem 2rem;
-      max-width: 700px;
-      margin: 0 auto;
+    .count-card {
+      background: var(--black);
+      border: 1px solid rgba(0, 255, 209, 0.3);
+      border-radius: 12px;
+      padding: 2rem 1rem;
       text-align: center;
+      box-shadow: inset 0 0 30px rgba(0, 255, 209, 0.05);
+      transition: transform 0.4s cubic-bezier(0.16,1,0.3,1),
+                  box-shadow 0.4s ease,
+                  border-color 0.4s ease;
     }
 
-    .tagline-block h2 {
-      font-size: clamp(1.5rem, 4vw, 2.25rem);
-      font-weight: 600;
-      line-height: 1.3;
-      margin-bottom: 1.5rem;
-      letter-spacing: -0.02em;
+    .count-card:hover {
+      transform: translateY(-8px);
+      border-color: var(--cyan);
+      box-shadow: inset 0 0 40px rgba(0, 255, 209, 0.12),
+                  0 20px 40px rgba(0, 255, 209, 0.08);
     }
 
-    .tagline-block h2 em {
-      font-style: normal;
-      color: var(--cyan);
-    }
-
-    .tagline-block p {
-      font-size: 1rem;
-      line-height: 1.7;
-      color: var(--muted);
-      margin-bottom: 1rem;
-    }
-
-    .tagline-features {
+    .flip-wrap {
+      perspective: 400px;
+      height: clamp(4rem, 12vw, 7.5rem);
+      overflow: hidden;
       display: flex;
-      flex-wrap: wrap;
+      align-items: center;
       justify-content: center;
-      gap: 0.75rem;
-      margin-top: 2rem;
     }
 
-    .feature-tag {
+    .flip-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+    }
+
+    .flip-digit {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: clamp(3rem, 10vw, 7.5rem);
+      line-height: 1;
+      backface-visibility: hidden;
+    }
+
+    .flip-digit.out {
+      animation: flipOut 0.5s cubic-bezier(0.16,1,0.3,1) forwards;
+    }
+
+    .flip-digit.in {
+      animation: flipIn 0.5s cubic-bezier(0.16,1,0.3,1) forwards;
+    }
+
+    @keyframes flipOut {
+      from { transform: rotateX(0deg); opacity: 1; }
+      to { transform: rotateX(-90deg); opacity: 0; }
+    }
+
+    @keyframes flipIn {
+      from { transform: rotateX(90deg); opacity: 0; }
+      to { transform: rotateX(0deg); opacity: 1; }
+    }
+
+    .count-label {
       font-family: var(--font-mono);
-      font-size: 0.7rem;
-      padding: 0.4rem 0.9rem;
-      border: 1px solid rgba(0, 255, 209, 0.2);
-      border-radius: 6px;
-      color: var(--cyan);
-      letter-spacing: 0.05em;
+      font-size: 10px;
+      letter-spacing: 0.3em;
+      color: var(--muted);
+      margin-top: 1rem;
       text-transform: uppercase;
     }
 
-    /* =============================================
-       EMAIL SIGNUP
-       ============================================= */
-    .signup-section {
-      padding: 3rem 2rem 5rem;
+    /* ─── FEATURES ─── */
+    .features-section {
+      padding: 4rem 1.5rem 6rem;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.5rem;
+    }
+
+    .feature-card {
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(0, 255, 209, 0.2);
+      border-radius: 16px;
+      padding: 40px;
+      transition: transform 0.4s cubic-bezier(0.16,1,0.3,1),
+                  border-color 0.4s ease,
+                  box-shadow 0.4s ease;
+    }
+
+    .feature-card:hover {
+      transform: translateY(-6px);
+      border-color: rgba(0, 255, 209, 0.5);
+      box-shadow: 0 20px 60px rgba(0, 255, 209, 0.08);
+    }
+
+    .feature-icon {
+      width: 48px;
+      height: 48px;
+      margin-bottom: 1.5rem;
+      stroke: var(--cyan);
+      fill: none;
+      stroke-width: 1.5;
+      transition: transform 0.5s cubic-bezier(0.16,1,0.3,1);
+    }
+
+    .feature-card:hover .feature-icon {
+      transform: scale(1.1) rotate(5deg);
+    }
+
+    .feature-card:nth-child(2):hover .feature-icon {
+      animation: iconPulse 0.6s ease;
+    }
+
+    @keyframes iconPulse {
+      0%, 100% { transform: scale(1.1); }
+      50% { transform: scale(1.2); }
+    }
+
+    .feature-card h3 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-bottom: 0.75rem;
+    }
+
+    .feature-card p {
+      font-size: 0.95rem;
+      line-height: 1.65;
+      color: var(--muted);
+    }
+
+    /* ─── EMAIL ─── */
+    .email-section {
+      padding: 5rem 1.5rem 6rem;
       max-width: 520px;
       margin: 0 auto;
       text-align: center;
     }
 
-    .signup-section h3 {
-      font-size: 1.25rem;
-      font-weight: 600;
-      margin-bottom: 0.5rem;
-    }
-
-    .signup-section p {
-      font-size: 0.9rem;
-      color: var(--muted);
-      margin-bottom: 1.5rem;
-    }
-
-    .signup-form {
-      display: flex;
-      gap: 0.75rem;
-      flex-wrap: wrap;
-    }
-
-    .input-wrapper {
-      flex: 1;
-      min-width: 200px;
+    .email-headline {
+      font-size: clamp(1.75rem, 4vw, 2.25rem);
+      font-weight: 700;
+      margin-bottom: 0.75rem;
       position: relative;
     }
 
-    .input-wrapper input {
-      width: 100%;
-      padding: 0.9rem 1.2rem;
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 10px;
-      color: var(--white);
+    .email-sub {
       font-family: var(--font-mono);
       font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 2rem;
+    }
+
+    .input-shell {
+      position: relative;
+      max-width: 480px;
+      margin: 0 auto 1.25rem;
+      border-radius: 10px;
+      padding: 2px;
+    }
+
+    .input-shell::before {
+      content: '';
+      position: absolute;
+      inset: -1px;
+      border-radius: 11px;
+      background: conic-gradient(from var(--border-angle, 0deg), transparent 60%, var(--cyan) 90%, transparent 100%);
+      opacity: 0;
+      transition: opacity 0.3s;
+      z-index: 0;
+      animation: spinBorder 3s linear infinite;
+    }
+
+    .input-shell:focus-within::before { opacity: 1; }
+
+    @property --border-angle {
+      syntax: '<angle>';
+      initial-value: 0deg;
+      inherits: false;
+    }
+
+    @keyframes spinBorder {
+      to { --border-angle: 360deg; }
+    }
+
+    .input-shell input {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      padding: 1rem 1.25rem;
+      background: var(--black);
+      border: 1px solid rgba(0, 255, 209, 0.25);
+      border-radius: 9px;
+      color: var(--white);
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
       outline: none;
       transition: border-color 0.3s, box-shadow 0.3s;
     }
 
-    .input-wrapper input::placeholder { color: rgba(136, 136, 136, 0.6); }
-
-    .input-wrapper input:focus {
+    .input-shell:focus-within input {
       border-color: var(--cyan);
-      box-shadow: var(--glow-cyan);
-      animation: inputPulse 2s ease infinite;
+      box-shadow: 0 0 30px rgba(0, 255, 209, 0.15);
     }
 
-    @keyframes inputPulse {
-      0%, 100% { box-shadow: 0 0 15px rgba(0, 255, 209, 0.3), 0 0 40px rgba(0, 255, 209, 0.1); }
-      50% { box-shadow: 0 0 25px rgba(0, 255, 209, 0.5), 0 0 60px rgba(0, 255, 209, 0.2); }
-    }
+    .input-shell input::placeholder { color: var(--muted); }
 
-    .cta-btn {
+    .access-btn {
       position: relative;
-      padding: 0.9rem 1.8rem;
-      background: var(--cyan);
-      color: var(--black);
-      border: none;
-      border-radius: 10px;
+      display: inline-block;
+      min-width: 220px;
+      padding: 1rem 2rem;
+      background: var(--black);
+      border: 1px solid var(--cyan);
+      color: var(--cyan);
       font-family: var(--font-mono);
       font-size: 0.85rem;
       font-weight: 700;
-      letter-spacing: 0.02em;
+      letter-spacing: 0.05em;
+      border-radius: 10px;
       overflow: hidden;
-      transition: transform 0.3s, box-shadow 0.3s;
-      white-space: nowrap;
+      transition: color 0.4s, background 0.4s, box-shadow 0.4s;
     }
 
-    .cta-btn::before {
+    .access-btn::after {
       content: '';
       position: absolute;
       top: 0;
       left: -100%;
-      width: 100%;
+      width: 60%;
       height: 100%;
-      background: linear-gradient(
-        90deg,
-        transparent,
-        rgba(255, 255, 255, 0.4),
-        transparent
-      );
-      transition: none;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.35), transparent);
+      transform: skewX(-20deg);
     }
 
-    .cta-btn:hover {
-      transform: translateY(-2px);
-      box-shadow: var(--glow-cyan);
+    .access-btn:hover {
+      background: var(--cyan);
+      color: var(--black);
+      box-shadow: 0 0 40px rgba(0, 255, 209, 0.35);
     }
 
-    .cta-btn:hover::before {
-      animation: shimmer 0.6s ease forwards;
+    .access-btn:hover::after {
+      animation: btnShimmer 0.7s ease forwards;
     }
 
-    @keyframes shimmer {
-      0% { left: -100%; }
-      100% { left: 100%; }
+    @keyframes btnShimmer {
+      to { left: 150%; }
     }
 
-    .signup-success {
-      display: none;
-      font-family: var(--font-mono);
-      font-size: 0.85rem;
+    .access-btn.loading {
+      pointer-events: none;
+      color: transparent;
+      background: rgba(0, 255, 209, 0.1);
+    }
+
+    .access-btn .progress-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      height: 100%;
+      width: 0%;
+      background: var(--cyan);
+      border-radius: 9px;
+      transition: width 0.05s linear;
+    }
+
+    .access-btn.success {
+      background: rgba(0, 255, 209, 0.15);
       color: var(--cyan);
-      margin-top: 1rem;
+      border-color: var(--cyan);
     }
 
-    .signup-success.show { display: block; }
+    .email-trust {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      margin-top: 1.5rem;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+    }
 
-    /* =============================================
-       FOOTER
-       ============================================= */
+    .email-trust svg {
+      width: 12px;
+      height: 12px;
+      stroke: var(--muted);
+      fill: none;
+    }
+
+    /* ─── FOOTER ─── */
+    .footer-line {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+      opacity: 0.3;
+      margin: 0 2rem;
+    }
+
     footer {
-      border-top: 1px solid rgba(255, 255, 255, 0.06);
-      padding: 2rem;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      max-width: 1200px;
-      margin: 0 auto;
+      padding: 2rem 2.5rem;
       flex-wrap: wrap;
       gap: 1rem;
     }
 
-    footer p {
+    .footer-left {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .footer-logo {
       font-family: var(--font-mono);
-      font-size: 0.75rem;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .footer-copy {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
       color: var(--muted);
     }
 
-    /* =============================================
-       SCROLL REVEAL
-       ============================================= */
-    .reveal {
-      opacity: 0;
-      transform: translateY(40px);
-      transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1),
-                  transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+    .footer-socials {
+      display: flex;
+      gap: 1rem;
     }
 
-    .reveal.visible {
-      opacity: 1;
-      transform: translateY(0);
+    .footer-socials a {
+      display: flex;
+      width: 36px;
+      height: 36px;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      transition: border-color 0.3s, transform 0.3s;
     }
 
-    /* =============================================
-       MOBILE RESPONSIVE
-       ============================================= */
-    @media (max-width: 640px) {
+    .footer-socials a:hover {
+      border-color: var(--cyan);
+      transform: translateY(-3px);
+    }
+
+    .footer-socials svg {
+      width: 16px;
+      height: 16px;
+      fill: var(--muted);
+      transition: fill 0.3s;
+    }
+
+    .footer-socials a:hover svg { fill: var(--cyan); }
+
+    /* ─── INTERACTIVE ─── */
+    .interactive { cursor: none; }
+
+    /* ─── MOBILE ─── */
+    @media (max-width: 768px) {
       body { cursor: auto; }
       .cursor-dot, .cursor-ring { display: none; }
-      a, button { cursor: pointer; }
+      a, button, input { cursor: pointer; }
 
-      nav { padding: 1rem 1.25rem; }
-
-      .hero { padding: 2rem 1.25rem; }
-
-      .countdown {
-        grid-template-columns: repeat(2, 1fr);
-        gap: 0.75rem;
-      }
-
-      .countdown-unit { padding: 1rem 0.5rem; }
-
-      .signup-form {
-        flex-direction: column;
-      }
-
-      .cta-btn { width: 100%; }
-
-      footer {
-        flex-direction: column;
-        text-align: center;
-      }
+      .countdown-grid { grid-template-columns: repeat(2, 1fr); }
+      .features-grid { grid-template-columns: 1fr; }
+      nav, footer { padding: 1rem 1.25rem; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -757,7 +813,8 @@
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
       }
-      .reveal { opacity: 1; transform: none; }
+      #loader { display: none; }
+      #main { opacity: 1 !important; }
     }
   </style>
 </head>
@@ -765,488 +822,707 @@
 
   <!-- Custom Cursor -->
   <div class="cursor-dot" id="cursorDot"></div>
-  <div class="cursor-ring" id="cursorRing"></div>
+  <div class="cursor-ring" id="cursorRing">
+    <span class="cursor-ring-label">CLICK</span>
+  </div>
 
-  <!-- Loading Screen -->
+  <!-- Loader -->
   <div id="loader">
-    <div class="loader-terminal">
-      <div class="loader-line" id="loaderLine1">INITIALIZING SYSTEM...</div>
-      <div class="loader-line" id="loaderLine2">LOADING MODULES...</div>
-      <div class="loader-line" id="loaderLine3">ACCESS GRANTED<span class="loader-cursor"></span></div>
-    </div>
+    <div class="loader-terminal" id="loaderTerminal"></div>
   </div>
 
-  <!-- Background Layers -->
-  <div class="grid-scene" aria-hidden="true">
-    <div class="grid-floor"></div>
-  </div>
-  <div class="grid-vignette" aria-hidden="true"></div>
-  <canvas id="particles" aria-hidden="true"></canvas>
-  <div class="scanlines" aria-hidden="true"></div>
+  <!-- Three.js -->
+  <canvas id="three-canvas"></canvas>
+  <div class="scanlines"></div>
+  <div class="vignette"></div>
 
-  <!-- Main Content -->
-  <div class="content" id="mainContent" style="opacity: 0;">
+  <!-- Main -->
+  <div id="main">
 
-    <!-- Navigation -->
     <nav>
-      <a href="#" class="nav-logo magnetic">qw3rty<span>.ai</span></a>
-      <div class="nav-socials">
-        <a href="https://github.com" target="_blank" rel="noopener noreferrer" class="magnetic" aria-label="GitHub">
-          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-            <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.395-.135-.345-.72-1.395-1.23-1.875-.42-.45-1.02-.765-1.02-1.485 0-.825.675-1.575 1.875-1.575 1.08 0 1.785.99 2.04 1.515 1.08 1.845 2.805 1.32 3.495.99.105-.78.42-1.32.765-1.62-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
-          </svg>
-        </a>
-        <a href="https://twitter.com" target="_blank" rel="noopener noreferrer" class="magnetic" aria-label="Twitter/X">
-          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-            <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
-          </svg>
-        </a>
-      </div>
+      <a href="#" class="nav-logo interactive">qw3rty<span>.ai</span></a>
     </nav>
 
     <!-- Hero -->
-    <section class="hero">
-      <div class="hero-badge reveal">
-        <span class="dot"></span>
-        System Status: Deploying
+    <section class="hero" id="hero">
+      <p class="hero-eyebrow" id="heroEyebrow"></p>
+
+      <div class="logo-wrap">
+        <div class="logo-glow"></div>
+        <div class="logo" id="logo"></div>
       </div>
 
-      <div class="glitch-wrapper reveal">
-        <div class="glitch-noise"></div>
-        <h1 class="glitch-logo" data-text="qw3rty.ai" id="glitchLogo">qw3rty.ai</h1>
-      </div>
-
-      <div class="typewriter reveal" id="typewriter">
+      <div class="typewriter-line">
         <span id="typewriterText"></span><span class="typewriter-cursor"></span>
+      </div>
+
+      <div class="scroll-indicator" id="scrollIndicator">
+        <span class="scroll-label">SCROLL</span>
+        <div class="scroll-line"></div>
+        <span class="scroll-arrow">↓</span>
       </div>
     </section>
 
     <!-- Countdown -->
-    <section class="countdown-section reveal">
-      <p class="countdown-label">Launch Sequence Initiated</p>
-      <div class="countdown" id="countdown">
-        <div class="countdown-unit">
-          <span class="countdown-value" id="days">00</span>
-          <span class="countdown-name">Days</span>
+    <section class="countdown-section" id="countdownSection">
+      <div class="countdown-header">
+        <span class="dash"></span>
+        <span>LAUNCH SEQUENCE INITIATED</span>
+        <span class="dash"></span>
+      </div>
+      <div class="countdown-grid">
+        <div class="count-card interactive" data-unit="days">
+          <div class="flip-wrap"><div class="flip-inner" id="flipDays"><span class="flip-digit">00</span></div></div>
+          <div class="count-label">Days</div>
         </div>
-        <div class="countdown-unit">
-          <span class="countdown-value" id="hours">00</span>
-          <span class="countdown-name">Hours</span>
+        <div class="count-card interactive" data-unit="hours">
+          <div class="flip-wrap"><div class="flip-inner" id="flipHours"><span class="flip-digit">00</span></div></div>
+          <div class="count-label">Hrs</div>
         </div>
-        <div class="countdown-unit">
-          <span class="countdown-value" id="minutes">00</span>
-          <span class="countdown-name">Minutes</span>
+        <div class="count-card interactive" data-unit="minutes">
+          <div class="flip-wrap"><div class="flip-inner" id="flipMinutes"><span class="flip-digit">00</span></div></div>
+          <div class="count-label">Min</div>
         </div>
-        <div class="countdown-unit">
-          <span class="countdown-value" id="seconds">00</span>
-          <span class="countdown-name">Seconds</span>
+        <div class="count-card interactive" data-unit="seconds">
+          <div class="flip-wrap"><div class="flip-inner" id="flipSeconds"><span class="flip-digit">00</span></div></div>
+          <div class="count-label">Sec</div>
         </div>
       </div>
     </section>
 
-    <!-- Tagline -->
-    <section class="tagline-block reveal">
-      <h2>The future of <em>offensive security</em> is autonomous.</h2>
-      <p>
-        qw3rty.ai fuses cutting-edge artificial intelligence with elite cybersecurity
-        tradecraft — delivering autonomous threat detection, adaptive penetration testing,
-        and real-time adversary simulation at machine speed.
-      </p>
-      <p>
-        Built for red teams, blue teams, and everyone in between. Zero compromise.
-        Maximum signal.
-      </p>
-      <div class="tagline-features">
-        <span class="feature-tag">AI-Powered</span>
-        <span class="feature-tag">Zero Trust</span>
-        <span class="feature-tag">Real-Time</span>
-        <span class="feature-tag">Autonomous</span>
+    <!-- Features -->
+    <section class="features-section" id="featuresSection">
+      <div class="features-grid">
+        <article class="feature-card interactive">
+          <svg class="feature-icon" viewBox="0 0 48 48">
+            <circle cx="24" cy="24" r="18"/>
+            <line x1="24" y1="6" x2="24" y2="42"/>
+            <line x1="6" y1="24" x2="42" y2="24"/>
+            <circle cx="24" cy="24" r="4"/>
+          </svg>
+          <h3>Autonomous Recon</h3>
+          <p>AI agents that map your entire attack surface in minutes, not weeks.</p>
+        </article>
+        <article class="feature-card interactive">
+          <svg class="feature-icon" viewBox="0 0 48 48">
+            <circle cx="24" cy="8" r="4"/>
+            <circle cx="8" cy="32" r="4"/>
+            <circle cx="40" cy="32" r="4"/>
+            <circle cx="24" cy="40" r="4"/>
+            <line x1="24" y1="12" x2="10" y2="29"/>
+            <line x1="24" y1="12" x2="38" y2="29"/>
+            <line x1="12" y1="32" x2="36" y2="32"/>
+            <line x1="24" y1="36" x2="24" y2="12"/>
+          </svg>
+          <h3>Neural Exploit Engine</h3>
+          <p>Adaptive penetration testing that learns and evolves with every scan.</p>
+        </article>
+        <article class="feature-card interactive">
+          <svg class="feature-icon" viewBox="0 0 48 48">
+            <path d="M24 4 L8 12 V24 C8 34 15 42 24 44 C33 42 40 34 40 24 V12 Z"/>
+            <path d="M24 16 L24 32 M18 24 L30 24" stroke-linecap="round"/>
+            <path d="M28 8 L32 4 M34 14 L38 12" stroke-linecap="round"/>
+          </svg>
+          <h3>Real-Time Defense</h3>
+          <p>From detection to response in milliseconds. Always watching.</p>
+        </article>
       </div>
     </section>
 
-    <!-- Email Signup -->
-    <section class="signup-section reveal">
-      <h3>Get early access</h3>
-      <p>Join the waitlist. Be first in line when we go live.</p>
-      <form class="signup-form" id="signupForm">
-        <div class="input-wrapper">
-          <input type="email" id="emailInput" placeholder="you@company.com" required autocomplete="email" />
+    <!-- Email -->
+    <section class="email-section" id="emailSection">
+      <h2 class="email-headline" id="emailHeadline">Request Early Access</h2>
+      <p class="email-sub">Join the waitlist. First access. Zero noise.</p>
+      <form id="emailForm">
+        <div class="input-shell">
+          <input type="email" id="emailInput" placeholder="operator@domain.com" required autocomplete="email" />
         </div>
-        <button type="submit" class="cta-btn magnetic">Request Access</button>
+        <button type="submit" class="access-btn interactive" id="accessBtn">
+          <span class="btn-text">INITIALIZE ACCESS →</span>
+          <span class="progress-fill" id="btnProgress"></span>
+        </button>
       </form>
-      <p class="signup-success" id="signupSuccess">✓ You're on the list. We'll be in touch.</p>
+      <div class="email-trust">
+        <svg viewBox="0 0 24 24" stroke-width="2">
+          <rect x="5" y="11" width="14" height="10" rx="2"/>
+          <path d="M8 11V7a4 4 0 018 0v4"/>
+        </svg>
+        256-BIT ENCRYPTED · NO SPAM · EARLY ACCESS ONLY
+      </div>
     </section>
 
-    <!-- Footer -->
-    <footer class="reveal">
-      <p>© 2025 qw3rty.ai</p>
-      <div class="nav-socials">
-        <a href="https://github.com" target="_blank" rel="noopener noreferrer" class="magnetic" aria-label="GitHub">
-          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-            <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.395-.135-.345-.72-1.395-1.23-1.875-.42-.45-1.02-.765-1.02-1.485 0-.825.675-1.575 1.875-1.575 1.08 0 1.785.99 2.04 1.515 1.08 1.845 2.805 1.32 3.495.99.105-.78.42-1.32.765-1.62-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
-          </svg>
+    <div class="footer-line"></div>
+    <footer>
+      <div class="footer-left">
+        <span class="footer-logo">qw3rty.ai</span>
+        <span class="footer-copy">© 2025 All rights reserved.</span>
+      </div>
+      <div class="footer-socials">
+        <a href="https://github.com/Preyansh1" target="_blank" rel="noopener" class="interactive" aria-label="GitHub">
+          <svg viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.395-.135-.345-.72-1.395-1.23-1.875-.42-.45-1.02-.765-1.02-1.485 0-.825.675-1.575 1.875-1.575 1.08 0 1.785.99 2.04 1.515 1.08 1.845 2.805 1.32 3.495.99.105-.78.42-1.32.765-1.62-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
         </a>
-        <a href="https://twitter.com" target="_blank" rel="noopener noreferrer" class="magnetic" aria-label="Twitter/X">
-          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-            <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
-          </svg>
+        <a href="https://twitter.com" target="_blank" rel="noopener" class="interactive" aria-label="X">
+          <svg viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
         </a>
       </div>
     </footer>
-
   </div>
 
   <script>
-    /* =============================================
-       LOADING SCREEN — Terminal sequence (~2s)
-       ============================================= */
-    (function initLoader() {
-      const loader = document.getElementById('loader');
-      const mainContent = document.getElementById('mainContent');
-      const lines = [
-        document.getElementById('loaderLine1'),
-        document.getElementById('loaderLine2'),
-        document.getElementById('loaderLine3'),
-      ];
+    /* ═══════════════════════════════════════
+       WEB AUDIO — Terminal beeps
+       ═══════════════════════════════════════ */
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx;
 
-      const delays = [400, 900, 1400];
-
-      lines.forEach((line, i) => {
-        setTimeout(() => line.classList.add('visible'), delays[i]);
-      });
-
-      setTimeout(() => {
-        loader.classList.add('hidden');
-        mainContent.style.opacity = '1';
-        mainContent.style.transition = 'opacity 0.8s ease';
-
-        if (typeof gsap !== 'undefined') {
-          gsap.from('.hero .reveal', {
-            opacity: 0,
-            y: 30,
-            duration: 0.8,
-            stagger: 0.15,
-            ease: 'power3.out',
-            delay: 0.2,
-          });
-        }
-
-        initGlitchPulse();
-      }, 2000);
-    })();
-
-    /* =============================================
-       GLITCH LOGO — Periodic RGB split pulse
-       ============================================= */
-    function initGlitchPulse() {
-      const logo = document.getElementById('glitchLogo');
-      logo.classList.add('glitch-active');
-      setTimeout(() => logo.classList.remove('glitch-active'), 2000);
-
-      setInterval(() => {
-        logo.classList.add('glitch-active');
-        setTimeout(() => logo.classList.remove('glitch-active'), 400);
-      }, 8000);
+    function initAudio() {
+      if (!audioCtx) audioCtx = new AudioCtx();
     }
 
-    /* =============================================
-       TYPEWRITER — Cycle through taglines
-       ============================================= */
-    (function initTypewriter() {
+    function playBeep(freq = 880, dur = 0.03, vol = 0.04) {
+      if (!audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.frequency.value = freq;
+      osc.type = 'square';
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    }
+
+    /* ═══════════════════════════════════════
+       LOADER — Terminal boot (~3s)
+       ═══════════════════════════════════════ */
+    const bootLines = [
+      { text: 'INITIALIZING QW3RTY CORE...', target: 80, delay: 0 },
+      { text: 'LOADING THREAT MODELS...', target: 100, delay: 600 },
+      { text: 'CALIBRATING NEURAL ATTACK MESH...', target: 100, delay: 1200 },
+      { text: 'ESTABLISHING SECURE CHANNEL...', target: 100, delay: 1800 },
+      { text: 'ACCESS GRANTED. SYSTEM ONLINE.', target: null, delay: 2400 },
+    ];
+
+    async function typeLine(container, line, onChar) {
+      const el = document.createElement('div');
+      el.className = 'loader-line';
+      container.appendChild(el);
+
+      let prefix = '> ';
+      let displayed = prefix;
+
+      for (let i = 0; i < line.text.length; i++) {
+        displayed += line.text[i];
+        el.textContent = displayed;
+        if (onChar) onChar();
+        await sleep(18 + Math.random() * 12);
+      }
+
+      if (line.target !== null) {
+        const barWrap = document.createElement('span');
+        barWrap.className = 'bar-wrap';
+        const barFill = document.createElement('span');
+        barFill.className = 'bar-fill';
+        barWrap.appendChild(barFill);
+        const pct = document.createElement('span');
+        pct.className = 'pct';
+        el.appendChild(document.createTextNode(' '));
+        el.appendChild(barWrap);
+        el.appendChild(pct);
+
+        el.classList.add('visible');
+        for (let p = 0; p <= line.target; p += 2) {
+          barFill.style.width = p + '%';
+          pct.textContent = '[' + '█'.repeat(Math.floor(p / 10)) + '░'.repeat(10 - Math.floor(p / 10)) + '] ' + p + '%';
+          await sleep(25);
+        }
+      } else {
+        el.classList.add('visible');
+      }
+    }
+
+    function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+    async function runLoader() {
+      const terminal = document.getElementById('loaderTerminal');
+      const loader = document.getElementById('loader');
+      const main = document.getElementById('main');
+
+      document.addEventListener('click', initAudio, { once: true });
+      document.addEventListener('keydown', initAudio, { once: true });
+
+      for (const line of bootLines) {
+        await typeLine(terminal, line, () => {
+          initAudio();
+          playBeep(600 + Math.random() * 400, 0.02, 0.025);
+        });
+        await sleep(line.target === null ? 200 : 150);
+      }
+
+      await sleep(400);
+      loader.classList.add('glitch-out');
+      playBeep(1200, 0.15, 0.06);
+
+      await sleep(600);
+      loader.style.display = 'none';
+      main.classList.add('visible');
+      initMainExperience();
+    }
+
+    /* ═══════════════════════════════════════
+       THREE.JS — Particle field + torus knot
+       ═══════════════════════════════════════ */
+    function initThree() {
+      const canvas = document.getElementById('three-canvas');
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+      camera.position.z = 50;
+
+      const group = new THREE.Group();
+      scene.add(group);
+
+      const colors = [0x00FFD1, 0xFF2D78, 0x7B2FFF];
+      const count = 2000;
+      const positions = new Float32Array(count * 3);
+      const particleColors = new Float32Array(count * 3);
+
+      for (let i = 0; i < count; i++) {
+        positions[i * 3] = (Math.random() - 0.5) * 200;
+        positions[i * 3 + 1] = (Math.random() - 0.5) * 200;
+        positions[i * 3 + 2] = (Math.random() - 0.5) * 200;
+        const c = new THREE.Color(colors[Math.floor(Math.random() * colors.length)]);
+        particleColors[i * 3] = c.r;
+        particleColors[i * 3 + 1] = c.g;
+        particleColors[i * 3 + 2] = c.b;
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(particleColors, 3));
+
+      const mat = new THREE.PointsMaterial({
+        size: 0.35,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.85,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+
+      const particles = new THREE.Points(geo, mat);
+      group.add(particles);
+
+      const glowMat = new THREE.PointsMaterial({
+        size: 0.8,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.15,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const glowParticles = new THREE.Points(geo.clone(), glowMat);
+      group.add(glowParticles);
+
+      const knotGeo = new THREE.TorusKnotGeometry(8, 1.2, 128, 16);
+      const knotMat = new THREE.MeshBasicMaterial({
+        color: 0x00FFD1,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.12,
+      });
+      const knot = new THREE.Mesh(knotGeo, knotMat);
+      knot.position.z = -15;
+      group.add(knot);
+
+      const knotMat2 = new THREE.MeshBasicMaterial({
+        color: 0xFF2D78,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.06,
+      });
+      const knot2 = new THREE.Mesh(knotGeo.clone(), knotMat2);
+      knot2.scale.set(1.3, 1.3, 1.3);
+      knot2.position.z = -15;
+      group.add(knot2);
+
+      let mouseX = 0, mouseY = 0;
+      let autoRotY = 0;
+      document.addEventListener('mousemove', (e) => {
+        mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+        mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+      });
+
+      const maxTilt = 5 * Math.PI / 180;
+
+      function animate() {
+        requestAnimationFrame(animate);
+        autoRotY += 0.0012;
+        knot.rotation.x += 0.003;
+        knot.rotation.y += 0.005;
+        knot2.rotation.x -= 0.002;
+        knot2.rotation.y -= 0.004;
+
+        const targetY = autoRotY + mouseX * maxTilt;
+        const targetX = -mouseY * maxTilt;
+        group.rotation.y += (targetY - group.rotation.y) * 0.04;
+        group.rotation.x += (targetX - group.rotation.x) * 0.04;
+
+        renderer.render(scene, camera);
+      }
+
+      animate();
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+    }
+
+    /* ═══════════════════════════════════════
+       CUSTOM CURSOR
+       ═══════════════════════════════════════ */
+    function initCursor() {
+      if (window.matchMedia('(max-width: 768px)').matches) return;
+
+      const dot = document.getElementById('cursorDot');
+      const ring = document.getElementById('cursorRing');
+      let mx = 0, my = 0, rx = 0, ry = 0;
+
+      document.addEventListener('mousemove', (e) => {
+        mx = e.clientX;
+        my = e.clientY;
+        dot.style.left = mx + 'px';
+        dot.style.top = my + 'px';
+      });
+
+      document.querySelectorAll('.interactive, a, button, input').forEach(el => {
+        el.addEventListener('mouseenter', () => ring.classList.add('hover'));
+        el.addEventListener('mouseleave', () => ring.classList.remove('hover'));
+      });
+
+      document.addEventListener('mousedown', (e) => {
+        const burst = document.createElement('div');
+        burst.className = 'cursor-burst';
+        burst.style.left = e.clientX + 'px';
+        burst.style.top = e.clientY + 'px';
+        burst.style.width = '32px';
+        burst.style.height = '32px';
+        document.body.appendChild(burst);
+        gsap.to(burst, {
+          scale: 4,
+          opacity: 0,
+          duration: 0.5,
+          ease: 'power2.out',
+          onComplete: () => burst.remove(),
+        });
+      });
+
+      function tick() {
+        rx += (mx - rx) * 0.1;
+        ry += (my - ry) * 0.1;
+        ring.style.left = rx + 'px';
+        ring.style.top = ry + 'px';
+        requestAnimationFrame(tick);
+      }
+      tick();
+    }
+
+    /* ═══════════════════════════════════════
+       HERO — Logo slam + glitch + typewriter
+       ═══════════════════════════════════════ */
+    const logoText = [
+      { c: 'q', m: false }, { c: 'w', m: false }, { c: '3', m: false },
+      { c: 'r', m: false }, { c: 't', m: false }, { c: 'y', m: false },
+      { c: '.', m: true }, { c: 'a', m: true }, { c: 'i', m: true },
+    ];
+
+    const glitchSymbols = '░▒▓█@#$%&*';
+
+    function buildLogo() {
+      const logo = document.getElementById('logo');
+      logoText.forEach(({ c, m }) => {
+        const wrap = document.createElement('span');
+        wrap.className = 'logo-char-wrap';
+        wrap.dataset.char = c;
+        const span = document.createElement('span');
+        span.className = 'logo-char' + (m ? ' magenta' : '');
+        span.textContent = c;
+        wrap.appendChild(span);
+        logo.appendChild(wrap);
+      });
+    }
+
+    function slamLogo() {
+      const chars = document.querySelectorAll('.logo-char');
+      chars.forEach((char, i) => {
+        const dirs = [
+          { x: -200, y: -100, r: -45 },
+          { x: 200, y: 100, r: 45 },
+          { x: 0, y: -300, r: 0 },
+          { x: -150, y: 150, r: 90 },
+          { x: 150, y: -150, r: -90 },
+        ];
+        const d = dirs[i % dirs.length];
+        gsap.from(char, {
+          x: d.x,
+          y: d.y,
+          rotation: d.r,
+          opacity: 0,
+          scale: 0,
+          duration: 1.2,
+          delay: i * 0.05,
+          ease: 'elastic.out(1, 0.5)',
+        });
+      });
+    }
+
+    function initLogoGlitch() {
+      const logo = document.getElementById('logo');
+      const chars = document.querySelectorAll('.logo-char:not(.magenta)');
+
+      function fireGlitch() {
+        logo.classList.add('glitching');
+        chars.forEach(char => {
+          if (Math.random() > 0.6) {
+            const orig = char.textContent;
+            char.textContent = glitchSymbols[Math.floor(Math.random() * glitchSymbols.length)];
+            setTimeout(() => { char.textContent = orig; }, 80 + Math.random() * 120);
+          }
+        });
+        setTimeout(() => logo.classList.remove('glitching'), 200);
+        setTimeout(fireGlitch, 4000 + Math.random() * 4000);
+      }
+      setTimeout(fireGlitch, 5000);
+    }
+
+    function initEyebrow() {
+      const el = document.getElementById('heroEyebrow');
+      const text = '[ SYSTEM STATUS: DEPLOYING ]';
+      let i = 0;
+      const iv = setInterval(() => {
+        el.innerHTML = text.slice(0, i + 1) + '<span class="blink">_</span>';
+        i++;
+        if (i >= text.length) {
+          clearInterval(iv);
+          setTimeout(() => { el.innerHTML = text + '<span class="blink">_</span>'; }, 100);
+        }
+      }, 45);
+    }
+
+    function initTypewriter() {
       const el = document.getElementById('typewriterText');
       const phrases = [
-        { text: 'Autonomous threat intelligence at machine speed.', highlight: 'machine speed' },
-        { text: 'Red team ops. Reimagined by AI.', highlight: 'Reimagined' },
-        { text: 'Zero-day detection before zero-day exists.', highlight: 'zero-day' },
-        { text: 'The platform elite operators demand.', highlight: 'demand' },
+        'autonomous threat intelligence.',
+        'your attack surface, mapped.',
+        'offensive security at machine speed.',
+        'zero-day. zero compromise.',
       ];
+      let pi = 0, ci = 0, deleting = false;
 
-      let phraseIndex = 0;
-      let charIndex = 0;
-      let isDeleting = false;
-      let typeSpeed = 50;
-
-      function render(text) {
-        const { highlight } = phrases[phraseIndex];
-        if (!highlight || !text.includes(highlight)) {
-          el.textContent = text;
-          return;
-        }
-        const idx = text.indexOf(highlight);
-        el.innerHTML =
-          text.slice(0, idx) +
-          '<span class="highlight">' + text.slice(idx, idx + highlight.length) + '</span>' +
-          text.slice(idx + highlight.length);
+      function glitchDelete(text, cb) {
+        let steps = text.length;
+        const iv = setInterval(() => {
+          if (steps <= 0) { clearInterval(iv); cb(); return; }
+          el.textContent = text.slice(0, steps);
+          if (Math.random() > 0.5) {
+            el.textContent = text.slice(0, steps) + glitchSymbols[Math.floor(Math.random() * 4)];
+          }
+          steps--;
+        }, 30);
       }
 
       function tick() {
-        const current = phrases[phraseIndex].text;
-
-        if (!isDeleting) {
-          charIndex++;
-          render(current.substring(0, charIndex));
-
-          if (charIndex === current.length) {
-            isDeleting = true;
-            typeSpeed = 2000;
-          } else {
-            typeSpeed = 45 + Math.random() * 30;
+        const current = phrases[pi];
+        if (!deleting) {
+          el.textContent = current.slice(0, ci + 1);
+          ci++;
+          if (ci >= current.length) {
+            setTimeout(() => { deleting = true; tick(); }, 2000);
+            return;
           }
+          setTimeout(tick, 40 + Math.random() * 30);
         } else {
-          charIndex--;
-          render(current.substring(0, charIndex));
-
-          if (charIndex <= 0) {
-            isDeleting = false;
-            phraseIndex = (phraseIndex + 1) % phrases.length;
-            typeSpeed = 400;
-          } else {
-            typeSpeed = 25;
-          }
+          glitchDelete(current, () => {
+            deleting = false;
+            ci = 0;
+            pi = (pi + 1) % phrases.length;
+            setTimeout(tick, 300);
+          });
         }
-
-        setTimeout(tick, typeSpeed);
       }
+      setTimeout(tick, 1800);
+    }
 
-      setTimeout(tick, 2500);
-    })();
+    /* ═══════════════════════════════════════
+       COUNTDOWN — Slot-machine flip
+       ═══════════════════════════════════════ */
+    function flipDigit(container, newVal) {
+      const current = container.querySelector('.flip-digit');
+      const oldVal = current.textContent;
+      if (oldVal === newVal) return;
 
-    /* =============================================
-       COUNTDOWN — 90 days from today
-       ============================================= */
-    (function initCountdown() {
-      const launchDate = new Date();
-      launchDate.setDate(launchDate.getDate() + 90);
-      launchDate.setHours(0, 0, 0, 0);
+      current.classList.add('out');
+      setTimeout(() => {
+        current.remove();
+        const next = document.createElement('span');
+        next.className = 'flip-digit in';
+        next.textContent = newVal;
+        container.appendChild(next);
+        setTimeout(() => next.classList.remove('in'), 500);
+      }, 250);
+    }
 
-      const els = {
-        days: document.getElementById('days'),
-        hours: document.getElementById('hours'),
-        minutes: document.getElementById('minutes'),
-        seconds: document.getElementById('seconds'),
+    function initCountdown() {
+      const launch = new Date();
+      launch.setDate(launch.getDate() + 90);
+      launch.setHours(0, 0, 0, 0);
+
+      const units = {
+        days: document.getElementById('flipDays'),
+        hours: document.getElementById('flipHours'),
+        minutes: document.getElementById('flipMinutes'),
+        seconds: document.getElementById('flipSeconds'),
       };
 
-      let prev = { days: -1, hours: -1, minutes: -1, seconds: -1 };
-
-      function animateValue(el, newVal) {
-        if (typeof gsap !== 'undefined') {
-          gsap.fromTo(el,
-            { opacity: 0.3, y: -8 },
-            { opacity: 1, y: 0, duration: 0.4, ease: 'power2.out' }
-          );
-        }
-        el.textContent = String(newVal).padStart(2, '0');
-      }
+      function pad(n) { return String(n).padStart(2, '0'); }
 
       function update() {
-        const now = new Date();
-        const diff = launchDate - now;
-
-        if (diff <= 0) {
-          Object.values(els).forEach(el => el.textContent = '00');
-          return;
-        }
-
-        const d = Math.floor(diff / (1000 * 60 * 60 * 24));
-        const h = Math.floor((diff / (1000 * 60 * 60)) % 24);
-        const m = Math.floor((diff / (1000 * 60)) % 60);
+        const diff = launch - Date.now();
+        if (diff <= 0) return;
+        const d = Math.floor(diff / 86400000);
+        const h = Math.floor((diff / 3600000) % 24);
+        const m = Math.floor((diff / 60000) % 60);
         const s = Math.floor((diff / 1000) % 60);
-
-        if (d !== prev.days) { animateValue(els.days, d); prev.days = d; }
-        if (h !== prev.hours) { animateValue(els.hours, h); prev.hours = h; }
-        if (m !== prev.minutes) { animateValue(els.minutes, m); prev.minutes = m; }
-        if (s !== prev.seconds) { animateValue(els.seconds, s); prev.seconds = s; }
+        flipDigit(units.days, pad(d));
+        flipDigit(units.hours, pad(h));
+        flipDigit(units.minutes, pad(m));
+        flipDigit(units.seconds, pad(s));
       }
 
       update();
       setInterval(update, 1000);
-    })();
+    }
 
-    /* =============================================
-       PARTICLE FIELD — Canvas network
-       ============================================= */
-    (function initParticles() {
-      const canvas = document.getElementById('particles');
-      const ctx = canvas.getContext('2d');
-      const PARTICLE_COUNT = 150;
-      const CONNECT_DIST = 120;
-      const colors = ['#00FFD1', '#FF2D78', '#00FFD1'];
+    /* ═══════════════════════════════════════
+       EMAIL FORM — Button morph
+       ═══════════════════════════════════════ */
+    function initEmailForm() {
+      const form = document.getElementById('emailForm');
+      const btn = document.getElementById('accessBtn');
+      const progress = document.getElementById('btnProgress');
+      const btnText = btn.querySelector('.btn-text');
 
-      let particles = [];
-      let w, h;
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (btn.classList.contains('loading') || btn.classList.contains('success')) return;
 
-      function resize() {
-        w = canvas.width = window.innerWidth;
-        h = canvas.height = window.innerHeight;
-      }
-
-      function createParticle() {
-        return {
-          x: Math.random() * w,
-          y: Math.random() * h,
-          vx: (Math.random() - 0.5) * 0.4,
-          vy: (Math.random() - 0.5) * 0.4,
-          radius: Math.random() * 1.5 + 0.5,
-          color: colors[Math.floor(Math.random() * colors.length)],
-        };
-      }
-
-      function init() {
-        resize();
-        particles = Array.from({ length: PARTICLE_COUNT }, createParticle);
-      }
-
-      function draw() {
-        ctx.clearRect(0, 0, w, h);
-
-        for (let i = 0; i < particles.length; i++) {
-          const p = particles[i];
-          p.x += p.vx;
-          p.y += p.vy;
-
-          if (p.x < 0) p.x = w;
-          if (p.x > w) p.x = 0;
-          if (p.y < 0) p.y = h;
-          if (p.y > h) p.y = 0;
-
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-          ctx.fillStyle = p.color;
-          ctx.globalAlpha = 0.7;
-          ctx.fill();
-
-          for (let j = i + 1; j < particles.length; j++) {
-            const q = particles[j];
-            const dx = p.x - q.x;
-            const dy = p.y - q.y;
-            const dist = Math.sqrt(dx * dx + dy * dy);
-
-            if (dist < CONNECT_DIST) {
-              ctx.beginPath();
-              ctx.moveTo(p.x, p.y);
-              ctx.lineTo(q.x, q.y);
-              ctx.strokeStyle = p.color;
-              ctx.globalAlpha = (1 - dist / CONNECT_DIST) * 0.15;
-              ctx.lineWidth = 0.5;
-              ctx.stroke();
-            }
+        btn.classList.add('loading');
+        progress.style.width = '0%';
+        let p = 0;
+        const iv = setInterval(() => {
+          p += 4;
+          progress.style.width = p + '%';
+          if (p >= 100) {
+            clearInterval(iv);
+            btn.classList.remove('loading');
+            btn.classList.add('success');
+            btnText.textContent = '✓ ACCESS QUEUED';
+            progress.style.width = '0%';
           }
+        }, 40);
+      });
+    }
+
+    function glitchHeadline() {
+      const el = document.getElementById('emailHeadline');
+      const orig = el.textContent;
+      let frames = 0;
+      const iv = setInterval(() => {
+        if (frames > 12) {
+          el.textContent = orig;
+          clearInterval(iv);
+          return;
         }
+        el.textContent = orig.split('').map((c, i) =>
+          Math.random() > 0.7 ? glitchSymbols[Math.floor(Math.random() * glitchSymbols.length)] : c
+        ).join('');
+        frames++;
+      }, 50);
+    }
 
-        ctx.globalAlpha = 1;
-        requestAnimationFrame(draw);
-      }
+    /* ═══════════════════════════════════════
+       SCROLL REVEALS — GSAP ScrollTrigger
+       ═══════════════════════════════════════ */
+    function initScrollAnimations() {
+      gsap.registerPlugin(ScrollTrigger);
 
-      init();
-      draw();
-      window.addEventListener('resize', () => {
-        resize();
-        particles = Array.from({ length: PARTICLE_COUNT }, createParticle);
-      });
-    })();
-
-    /* =============================================
-       MAGNETIC CURSOR
-       ============================================= */
-    (function initCursor() {
-      if (window.matchMedia('(max-width: 640px)').matches) return;
-
-      const dot = document.getElementById('cursorDot');
-      const ring = document.getElementById('cursorRing');
-      let mouseX = 0, mouseY = 0;
-      let dotX = 0, dotY = 0;
-      let ringX = 0, ringY = 0;
-
-      document.addEventListener('mousemove', (e) => {
-        mouseX = e.clientX;
-        mouseY = e.clientY;
+      gsap.from('#countdownSection', {
+        scrollTrigger: { trigger: '#countdownSection', start: 'top 80%' },
+        opacity: 0,
+        y: 60,
+        duration: 1,
+        ease: 'power3.out',
       });
 
-      const magneticEls = document.querySelectorAll('.magnetic, a, button, input');
-
-      magneticEls.forEach(el => {
-        el.addEventListener('mouseenter', () => {
-          dot.classList.add('hover');
-          ring.classList.add('hover');
-        });
-        el.addEventListener('mouseleave', () => {
-          dot.classList.remove('hover');
-          ring.classList.remove('hover');
-        });
+      gsap.from('.feature-card', {
+        scrollTrigger: { trigger: '#featuresSection', start: 'top 75%' },
+        opacity: 0,
+        y: 60,
+        stagger: 0.15,
+        duration: 0.9,
+        ease: 'power3.out',
       });
 
-      function lerp(a, b, t) { return a + (b - a) * t; }
-
-      function animate() {
-        let targetX = mouseX;
-        let targetY = mouseY;
-
-        const hovered = document.elementFromPoint(mouseX, mouseY);
-        if (hovered) {
-          const magnetic = hovered.closest('.magnetic, a, button, input');
-          if (magnetic) {
-            const rect = magnetic.getBoundingClientRect();
-            const cx = rect.left + rect.width / 2;
-            const cy = rect.top + rect.height / 2;
-            targetX = lerp(mouseX, cx, 0.25);
-            targetY = lerp(mouseY, cy, 0.25);
-          }
-        }
-
-        dotX = lerp(dotX, targetX, 0.35);
-        dotY = lerp(dotY, targetY, 0.35);
-        ringX = lerp(ringX, mouseX, 0.12);
-        ringY = lerp(ringY, mouseY, 0.12);
-
-        dot.style.left = dotX + 'px';
-        dot.style.top = dotY + 'px';
-        ring.style.left = ringX + 'px';
-        ring.style.top = ringY + 'px';
-
-        requestAnimationFrame(animate);
-      }
-
-      animate();
-    })();
-
-    /* =============================================
-       SCROLL REVEAL — IntersectionObserver
-       ============================================= */
-    (function initScrollReveal() {
-      const reveals = document.querySelectorAll('.reveal');
-
-      const observer = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('visible');
-            observer.unobserve(entry.target);
-          }
-        });
-      }, {
-        threshold: 0.15,
-        rootMargin: '0px 0px -40px 0px',
+      gsap.from('#emailSection > *', {
+        scrollTrigger: { trigger: '#emailSection', start: 'top 80%' },
+        opacity: 0,
+        y: 60,
+        stagger: 0.1,
+        duration: 0.9,
+        ease: 'power3.out',
+        onStart: () => glitchHeadline(),
       });
 
-      reveals.forEach(el => observer.observe(el));
-    })();
+      gsap.from('footer, .footer-line', {
+        scrollTrigger: { trigger: 'footer', start: 'top 95%' },
+        opacity: 0,
+        y: 30,
+        duration: 0.8,
+        ease: 'power2.out',
+      });
+    }
 
-    /* =============================================
-       EMAIL SIGNUP
-       ============================================= */
-    document.getElementById('signupForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const input = document.getElementById('emailInput');
-      const success = document.getElementById('signupSuccess');
+    function initMainExperience() {
+      buildLogo();
+      slamLogo();
+      initLogoGlitch();
+      initEyebrow();
+      initTypewriter();
+      initCountdown();
 
-      if (input.value.trim()) {
-        success.classList.add('show');
-        input.value = '';
+      gsap.to('#scrollIndicator', {
+        opacity: 1,
+        duration: 1,
+        delay: 2,
+        ease: 'power2.out',
+      });
 
-        if (typeof gsap !== 'undefined') {
-          gsap.from(success, { opacity: 0, y: 10, duration: 0.5, ease: 'power2.out' });
-        }
-      }
-    });
+      initScrollAnimations();
+    }
+
+    /* ═══════════════════════════════════════
+       BOOT
+       ═══════════════════════════════════════ */
+    initThree();
+    initCursor();
+    initEmailForm();
+    runLoader();
   </script>
 </body>
 </html>
