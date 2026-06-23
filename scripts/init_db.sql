@@ -179,7 +179,7 @@ CREATE TABLE IF NOT EXISTS user_mfa (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE UNIQUE,
     mfa_type VARCHAR(50) DEFAULT 'totp' NOT NULL,
-    secret_key VARCHAR(255) NOT NULL,
+    secret_key BYTEA NOT NULL,
     backup_codes TEXT[] DEFAULT '{}'::TEXT[] NOT NULL,
     is_enabled BOOLEAN DEFAULT FALSE NOT NULL,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
@@ -367,6 +367,7 @@ CREATE TABLE IF NOT EXISTS sso_configs (
     issuer TEXT NOT NULL,
     cert_fingerprint TEXT,
     public_cert TEXT,
+    client_secret_encrypted BYTEA,
     domain_restriction VARCHAR(255), -- only allow emails from '@corp.com'
     is_active BOOLEAN DEFAULT TRUE NOT NULL,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
@@ -864,3 +865,18 @@ CREATE TRIGGER trigger_critical_vuln_alert
     AFTER INSERT ON vulnerabilities
     FOR EACH ROW
     EXECUTE FUNCTION queue_critical_vulnerability_alert();
+
+-- 39. Cryptographic AES-256 Vault Helpers
+CREATE OR REPLACE FUNCTION vault_encrypt(plaintext TEXT, key_phrase TEXT)
+RETURNS BYTEA AS $$
+BEGIN
+    RETURN pgp_sym_encrypt(plaintext, key_phrase, 'compress-algo=1, cipher-algo=aes256');
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+CREATE OR REPLACE FUNCTION vault_decrypt(ciphertext BYTEA, key_phrase TEXT)
+RETURNS TEXT AS $$
+BEGIN
+    RETURN pgp_sym_decrypt(ciphertext, key_phrase);
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
