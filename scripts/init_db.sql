@@ -542,3 +542,63 @@ CREATE TABLE IF NOT EXISTS report_exports (
     file_size INTEGER NOT NULL,
     generated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
 );
+
+-- 21. AI Agents Registry
+CREATE TABLE IF NOT EXISTS ai_agents (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    name VARCHAR(100) UNIQUE NOT NULL, -- e.g. 'recon_agent', 'exploit_agent', 'compliance_agent'
+    display_name VARCHAR(100) NOT NULL,
+    description TEXT,
+    default_model VARCHAR(100) DEFAULT 'claude-3-5-sonnet' NOT NULL,
+    provider VARCHAR(100) DEFAULT 'anthropic' NOT NULL, -- 'openai', 'anthropic', 'ollama'
+    temperature NUMERIC(2,1) DEFAULT 0.2 NOT NULL,
+    max_tokens INTEGER DEFAULT 4096 NOT NULL,
+    config JSONB DEFAULT '{}'::JSONB NOT NULL,
+    is_active BOOLEAN DEFAULT TRUE NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+DROP TRIGGER IF EXISTS update_ai_agents_modtime ON ai_agents;
+CREATE TRIGGER update_ai_agents_modtime
+    BEFORE UPDATE ON ai_agents
+    FOR EACH ROW
+    EXECUTE FUNCTION update_modified_column();
+
+-- 22. Alter Sessions to add hierarchy & agent linkages
+ALTER TABLE ai_agent_sessions 
+    ADD COLUMN IF NOT EXISTS parent_session_id UUID REFERENCES ai_agent_sessions(id) ON DELETE CASCADE,
+    ADD COLUMN IF NOT EXISTS agent_id UUID REFERENCES ai_agents(id) ON DELETE SET NULL;
+
+CREATE INDEX IF NOT EXISTS idx_ai_sessions_parent ON ai_agent_sessions(parent_session_id);
+CREATE INDEX IF NOT EXISTS idx_ai_sessions_agent ON ai_agent_sessions(agent_id);
+
+-- 23. Agent-to-Agent Message Bus
+CREATE TABLE IF NOT EXISTS ai_agent_messages (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    session_id UUID NOT NULL REFERENCES ai_agent_sessions(id) ON DELETE CASCADE,
+    sender_session_id UUID NOT NULL REFERENCES ai_agent_sessions(id) ON DELETE CASCADE,
+    recipient_session_id UUID NOT NULL REFERENCES ai_agent_sessions(id) ON DELETE CASCADE,
+    message_type VARCHAR(100) DEFAULT 'text' NOT NULL, -- 'text', 'tool_result', 'task_delegation', 'critical_alert'
+    content TEXT NOT NULL,
+    metadata JSONB DEFAULT '{}'::JSONB NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_agent_messages_session ON ai_agent_messages(session_id);
+CREATE INDEX IF NOT EXISTS idx_agent_messages_sender ON ai_agent_messages(sender_session_id);
+CREATE INDEX IF NOT EXISTS idx_agent_messages_recipient ON ai_agent_messages(recipient_session_id);
+
+-- 24. Authorized Tools Registry per Agent
+CREATE TABLE IF NOT EXISTS ai_agent_tools (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    agent_id UUID NOT NULL REFERENCES ai_agents(id) ON DELETE CASCADE,
+    tool_name VARCHAR(100) NOT NULL, -- e.g., 'nmap_scanner', 'exploit_sender'
+    description TEXT,
+    is_dangerous BOOLEAN DEFAULT FALSE NOT NULL, -- if true, requires HITL review
+    parameters_schema JSONB, -- JSON Schema validating tool arguments
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
+    UNIQUE (agent_id, tool_name)
+);
+
+CREATE INDEX IF NOT EXISTS idx_agent_tools_agent ON ai_agent_tools(agent_id);
