@@ -765,3 +765,102 @@ CREATE POLICY tenant_isolation_schedules ON scan_schedules
 DROP POLICY IF EXISTS tenant_isolation_quotas ON organization_quotas;
 CREATE POLICY tenant_isolation_quotas ON organization_quotas
     FOR ALL USING (organization_id = current_setting('app.current_organization_id', true)::uuid);
+
+-- 35. IP Reputation Threat Intelligence Cache
+CREATE TABLE IF NOT EXISTS threat_intel_ip_reputation (
+    ip_address VARCHAR(45) PRIMARY KEY,
+    category VARCHAR(100) NOT NULL, -- 'botnet', 'tor_exit', 'malware_host', 'vpn'
+    confidence_score INTEGER CHECK (confidence_score >= 0 AND confidence_score <= 100) NOT NULL,
+    source_feed VARCHAR(100) NOT NULL,
+    first_seen_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
+    last_seen_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_ip_rep_lookup ON threat_intel_ip_reputation(ip_address);
+
+-- 36. Qdrant Sync Pipeline Queue
+CREATE TABLE IF NOT EXISTS vector_sync_queue (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    collection_name VARCHAR(100) NOT NULL,
+    record_id UUID NOT NULL,
+    operation VARCHAR(50) NOT NULL, -- 'insert', 'update', 'delete'
+    attempts INTEGER DEFAULT 0 NOT NULL,
+    status VARCHAR(50) DEFAULT 'pending' NOT NULL, -- 'pending', 'processing', 'completed', 'failed'
+    last_error TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_vector_sync_pending ON vector_sync_queue(status) WHERE status = 'pending';
+
+-- 37. Materialized Dashboard Views (Pre-computed metrics)
+CREATE MATERIALIZED VIEW IF NOT EXISTS mv_organization_vulnerability_statistics AS
+SELECT 
+    t.organization_id,
+    v.severity,
+    COUNT(v.id) AS vulnerability_count,
+    MAX(v.created_at) AS last_detected_at
+FROM vulnerabilities v
+JOIN targets t ON v.target_id = t.id
+GROUP BY t.organization_id, v.severity;
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_mv_vuln_stats ON mv_organization_vulnerability_statistics(organization_id, severity);
+
+CREATE MATERIALIZED VIEW IF NOT EXISTS mv_remediation_sla_compliance AS
+SELECT 
+    t.organization_id,
+    COUNT(vr.vulnerability_id) AS total_remediations,
+    SUM(CASE WHEN vr.status = 'remediated' AND vr.resolved_at <= vr.due_at THEN 1 ELSE 0 END) AS in_sla_count,
+    SUM(CASE WHEN vr.resolved_at > vr.due_at THEN 1 ELSE 0 END) AS out_of_sla_count,
+    SUM(CASE WHEN vr.status = 'open' AND now() > vr.due_at THEN 1 ELSE 0 END) AS breached_count
+FROM vulnerability_remediations vr
+JOIN vulnerabilities v ON vr.vulnerability_id = v.id
+JOIN targets t ON v.target_id = t.id
+GROUP BY t.organization_id;
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_mv_sla_compliance ON mv_remediation_sla_compliance(organization_id);
+
+-- 38. Database Trigger alert queueing
+CREATE TABLE IF NOT EXISTS critical_alerts_dispatch_queue (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+    vulnerability_id UUID NOT NULL REFERENCES vulnerabilities(id) ON DELETE CASCADE,
+    alert_payload JSONB NOT NULL,
+    status VARCHAR(50) DEFAULT 'pending' NOT NULL, -- 'pending', 'sent', 'failed'
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+CREATE OR REPLACE FUNCTION queue_critical_vulnerability_alert()
+RETURNS TRIGGER AS $$
+DECLARE
+    org_id UUID;
+BEGIN
+    IF NEW.severity = 'critical' THEN
+        -- Safely extract organization ID via target lookup
+        SELECT organization_id INTO org_id FROM targets WHERE id = NEW.target_id;
+        
+        IF org_id IS NOT NULL THEN
+            INSERT INTO critical_alerts_dispatch_queue (organization_id, vulnerability_id, alert_payload)
+            VALUES (
+                org_id, 
+                NEW.id, 
+                json_build_object(
+                    'event', 'critical_vulnerability_detected',
+                    'vulnerability_id', NEW.id,
+                    'title', NEW.title,
+                    'cve_id', NEW.cve_id,
+                    'cvss_score', NEW.cvss_score,
+                    'detected_at', NEW.created_at
+                )::jsonb
+            );
+        END IF;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+DROP TRIGGER IF EXISTS trigger_critical_vuln_alert ON vulnerabilities;
+CREATE TRIGGER trigger_critical_vuln_alert
+    AFTER INSERT ON vulnerabilities
+    FOR EACH ROW
+    EXECUTE FUNCTION queue_critical_vulnerability_alert();
