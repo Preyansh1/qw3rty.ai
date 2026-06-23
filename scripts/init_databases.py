@@ -53,7 +53,13 @@ def init_qdrant():
         
         # Threat Knowledge and Agent Memory collections
         # Vector size 1536 is standard for OpenAI text-embedding-3-small
-        collections = ["threat_knowledge", "agent_memory", "target_context"]
+        collections = [
+            "threat_knowledge",
+            "agent_memory",
+            "target_context",
+            "vulnerability_embeddings",
+            "audit_embeddings"
+        ]
         for col in collections:
             print(f"Checking collection '{col}'...")
             exists = False

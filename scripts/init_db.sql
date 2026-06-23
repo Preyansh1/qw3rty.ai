@@ -173,3 +173,158 @@ CREATE TRIGGER update_ai_sessions_modtime
 
 CREATE INDEX IF NOT EXISTS idx_ai_sessions_org ON ai_agent_sessions(organization_id);
 CREATE INDEX IF NOT EXISTS idx_ai_sessions_scan ON ai_agent_sessions(scan_id);
+
+-- 1. User MFA Configurations
+CREATE TABLE IF NOT EXISTS user_mfa (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE UNIQUE,
+    mfa_type VARCHAR(50) DEFAULT 'totp' NOT NULL,
+    secret_key VARCHAR(255) NOT NULL,
+    backup_codes TEXT[] DEFAULT '{}'::TEXT[] NOT NULL,
+    is_enabled BOOLEAN DEFAULT FALSE NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+DROP TRIGGER IF EXISTS update_user_mfa_modtime ON user_mfa;
+CREATE TRIGGER update_user_mfa_modtime
+    BEFORE UPDATE ON user_mfa
+    FOR EACH ROW
+    EXECUTE FUNCTION update_modified_column();
+
+-- 2. User Sessions (SOC2 Compliance requirement)
+CREATE TABLE IF NOT EXISTS user_sessions (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    session_token_hash VARCHAR(255) NOT NULL UNIQUE,
+    ip_address VARCHAR(45),
+    user_agent TEXT,
+    is_revoked BOOLEAN DEFAULT FALSE NOT NULL,
+    expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    last_active_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_user_sessions_token ON user_sessions(session_token_hash);
+CREATE INDEX IF NOT EXISTS idx_user_sessions_user ON user_sessions(user_id);
+
+-- 3. Password History (Prevention of password reuse)
+CREATE TABLE IF NOT EXISTS password_history (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    password_hash VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_password_history_user ON password_history(user_id);
+
+-- 4. Organization Resource Quotas
+CREATE TABLE IF NOT EXISTS organization_quotas (
+    organization_id UUID PRIMARY KEY REFERENCES organizations(id) ON DELETE CASCADE,
+    max_users INTEGER DEFAULT 10 NOT NULL,
+    max_targets INTEGER DEFAULT 50 NOT NULL,
+    max_monthly_scans INTEGER DEFAULT 100 NOT NULL,
+    max_monthly_tokens INTEGER DEFAULT 5000000 NOT NULL, -- limit AI tokens
+    current_monthly_scans INTEGER DEFAULT 0 NOT NULL,
+    current_monthly_tokens INTEGER DEFAULT 0 NOT NULL,
+    quota_reset_day INTEGER DEFAULT 1 NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+DROP TRIGGER IF EXISTS update_org_quotas_modtime ON organization_quotas;
+CREATE TRIGGER update_org_quotas_modtime
+    BEFORE UPDATE ON organization_quotas
+    FOR EACH ROW
+    EXECUTE FUNCTION update_modified_column();
+
+-- 5. Scan Schedules
+CREATE TABLE IF NOT EXISTS scan_schedules (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+    target_id UUID REFERENCES targets(id) ON DELETE CASCADE,
+    cron_expression VARCHAR(100) NOT NULL,
+    timezone VARCHAR(50) DEFAULT 'UTC' NOT NULL,
+    is_enabled BOOLEAN DEFAULT TRUE NOT NULL,
+    next_run_at TIMESTAMP WITH TIME ZONE,
+    last_run_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+DROP TRIGGER IF EXISTS update_scan_schedules_modtime ON scan_schedules;
+CREATE TRIGGER update_scan_schedules_modtime
+    BEFORE UPDATE ON scan_schedules
+    FOR EACH ROW
+    EXECUTE FUNCTION update_modified_column();
+
+CREATE INDEX IF NOT EXISTS idx_scan_schedules_next_run ON scan_schedules(next_run_at) WHERE is_enabled = TRUE;
+
+-- 6. Scope Exclusions (IP/Domain Blacklist)
+CREATE TABLE IF NOT EXISTS scope_exclusions (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+    exclusion_pattern VARCHAR(255) NOT NULL, -- e.g., '192.168.1.0/24', 'internal.corp.com'
+    exclusion_type VARCHAR(50) DEFAULT 'ip_range' NOT NULL, -- 'ip_range', 'hostname_pattern', 'subnet'
+    reason TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_exclusions_org ON scope_exclusions(organization_id);
+
+-- 7. Vulnerability Remediation Workflows (SLAs)
+CREATE TABLE IF NOT EXISTS vulnerability_remediations (
+    vulnerability_id UUID PRIMARY KEY REFERENCES vulnerabilities(id) ON DELETE CASCADE,
+    status VARCHAR(50) DEFAULT 'open' NOT NULL, -- 'open', 'assigned', 'under_review', 'remediated', 'risk_accepted'
+    assigned_to UUID REFERENCES users(id) ON DELETE SET NULL,
+    due_at TIMESTAMP WITH TIME ZONE, -- SLA deadline based on severity
+    resolved_at TIMESTAMP WITH TIME ZONE,
+    risk_acceptance_reason TEXT,
+    risk_acceptance_expires_at TIMESTAMP WITH TIME ZONE,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+DROP TRIGGER IF EXISTS update_vuln_remediations_modtime ON vulnerability_remediations;
+CREATE TRIGGER update_vuln_remediations_modtime
+    BEFORE UPDATE ON vulnerability_remediations
+    FOR EACH ROW
+    EXECUTE FUNCTION update_modified_column();
+
+-- 8. Vulnerability Comments (Team Collaboration)
+CREATE TABLE IF NOT EXISTS vulnerability_comments (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    vulnerability_id UUID NOT NULL REFERENCES vulnerabilities(id) ON DELETE CASCADE,
+    user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+    comment TEXT NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_vuln_comments_vuln ON vulnerability_comments(vulnerability_id);
+
+-- 9. Compliance Standards Mapping
+CREATE TABLE IF NOT EXISTS compliance_mappings (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    vulnerability_id UUID NOT NULL REFERENCES vulnerabilities(id) ON DELETE CASCADE,
+    framework VARCHAR(100) NOT NULL, -- e.g., 'SOC2', 'OWASP_2021', 'PCI_DSS_v4'
+    control_id VARCHAR(50) NOT NULL, -- e.g., 'CC6.1', 'A01:2021-Broken Access Control', '6.2'
+    description TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_compliance_vuln ON compliance_mappings(vulnerability_id);
+CREATE INDEX IF NOT EXISTS idx_compliance_framework ON compliance_mappings(framework, control_id);
+
+-- 10. AI Agent Execution Step Log
+CREATE TABLE IF NOT EXISTS ai_agent_steps (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    session_id UUID NOT NULL REFERENCES ai_agent_sessions(id) ON DELETE CASCADE,
+    step_number INTEGER NOT NULL,
+    thought TEXT, -- LLM chain-of-thought step reasoning
+    tool_name VARCHAR(100), -- Tool invoked, e.g. 'port_scanner'
+    tool_input JSONB,
+    tool_output TEXT,
+    tokens_used INTEGER DEFAULT 0 NOT NULL,
+    duration_ms INTEGER DEFAULT 0 NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_agent_steps_session ON ai_agent_steps(session_id);
