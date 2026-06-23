@@ -63,6 +63,7 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS is_active BOOLEAN DEFAULT TRUE NOT NU
 ALTER TABLE users ADD COLUMN IF NOT EXISTS failed_login_attempts INTEGER DEFAULT 0 NOT NULL;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS locked_until TIMESTAMP WITH TIME ZONE;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMP WITH TIME ZONE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMP WITH TIME ZONE;
 ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL;
 
 -- Organization Members mapping table
@@ -1258,5 +1259,335 @@ BEGIN
     END IF;
     
     RETURN vault_decrypt(v_encrypted_secret, p_vault_key);
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+-- 44. User Email History (To allow recovery/revert when an account gets hijacked and the email is changed)
+CREATE TABLE IF NOT EXISTS user_email_history (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    old_email VARCHAR(255) NOT NULL,
+    new_email VARCHAR(255) NOT NULL,
+    revert_token_hash VARCHAR(255) NOT NULL,
+    expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_email_history_token ON user_email_history(revert_token_hash);
+ALTER TABLE user_email_history ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS tenant_isolation_email_history ON user_email_history;
+CREATE POLICY tenant_isolation_email_history ON user_email_history
+    FOR ALL USING (user_id = current_setting('app.current_user_id', true)::uuid);
+
+-- 45. Account Recovery Tokens (For password reset or MFA bypass tokens)
+CREATE TABLE IF NOT EXISTS account_recovery_tokens (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token_hash VARCHAR(255) NOT NULL UNIQUE,
+    token_type VARCHAR(50) NOT NULL, -- 'password_reset', 'mfa_bypass'
+    is_used BOOLEAN DEFAULT FALSE NOT NULL,
+    expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_recovery_token_hash ON account_recovery_tokens(token_hash);
+ALTER TABLE account_recovery_tokens ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS tenant_isolation_recovery_tokens ON account_recovery_tokens;
+CREATE POLICY tenant_isolation_recovery_tokens ON account_recovery_tokens
+    FOR ALL USING (user_id = current_setting('app.current_user_id', true)::uuid);
+
+-- 46. Recovery & Soft Delete Functions
+
+-- Consume a backup code for MFA bypass (one-time use)
+CREATE OR REPLACE FUNCTION use_mfa_backup_code(
+    p_user_id UUID,
+    p_backup_code TEXT
+)
+RETURNS BOOLEAN AS $$
+DECLARE
+    v_mfa_id UUID;
+    v_codes TEXT[];
+    v_code_found BOOLEAN := FALSE;
+    v_new_codes TEXT[] := '{}'::TEXT[];
+    v_elem TEXT;
+BEGIN
+    -- Get TOTP MFA row for this user
+    SELECT id, backup_codes INTO v_mfa_id, v_codes 
+    FROM user_mfa 
+    WHERE user_id = p_user_id AND mfa_type = 'totp' AND is_enabled = TRUE;
+    
+    IF v_mfa_id IS NULL THEN
+        RETURN FALSE;
+    END IF;
+    
+    -- Iterate and check if the code exists
+    FOREACH v_elem IN ARRAY v_codes LOOP
+        IF v_elem = p_backup_code THEN
+            v_code_found := TRUE;
+        ELSE
+            v_new_codes := array_append(v_new_codes, v_elem);
+        END IF;
+    END LOOP;
+    
+    -- If found, update backup codes array to remove it
+    IF v_code_found THEN
+        UPDATE user_mfa 
+        SET backup_codes = v_new_codes,
+            updated_at = now()
+        WHERE id = v_mfa_id;
+        
+        -- Write audit log
+        INSERT INTO audit_logs (user_id, action, target_resource, details)
+        VALUES (p_user_id, 'mfa.backup_code_used', 'user_mfa', '{}'::jsonb);
+        
+        RETURN TRUE;
+    END IF;
+    
+    -- Write failed attempt to audit log
+    INSERT INTO audit_logs (user_id, action, target_resource, details)
+    VALUES (p_user_id, 'mfa.backup_code_failed', 'user_mfa', '{}'::jsonb);
+    
+    RETURN FALSE;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+
+-- Initiate email change (stores revert token for old email security recovery)
+CREATE OR REPLACE FUNCTION initiate_email_change(
+    p_user_id UUID,
+    p_new_email VARCHAR(255),
+    p_expiry_days INTEGER DEFAULT 7
+)
+RETURNS VARCHAR(64) AS $$
+DECLARE
+    v_old_email VARCHAR(255);
+    v_raw_token VARCHAR(64);
+    v_token_hash VARCHAR(255);
+BEGIN
+    -- Get current email
+    SELECT email INTO v_old_email FROM users WHERE id = p_user_id;
+    
+    IF v_old_email IS NULL THEN
+        RAISE EXCEPTION 'User not found';
+    END IF;
+    
+    -- Generate cryptographically secure random token (64 hex characters)
+    v_raw_token := encode(gen_random_bytes(32), 'hex');
+    -- Hash the token using SHA-256 for secure database storage
+    v_token_hash := encode(digest(v_raw_token, 'sha256'), 'hex');
+    
+    -- Record in history
+    INSERT INTO user_email_history (user_id, old_email, new_email, revert_token_hash, expires_at)
+    VALUES (p_user_id, v_old_email, LOWER(TRIM(p_new_email)), v_token_hash, now() + (p_expiry_days || ' days')::INTERVAL);
+    
+    -- Update user email to new email
+    UPDATE users 
+    SET email = LOWER(TRIM(p_new_email)),
+        updated_at = now()
+    WHERE id = p_user_id;
+    
+    -- Log email change audit
+    INSERT INTO audit_logs (user_id, action, target_resource, details)
+    VALUES (p_user_id, 'user.email_change_initiated', 'users', json_build_object('old_email', v_old_email, 'new_email', p_new_email)::jsonb);
+    
+    RETURN v_raw_token; -- Return raw token so the backend can email it to the OLD email
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+
+-- Revert email change using the revert token (Account Recovery after hacking)
+CREATE OR REPLACE FUNCTION revert_email_change(
+    p_raw_token VARCHAR(64)
+)
+RETURNS TABLE (
+    success BOOLEAN,
+    user_id UUID,
+    restored_email VARCHAR(255)
+) AS $$
+DECLARE
+    v_token_hash VARCHAR(255);
+    v_history_rec user_email_history%ROWTYPE;
+BEGIN
+    -- Hash the incoming raw token to match
+    v_token_hash := encode(digest(p_raw_token, 'sha256'), 'hex');
+    
+    -- Find active email history record
+    SELECT * INTO v_history_rec 
+    FROM user_email_history 
+    WHERE revert_token_hash = v_token_hash AND expires_at > now()
+    LIMIT 1;
+    
+    IF v_history_rec.id IS NULL THEN
+        RETURN QUERY SELECT FALSE, NULL::UUID, NULL::VARCHAR;
+        RETURN;
+    END IF;
+    
+    -- Revert the user's email to the old email and lock the account for security reasons
+    UPDATE users 
+    SET email = v_history_rec.old_email,
+        failed_login_attempts = 0,
+        locked_until = now() + INTERVAL '24 hours', -- Lock for 24h to allow password reset
+        updated_at = now()
+    WHERE id = v_history_rec.user_id;
+    
+    -- Delete the token / history entry to prevent double use
+    DELETE FROM user_email_history WHERE id = v_history_rec.id;
+    
+    -- Log security audit
+    INSERT INTO audit_logs (user_id, action, target_resource, details)
+    VALUES (v_history_rec.user_id, 'user.email_change_reverted', 'users', json_build_object('restored_email', v_history_rec.old_email, 'locked_for_recovery', true)::jsonb);
+    
+    RETURN QUERY SELECT TRUE, v_history_rec.user_id, v_history_rec.old_email;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+
+-- Soft delete user account (Graceful termination - 30 days recovery window)
+CREATE OR REPLACE FUNCTION soft_delete_user(
+    p_user_id UUID
+)
+RETURNS BOOLEAN AS $$
+BEGIN
+    -- Verify user exists and is not already deleted
+    IF NOT EXISTS (SELECT 1 FROM users WHERE id = p_user_id AND deleted_at IS NULL) THEN
+        RETURN FALSE;
+    END IF;
+    
+    -- Deactivate user, set deleted_at timestamp
+    UPDATE users 
+    SET is_active = FALSE,
+        deleted_at = now(),
+        updated_at = now()
+    WHERE id = p_user_id;
+    
+    -- Revoke all active user sessions immediately
+    UPDATE user_sessions 
+    SET is_revoked = TRUE 
+    WHERE user_id = p_user_id;
+    
+    -- Log soft deletion
+    INSERT INTO audit_logs (user_id, action, target_resource, details)
+    VALUES (p_user_id, 'user.soft_delete', 'users', json_build_object('grace_period_days', 30)::jsonb);
+    
+    RETURN TRUE;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+
+-- Restore soft deleted user account within grace period
+CREATE OR REPLACE FUNCTION restore_user(
+    p_user_id UUID
+)
+RETURNS BOOLEAN AS $$
+DECLARE
+    v_deleted_at TIMESTAMP WITH TIME ZONE;
+BEGIN
+    -- Check if user is soft deleted
+    SELECT deleted_at INTO v_deleted_at FROM users WHERE id = p_user_id;
+    
+    IF v_deleted_at IS NULL THEN
+        RETURN FALSE; -- User not deleted or not found
+    END IF;
+    
+    -- Check if 30-day grace period has expired
+    IF v_deleted_at < now() - INTERVAL '30 days' THEN
+        -- Log failed restore attempt (too late)
+        INSERT INTO audit_logs (user_id, action, target_resource, details)
+        VALUES (p_user_id, 'user.restore_expired', 'users', json_build_object('deleted_at', v_deleted_at)::jsonb);
+        
+        RETURN FALSE;
+    END IF;
+    
+    -- Restore account activity
+    UPDATE users 
+    SET is_active = TRUE,
+        deleted_at = NULL,
+        updated_at = now()
+    WHERE id = p_user_id;
+    
+    -- Log account restoration
+    INSERT INTO audit_logs (user_id, action, target_resource, details)
+    VALUES (p_user_id, 'user.restore_success', 'users', '{}'::jsonb);
+    
+    RETURN TRUE;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+
+-- Create account recovery token
+CREATE OR REPLACE FUNCTION create_recovery_token(
+    p_user_id UUID,
+    p_token_type VARCHAR(50),
+    p_expiry_minutes INTEGER DEFAULT 60
+)
+RETURNS VARCHAR(64) AS $$
+DECLARE
+    v_raw_token VARCHAR(64);
+    v_token_hash VARCHAR(255);
+BEGIN
+    -- Generate random token
+    v_raw_token := encode(gen_random_bytes(32), 'hex');
+    v_token_hash := encode(digest(v_raw_token, 'sha256'), 'hex');
+    
+    -- Invalidate previous unused recovery tokens of this type for this user
+    UPDATE account_recovery_tokens 
+    SET is_used = TRUE 
+    WHERE user_id = p_user_id AND token_type = p_token_type AND is_used = FALSE;
+    
+    -- Insert new token
+    INSERT INTO account_recovery_tokens (user_id, token_hash, token_type, expires_at)
+    VALUES (p_user_id, v_token_hash, p_token_type, now() + (p_expiry_minutes || ' minutes')::INTERVAL);
+    
+    -- Log creation
+    INSERT INTO audit_logs (user_id, action, target_resource, details)
+    VALUES (p_user_id, 'recovery_token.created', 'account_recovery_tokens', json_build_object('type', p_token_type)::jsonb);
+    
+    RETURN v_raw_token;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+
+-- Consume recovery token (verify and mark as used)
+CREATE OR REPLACE FUNCTION verify_recovery_token(
+    p_raw_token VARCHAR(64),
+    p_token_type VARCHAR(50)
+)
+RETURNS TABLE (
+    success BOOLEAN,
+    user_id UUID
+) AS $$
+DECLARE
+    v_token_hash VARCHAR(255);
+    v_token_rec account_recovery_tokens%ROWTYPE;
+BEGIN
+    -- Hash incoming token
+    v_token_hash := encode(digest(p_raw_token, 'sha256'), 'hex');
+    
+    -- Find active token matching criteria
+    SELECT * INTO v_token_rec 
+    FROM account_recovery_tokens
+    WHERE token_hash = v_token_hash 
+      AND token_type = p_token_type 
+      AND is_used = FALSE 
+      AND expires_at > now()
+    LIMIT 1;
+    
+    IF v_token_rec.id IS NULL THEN
+        RETURN QUERY SELECT FALSE, NULL::UUID;
+        RETURN;
+    END IF;
+    
+    -- Mark token as used
+    UPDATE account_recovery_tokens 
+    SET is_used = TRUE 
+    WHERE id = v_token_rec.id;
+    
+    -- Log consumption
+    INSERT INTO audit_logs (user_id, action, target_resource, details)
+    VALUES (v_token_rec.user_id, 'recovery_token.used', 'account_recovery_tokens', json_build_object('type', p_token_type)::jsonb);
+    
+    RETURN QUERY SELECT TRUE, v_token_rec.user_id;
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;

@@ -25,6 +25,7 @@ def run_tests():
     try:
         # Clear existing test user if any
         cur.execute("DELETE FROM users WHERE email = 'test_auth@qw3rty.ai';")
+        cur.execute("DELETE FROM users WHERE email = 'new_email@qw3rty.ai';")
         conn.commit()
         
         # Test 1: User Registration
@@ -131,7 +132,7 @@ def run_tests():
         print("\n--- Test 5: TOTP MFA Registration & Vault Encryption ---")
         vault_key = "system_master_secret_2026"
         totp_secret = "JBSWY3DPEHPK3PXP" # Base32 TOTP secret example
-        backup_codes = ["code1", "code2", "code3"]
+        backup_codes = ["backup_code_abc123", "backup_code_xyz987", "backup_code_foo456"]
         
         cur.execute("""
             SELECT register_user_mfa(%s, 'totp', %s, %s, %s);
@@ -160,11 +161,143 @@ def run_tests():
         conn.commit()
         print(f"Auth check is_mfa_enabled: {mfa_enabled}")
         assert mfa_enabled is True, "Auth should report MFA enabled"
-        
+
+        # Test 7: MFA Backup Code Consumption
+        print("\n--- Test 7: MFA Backup Code Consumption ---")
+        # Try invalid backup code
+        cur.execute("SELECT use_mfa_backup_code(%s, 'wrong_backup_code');", (user_id,))
+        success = cur.fetchone()[0]
+        conn.commit()
+        print(f"Bypass with wrong backup code: {success}")
+        assert success is False, "Wrong backup code bypassed MFA"
+
+        # Try correct backup code
+        cur.execute("SELECT use_mfa_backup_code(%s, 'backup_code_xyz987');", (user_id,))
+        success = cur.fetchone()[0]
+        conn.commit()
+        print(f"Bypass with correct backup code: {success}")
+        assert success is True, "Valid backup code failed to bypass MFA"
+
+        # Try same correct backup code again (should fail)
+        cur.execute("SELECT use_mfa_backup_code(%s, 'backup_code_xyz987');", (user_id,))
+        success = cur.fetchone()[0]
+        conn.commit()
+        print(f"Bypass with already consumed backup code: {success}")
+        assert success is False, "Consumed backup code bypassed MFA again"
+
+        # Check remaining backup codes in database
+        cur.execute("SELECT backup_codes FROM user_mfa WHERE user_id = %s AND mfa_type = 'totp';", (user_id,))
+        remaining_codes = cur.fetchone()[0]
+        print(f"Remaining backup codes: {remaining_codes}")
+        assert "backup_code_xyz987" not in remaining_codes, "Consumed code still present"
+        assert len(remaining_codes) == 2, "Wrong number of remaining codes"
+        conn.commit()
+
+        # Test 8: Email Change and Hijack Reversal Recovery
+        print("\n--- Test 8: Email Change and Hijack Reversal Recovery ---")
+        cur.execute("SELECT initiate_email_change(%s, 'new_email@qw3rty.ai', 7);", (user_id,))
+        revert_token = cur.fetchone()[0]
+        conn.commit()
+        print(f"Initiated email change. Revert token: {revert_token}")
+
+        # Check that user email is updated
+        cur.execute("SELECT email FROM users WHERE id = %s;", (user_id,))
+        current_email = cur.fetchone()[0]
+        print(f"Current user email: {current_email}")
+        assert current_email == "new_email@qw3rty.ai", "Email change failed to commit"
+
+        # Revert the email change using token
+        cur.execute("SELECT * FROM revert_email_change(%s);", (revert_token,))
+        revert_res = cur.fetchone()
+        conn.commit()
+        print(f"Revert Result: {revert_res}")
+        assert revert_res[0] is True, "Revert function failed"
+        assert revert_res[1] == user_id, "User ID mismatch in revert"
+        assert revert_res[2] == "test_auth@qw3rty.ai", "Revert failed to return old email"
+
+        # Check that user email is restored and account is locked
+        cur.execute("SELECT email, locked_until FROM users WHERE id = %s;", (user_id,))
+        email, locked_until = cur.fetchone()
+        print(f"Restored user email: {email}, Locked until: {locked_until}")
+        assert email == "test_auth@qw3rty.ai", "Email was not restored"
+        assert locked_until is not None, "User account should be locked for recovery"
+        conn.commit()
+
+        # Reset lock manually to continue
+        cur.execute("UPDATE users SET locked_until = NULL WHERE id = %s;", (user_id,))
+        conn.commit()
+
+        # Test 9: Soft Delete & Recovery
+        print("\n--- Test 9: Soft Delete & Recovery ---")
+        # Add a dummy session
+        session_token_hash = "test_session_hash"
+        cur.execute("""
+            INSERT INTO user_sessions (user_id, session_token_hash, expires_at)
+            VALUES (%s, %s, now() + INTERVAL '1 hour');
+        """, (user_id, session_token_hash))
+        conn.commit()
+
+        # Trigger soft delete
+        cur.execute("SELECT soft_delete_user(%s);", (user_id,))
+        success = cur.fetchone()[0]
+        conn.commit()
+        print(f"Soft delete user: {success}")
+        assert success is True, "Soft delete user failed"
+
+        # Verify authentication fails (since is_active = FALSE)
+        cur.execute("SELECT status FROM authenticate_user_credentials('test_auth_user', 'SuperSecurePassword123!');")
+        status = cur.fetchone()[0]
+        print(f"Auth check after soft-delete: {status}")
+        assert status == 'inactive', "Expected account to report inactive"
+        conn.commit()
+
+        # Verify active sessions are revoked
+        cur.execute("SELECT is_revoked FROM user_sessions WHERE user_id = %s;", (user_id,))
+        is_revoked = cur.fetchone()[0]
+        print(f"Active user session status after soft-delete: is_revoked = {is_revoked}")
+        assert is_revoked is True, "User session not revoked upon soft-delete"
+        conn.commit()
+
+        # Restore account
+        cur.execute("SELECT restore_user(%s);", (user_id,))
+        success = cur.fetchone()[0]
+        conn.commit()
+        print(f"Restore user: {success}")
+        assert success is True, "Restore user failed"
+
+        # Verify auth succeeds again
+        cur.execute("SELECT status FROM authenticate_user_credentials('test_auth_user', 'SuperSecurePassword123!');")
+        status = cur.fetchone()[0]
+        print(f"Auth check after restore: {status}")
+        assert status == 'success', "Auth check failed after restore"
+        conn.commit()
+
+        # Test 10: Account Recovery Tokens
+        print("\n--- Test 10: Account Recovery Tokens ---")
+        cur.execute("SELECT create_recovery_token(%s, 'password_reset', 30);", (user_id,))
+        rec_token = cur.fetchone()[0]
+        conn.commit()
+        print(f"Created recovery token: {rec_token}")
+
+        # Verify and consume
+        cur.execute("SELECT * FROM verify_recovery_token(%s, 'password_reset');", (rec_token,))
+        verify_res = cur.fetchone()
+        conn.commit()
+        print(f"Verify recovery token result: {verify_res}")
+        assert verify_res[0] is True, "Verify recovery token failed"
+        assert verify_res[1] == user_id, "User ID mismatch in recovery verification"
+
+        # Consume again (should fail)
+        cur.execute("SELECT * FROM verify_recovery_token(%s, 'password_reset');", (rec_token,))
+        verify_res = cur.fetchone()
+        conn.commit()
+        print(f"Re-consume recovery token result: {verify_res}")
+        assert verify_res[0] is False, "Verify recovery token succeeded on reused token"
+
         # Clean up
         cur.execute("DELETE FROM users WHERE id = %s;", (user_id,))
         conn.commit()
-        print("\nAll database authentication and security tests passed successfully! 🎉")
+        print("\nAll database authentication, recovery, soft-delete, and backup code tests passed successfully! 🎉")
         
     except Exception as e:
         print(f"Test failed with error: {e}")
