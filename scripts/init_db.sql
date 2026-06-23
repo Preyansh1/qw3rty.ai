@@ -328,3 +328,217 @@ CREATE TABLE IF NOT EXISTS ai_agent_steps (
 );
 
 CREATE INDEX IF NOT EXISTS idx_agent_steps_session ON ai_agent_steps(session_id);
+
+-- 11. Granular RBAC Permissions
+CREATE TABLE IF NOT EXISTS permissions (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    name VARCHAR(100) UNIQUE NOT NULL, -- e.g. 'scans:create', 'users:delete'
+    description TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS roles (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    organization_id UUID REFERENCES organizations(id) ON DELETE CASCADE, -- NULL means global system role
+    name VARCHAR(100) NOT NULL,
+    description TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
+    UNIQUE (organization_id, name)
+);
+
+CREATE TABLE IF NOT EXISTS role_permissions (
+    role_id UUID NOT NULL REFERENCES roles(id) ON DELETE CASCADE,
+    permission_id UUID NOT NULL REFERENCES permissions(id) ON DELETE CASCADE,
+    PRIMARY KEY (role_id, permission_id)
+);
+
+CREATE TABLE IF NOT EXISTS user_roles (
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    role_id UUID NOT NULL REFERENCES roles(id) ON DELETE CASCADE,
+    PRIMARY KEY (user_id, role_id)
+);
+
+-- 12. Enterprise Single Sign-On (SSO / SAML) Configurations
+CREATE TABLE IF NOT EXISTS sso_configs (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE UNIQUE,
+    provider_type VARCHAR(50) NOT NULL, -- 'saml', 'oidc', 'google', 'okta'
+    entry_point TEXT NOT NULL,
+    issuer TEXT NOT NULL,
+    cert_fingerprint TEXT,
+    public_cert TEXT,
+    domain_restriction VARCHAR(255), -- only allow emails from '@corp.com'
+    is_active BOOLEAN DEFAULT TRUE NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+DROP TRIGGER IF EXISTS update_sso_configs_modtime ON sso_configs;
+CREATE TRIGGER update_sso_configs_modtime
+    BEFORE UPDATE ON sso_configs
+    FOR EACH ROW
+    EXECUTE FUNCTION update_modified_column();
+
+-- 13. Decentralized Scan Agent Registry (For multi-subnet scanning)
+CREATE TABLE IF NOT EXISTS scan_agents (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    organization_id UUID REFERENCES organizations(id) ON DELETE CASCADE, -- NULL for shared global agents
+    name VARCHAR(100) NOT NULL,
+    ip_address VARCHAR(45) NOT NULL,
+    agent_version VARCHAR(50) NOT NULL,
+    status VARCHAR(50) DEFAULT 'offline' NOT NULL, -- 'online', 'busy', 'offline'
+    last_heartbeat_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+DROP TRIGGER IF EXISTS update_scan_agents_modtime ON scan_agents;
+CREATE TRIGGER update_scan_agents_modtime
+    BEFORE UPDATE ON scan_agents
+    FOR EACH ROW
+    EXECUTE FUNCTION update_modified_column();
+
+CREATE INDEX IF NOT EXISTS idx_scan_agents_status ON scan_agents(status);
+
+-- 14. Discovered Assets, Ports & Active Services Inventory
+CREATE TABLE IF NOT EXISTS discovered_assets (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+    ip_address VARCHAR(45) NOT NULL,
+    hostname VARCHAR(255),
+    os_name VARCHAR(100),
+    os_version VARCHAR(100),
+    device_type VARCHAR(100) DEFAULT 'unknown',
+    mac_address VARCHAR(17),
+    is_managed BOOLEAN DEFAULT FALSE NOT NULL, -- True if linked to a target scope
+    first_seen_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
+    last_seen_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
+    UNIQUE (organization_id, ip_address)
+);
+
+CREATE TABLE IF NOT EXISTS asset_ports (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    asset_id UUID NOT NULL REFERENCES discovered_assets(id) ON DELETE CASCADE,
+    port INTEGER NOT NULL,
+    protocol VARCHAR(10) NOT NULL, -- 'tcp', 'udp'
+    status VARCHAR(50) DEFAULT 'open' NOT NULL,
+    service_name VARCHAR(100),
+    service_version TEXT,
+    banner_grab TEXT,
+    last_detected_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
+    UNIQUE (asset_id, port, protocol)
+);
+
+CREATE INDEX IF NOT EXISTS idx_ports_asset ON asset_ports(asset_id);
+
+-- 15. Vulnerability Exceptions (Formal risk approvals)
+CREATE TABLE IF NOT EXISTS vulnerability_exceptions (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+    vulnerability_title VARCHAR(255) NOT NULL, -- matches on finding title or CVE
+    cve_id VARCHAR(50),
+    reason TEXT NOT NULL, -- e.g. 'Compensating control in place'
+    approved_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    expires_at TIMESTAMP WITH TIME ZONE,
+    is_active BOOLEAN DEFAULT TRUE NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+DROP TRIGGER IF EXISTS update_exceptions_modtime ON vulnerability_exceptions;
+CREATE TRIGGER update_exceptions_modtime
+    BEFORE UPDATE ON vulnerability_exceptions
+    FOR EACH ROW
+    EXECUTE FUNCTION update_modified_column();
+
+-- 16. Local Threat Intelligence Feed Cache
+CREATE TABLE IF NOT EXISTS threat_intel_cves (
+    cve_id VARCHAR(50) PRIMARY KEY,
+    description TEXT NOT NULL,
+    cvss_score NUMERIC(3,1),
+    cvss_vector VARCHAR(100),
+    published_at TIMESTAMP WITH TIME ZONE,
+    last_modified_at TIMESTAMP WITH TIME ZONE,
+    remediation_guidance TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS threat_intel_epss (
+    cve_id VARCHAR(50) PRIMARY KEY REFERENCES threat_intel_cves(cve_id) ON DELETE CASCADE,
+    epss_score NUMERIC(5,4) NOT NULL, -- probability of exploitability (0.0 to 1.0)
+    epss_percentile NUMERIC(5,4) NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS cisa_kev (
+    cve_id VARCHAR(50) PRIMARY KEY REFERENCES threat_intel_cves(cve_id) ON DELETE CASCADE,
+    vendor_project VARCHAR(255) NOT NULL,
+    product VARCHAR(255) NOT NULL,
+    vulnerability_name TEXT NOT NULL,
+    action_required TEXT,
+    due_date TIMESTAMP WITH TIME ZONE,
+    added_at TIMESTAMP WITH TIME ZONE NOT NULL
+);
+
+-- 17. Prompt Template Management (Version control for AI agent behaviors)
+CREATE TABLE IF NOT EXISTS ai_prompt_templates (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    name VARCHAR(100) NOT NULL,
+    version INTEGER DEFAULT 1 NOT NULL,
+    system_prompt TEXT NOT NULL,
+    user_prompt_template TEXT NOT NULL,
+    temperature NUMERIC(2,1) DEFAULT 0.0 NOT NULL,
+    is_active BOOLEAN DEFAULT TRUE NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
+    UNIQUE (name, version)
+);
+
+-- 18. AI Human-in-the-Loop Authorization Gates
+CREATE TABLE IF NOT EXISTS ai_hitl_queue (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    session_id UUID NOT NULL REFERENCES ai_agent_sessions(id) ON DELETE CASCADE,
+    requested_action VARCHAR(255) NOT NULL, -- e.g. 'exploit:metasploit:cve-2023-xxxx'
+    context_data JSONB, -- stores target details and safety analysis
+    status VARCHAR(50) DEFAULT 'pending' NOT NULL, -- 'pending', 'approved', 'rejected'
+    reviewer_id UUID REFERENCES users(id) ON DELETE SET NULL,
+    reviewer_comments TEXT,
+    decided_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_hitl_queue_status ON ai_hitl_queue(status) WHERE status = 'pending';
+
+-- 19. Metered Billing Events Log
+CREATE TABLE IF NOT EXISTS metered_billing_events (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+    event_type VARCHAR(100) NOT NULL, -- 'scan_host', 'ai_tokens', 'vector_queries'
+    quantity INTEGER DEFAULT 1 NOT NULL,
+    cost_usd NUMERIC(10, 6) DEFAULT 0.000000 NOT NULL,
+    scan_id UUID REFERENCES scans(id) ON DELETE SET NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_billing_events_org ON metered_billing_events(organization_id, created_at DESC);
+
+-- 20. Reporting Schedules
+CREATE TABLE IF NOT EXISTS report_schedules (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+    name VARCHAR(255) NOT NULL,
+    format VARCHAR(20) DEFAULT 'pdf' NOT NULL, -- 'pdf', 'json', 'csv'
+    recipients TEXT[] DEFAULT '{}'::TEXT[] NOT NULL,
+    cron_expression VARCHAR(100) NOT NULL,
+    is_active BOOLEAN DEFAULT TRUE NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS report_exports (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    schedule_id UUID REFERENCES report_schedules(id) ON DELETE SET NULL,
+    organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+    file_path TEXT NOT NULL,
+    file_size INTEGER NOT NULL,
+    generated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
