@@ -602,3 +602,120 @@ CREATE TABLE IF NOT EXISTS ai_agent_tools (
 );
 
 CREATE INDEX IF NOT EXISTS idx_agent_tools_agent ON ai_agent_tools(agent_id);
+
+-- 25. Target Subnet CIDR Ranges
+CREATE TABLE IF NOT EXISTS target_subnets (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    target_id UUID NOT NULL REFERENCES targets(id) ON DELETE CASCADE,
+    cidr_range VARCHAR(50) NOT NULL, -- e.g. '10.0.0.0/24'
+    description TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_subnets_target ON target_subnets(target_id);
+
+-- 26. Diagnostic Scan Logs (SOC2 debug audits)
+CREATE TABLE IF NOT EXISTS scan_logs (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    scan_id UUID NOT NULL REFERENCES scans(id) ON DELETE CASCADE,
+    log_level VARCHAR(20) DEFAULT 'info' NOT NULL, -- 'debug', 'info', 'warn', 'error'
+    component VARCHAR(100) NOT NULL, -- e.g. 'nmap_scanner', 'agent_orchestrator'
+    message TEXT NOT NULL,
+    stack_trace TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_scan_logs_scan ON scan_logs(scan_id, log_level);
+
+-- 27. Webhook Notification Integrations
+CREATE TABLE IF NOT EXISTS webhook_configs (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+    url TEXT NOT NULL,
+    secret_token VARCHAR(255) NOT NULL, -- signed payloads
+    events VARCHAR(100)[] DEFAULT '{*}'::VARCHAR[] NOT NULL,
+    is_active BOOLEAN DEFAULT TRUE NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+DROP TRIGGER IF EXISTS update_webhooks_modtime ON webhook_configs;
+CREATE TRIGGER update_webhooks_modtime
+    BEFORE UPDATE ON webhook_configs
+    FOR EACH ROW
+    EXECUTE FUNCTION update_modified_column();
+
+CREATE TABLE IF NOT EXISTS webhook_deliveries (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    webhook_id UUID NOT NULL REFERENCES webhook_configs(id) ON DELETE CASCADE,
+    event_type VARCHAR(100) NOT NULL,
+    payload JSONB NOT NULL,
+    response_status INTEGER,
+    response_body TEXT,
+    duration_ms INTEGER,
+    status VARCHAR(50) DEFAULT 'success' NOT NULL, -- 'success', 'failed'
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_webhook_deliveries_webhook ON webhook_deliveries(webhook_id);
+
+-- 28. Vulnerability Reverification Tracker
+CREATE TABLE IF NOT EXISTS vulnerability_verifications (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    vulnerability_id UUID NOT NULL REFERENCES vulnerabilities(id) ON DELETE CASCADE,
+    scan_id UUID REFERENCES scans(id) ON DELETE SET NULL, -- scan triggered for verification
+    status VARCHAR(50) DEFAULT 'pending' NOT NULL, -- 'pending', 'passed', 'failed'
+    verified_by UUID REFERENCES users(id) ON DELETE SET NULL, -- optional manual verifier
+    verification_notes TEXT,
+    verified_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_verifications_vuln ON vulnerability_verifications(vulnerability_id);
+
+-- 29. AI Prompt Feedback Loop (RLHF / AI Training)
+CREATE TABLE IF NOT EXISTS ai_agent_feedback (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    session_id UUID NOT NULL REFERENCES ai_agent_sessions(id) ON DELETE CASCADE,
+    step_id UUID REFERENCES ai_agent_steps(id) ON DELETE SET NULL,
+    vulnerability_id UUID REFERENCES vulnerabilities(id) ON DELETE CASCADE,
+    user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+    rating INTEGER CHECK (rating >= 1 AND rating <= 5) NOT NULL, -- 1 to 5 stars
+    is_false_positive BOOLEAN DEFAULT FALSE NOT NULL,
+    feedback_text TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_ai_feedback_vuln ON ai_agent_feedback(vulnerability_id);
+
+-- 30. SOC2 Data Retention Policies
+CREATE TABLE IF NOT EXISTS data_retention_policies (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+    table_name VARCHAR(100) NOT NULL,
+    retention_days INTEGER NOT NULL,
+    action VARCHAR(50) DEFAULT 'delete' NOT NULL, -- 'delete', 'archive'
+    is_enabled BOOLEAN DEFAULT TRUE NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
+    UNIQUE (organization_id, table_name)
+);
+
+DROP TRIGGER IF EXISTS update_retention_modtime ON data_retention_policies;
+CREATE TRIGGER update_retention_modtime
+    BEFORE UPDATE ON data_retention_policies
+    FOR EACH ROW
+    EXECUTE FUNCTION update_modified_column();
+
+-- 31. Vector Store Sync Logs (Postgres ➔ Qdrant Sync)
+CREATE TABLE IF NOT EXISTS vector_sync_logs (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    collection_name VARCHAR(100) NOT NULL, -- e.g. 'threat_knowledge', 'agent_memory'
+    record_id UUID NOT NULL, -- ID of the synced relational row
+    operation VARCHAR(50) NOT NULL, -- 'insert', 'update', 'delete'
+    status VARCHAR(50) DEFAULT 'completed' NOT NULL, -- 'completed', 'failed'
+    error_message TEXT,
+    synced_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_vector_sync_status ON vector_sync_logs(status) WHERE status = 'failed';
