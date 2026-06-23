@@ -719,3 +719,49 @@ CREATE TABLE IF NOT EXISTS vector_sync_logs (
 );
 
 CREATE INDEX IF NOT EXISTS idx_vector_sync_status ON vector_sync_logs(status) WHERE status = 'failed';
+
+-- 32. Enable Cryptography extension
+CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+
+-- 33. Enable Row Level Security (RLS) on Tenant-specific tables
+ALTER TABLE targets ENABLE ROW LEVEL SECURITY;
+ALTER TABLE scans ENABLE ROW LEVEL SECURITY;
+ALTER TABLE vulnerabilities ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ai_agent_sessions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE webhook_configs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE scope_exclusions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE scan_schedules ENABLE ROW LEVEL SECURITY;
+ALTER TABLE organization_quotas ENABLE ROW LEVEL SECURITY;
+
+-- 34. Define Tenant Isolation Policies (Checking session context variable)
+DROP POLICY IF EXISTS tenant_isolation_targets ON targets;
+CREATE POLICY tenant_isolation_targets ON targets
+    FOR ALL USING (organization_id = current_setting('app.current_organization_id', true)::uuid);
+
+DROP POLICY IF EXISTS tenant_isolation_scans ON scans;
+CREATE POLICY tenant_isolation_scans ON scans
+    FOR ALL USING (target_id IN (SELECT id FROM targets));
+
+DROP POLICY IF EXISTS tenant_isolation_vulnerabilities ON vulnerabilities;
+CREATE POLICY tenant_isolation_vulnerabilities ON vulnerabilities
+    FOR ALL USING (target_id IN (SELECT id FROM targets));
+
+DROP POLICY IF EXISTS tenant_isolation_ai_sessions ON ai_agent_sessions;
+CREATE POLICY tenant_isolation_ai_sessions ON ai_agent_sessions
+    FOR ALL USING (organization_id = current_setting('app.current_organization_id', true)::uuid);
+
+DROP POLICY IF EXISTS tenant_isolation_webhooks ON webhook_configs;
+CREATE POLICY tenant_isolation_webhooks ON webhook_configs
+    FOR ALL USING (organization_id = current_setting('app.current_organization_id', true)::uuid);
+
+DROP POLICY IF EXISTS tenant_isolation_exclusions ON scope_exclusions;
+CREATE POLICY tenant_isolation_exclusions ON scope_exclusions
+    FOR ALL USING (organization_id = current_setting('app.current_organization_id', true)::uuid);
+
+DROP POLICY IF EXISTS tenant_isolation_schedules ON scan_schedules;
+CREATE POLICY tenant_isolation_schedules ON scan_schedules
+    FOR ALL USING (organization_id = current_setting('app.current_organization_id', true)::uuid);
+
+DROP POLICY IF EXISTS tenant_isolation_quotas ON organization_quotas;
+CREATE POLICY tenant_isolation_quotas ON organization_quotas
+    FOR ALL USING (organization_id = current_setting('app.current_organization_id', true)::uuid);
