@@ -9,3 +9,33 @@ services:
     environment:
       NODE_ENV: production
       PORT: 3000
+    depends_on:
+      - db
+      - qdrant
+
+  db:
+    image: postgres:16-alpine
+    container_name: qw3rty-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:-qw3rty_admin}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-super_secure_pass_2026}
+      POSTGRES_DB: ${DB_NAME:-qw3rty_prod}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  qdrant:
+    image: qdrant/qdrant:v1.9.0
+    container_name: qw3rty-qdrant
+    restart: unless-stopped
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    volumes:
+      - qdrantdata:/qdrant/storage
+
+volumes:
+  pgdata:
+  qdrantdata:
