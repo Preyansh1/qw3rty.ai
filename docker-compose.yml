@@ -35,6 +35,10 @@ services:
       - "6334:6334"
     volumes:
       - qdrantdata:/qdrant/storage
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
 
 volumes:
   pgdata:

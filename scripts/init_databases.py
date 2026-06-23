@@ -58,7 +58,14 @@ def init_qdrant():
             "agent_memory",
             "target_context",
             "vulnerability_embeddings",
-            "audit_embeddings"
+            "audit_embeddings",
+            "source_code_embeddings",
+            "network_traffic_embeddings",
+            "iam_policy_embeddings",
+            "osint_recon_embeddings",
+            "incident_playbook_embeddings",
+            "deception_signatures_embeddings",
+            "product_documentation_embeddings"
         ]
         for col in collections:
             print(f"Checking collection '{col}'...")

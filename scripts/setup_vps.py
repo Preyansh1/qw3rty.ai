@@ -108,10 +108,11 @@ QDRANT_PORT=6333
 
         # 5. Spin up Docker containers
         print("\nStarting database services (PostgreSQL and Qdrant) via Docker Compose...")
-        success, _ = run_ssh_command(ssh, f"cd {TARGET_DIR} && docker compose up -d")
+        # Restart containers to ensure no locks are held on database folders (resolves RocksDB 500 errors)
+        success, _ = run_ssh_command(ssh, f"cd {TARGET_DIR} && docker compose down && docker compose up -d")
         if not success:
             print("docker compose command failed. Retrying with legacy docker-compose...")
-            run_ssh_command(ssh, f"cd {TARGET_DIR} && docker-compose up -d")
+            run_ssh_command(ssh, f"cd {TARGET_DIR} && docker-compose down && docker-compose up -d")
             
         # 6. Check if containers are running
         run_ssh_command(ssh, "docker ps")
