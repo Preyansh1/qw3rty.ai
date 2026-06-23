@@ -32,7 +32,9 @@ CREATE TRIGGER update_organizations_modtime
 CREATE TABLE IF NOT EXISTS users (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     email VARCHAR(255) NOT NULL UNIQUE,
-    password_hash VARCHAR(255) NOT NULL,
+    username VARCHAR(100) UNIQUE,
+    password_hash VARCHAR(255), -- Nullable for OAuth-only users
+    phone_number VARCHAR(20), -- For SMS MFA OTP
     role VARCHAR(50) DEFAULT 'member' NOT NULL,
     name VARCHAR(255),
     avatar_url TEXT,
@@ -49,6 +51,19 @@ CREATE TRIGGER update_users_modtime
     BEFORE UPDATE ON users
     FOR EACH ROW
     EXECUTE FUNCTION update_modified_column();
+
+-- Migration/alterations for existing users table if they are missing newer columns
+ALTER TABLE users ADD COLUMN IF NOT EXISTS username VARCHAR(100) UNIQUE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash VARCHAR(255);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS phone_number VARCHAR(20);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS role VARCHAR(50) DEFAULT 'member' NOT NULL;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS name VARCHAR(255);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS is_active BOOLEAN DEFAULT TRUE NOT NULL;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS failed_login_attempts INTEGER DEFAULT 0 NOT NULL;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS locked_until TIMESTAMP WITH TIME ZONE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMP WITH TIME ZONE;
+ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL;
 
 -- Organization Members mapping table
 CREATE TABLE IF NOT EXISTS organization_members (
@@ -177,13 +192,14 @@ CREATE INDEX IF NOT EXISTS idx_ai_sessions_scan ON ai_agent_sessions(scan_id);
 -- 1. User MFA Configurations
 CREATE TABLE IF NOT EXISTS user_mfa (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE UNIQUE,
-    mfa_type VARCHAR(50) DEFAULT 'totp' NOT NULL,
-    secret_key BYTEA NOT NULL,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    mfa_type VARCHAR(50) DEFAULT 'totp' NOT NULL, -- 'totp', 'sms', 'email'
+    secret_key BYTEA, -- Nullable (optional for SMS/Email, required for TOTP)
     backup_codes TEXT[] DEFAULT '{}'::TEXT[] NOT NULL,
     is_enabled BOOLEAN DEFAULT FALSE NOT NULL,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
+    UNIQUE (user_id, mfa_type)
 );
 
 DROP TRIGGER IF EXISTS update_user_mfa_modtime ON user_mfa;
@@ -191,6 +207,12 @@ CREATE TRIGGER update_user_mfa_modtime
     BEFORE UPDATE ON user_mfa
     FOR EACH ROW
     EXECUTE FUNCTION update_modified_column();
+
+-- Migration/alterations for existing user_mfa table if it existed on the VPS
+ALTER TABLE user_mfa ALTER COLUMN secret_key DROP NOT NULL;
+ALTER TABLE user_mfa DROP CONSTRAINT IF EXISTS user_mfa_user_id_key;
+ALTER TABLE user_mfa DROP CONSTRAINT IF EXISTS user_mfa_user_id_mfa_type_key;
+ALTER TABLE user_mfa ADD CONSTRAINT user_mfa_user_id_mfa_type_key UNIQUE (user_id, mfa_type);
 
 -- 2. User Sessions (SOC2 Compliance requirement)
 CREATE TABLE IF NOT EXISTS user_sessions (
@@ -878,5 +900,363 @@ CREATE OR REPLACE FUNCTION vault_decrypt(ciphertext BYTEA, key_phrase TEXT)
 RETURNS TEXT AS $$
 BEGIN
     RETURN pgp_sym_decrypt(ciphertext, key_phrase);
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+-- 40. OAuth Linked Accounts Mapping
+CREATE TABLE IF NOT EXISTS user_oauth_accounts (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    provider VARCHAR(50) NOT NULL, -- 'google', 'microsoft', 'github', 'apple'
+    provider_user_id VARCHAR(255) NOT NULL, -- ID returned by the provider
+    email VARCHAR(255),
+    avatar_url TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
+    UNIQUE (provider, provider_user_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_oauth_user ON user_oauth_accounts(user_id);
+ALTER TABLE user_oauth_accounts ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS tenant_isolation_oauth ON user_oauth_accounts;
+CREATE POLICY tenant_isolation_oauth ON user_oauth_accounts
+    FOR ALL USING (user_id = current_setting('app.current_user_id', true)::uuid); -- Restricted to current user context
+
+-- 41. Verification Codes & OTP Cache
+CREATE TABLE IF NOT EXISTS verification_codes (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    code_hash VARCHAR(255) NOT NULL, -- Hashed OTP code/token
+    purpose VARCHAR(100) NOT NULL, -- 'mfa_sms', 'mfa_email', 'email_verification', 'password_reset'
+    is_used BOOLEAN DEFAULT FALSE NOT NULL,
+    expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_verification_lookup ON verification_codes(user_id, purpose, is_used) WHERE is_used = FALSE;
+ALTER TABLE verification_codes ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS tenant_isolation_verifications ON verification_codes;
+CREATE POLICY tenant_isolation_verifications ON verification_codes
+    FOR ALL USING (user_id = current_setting('app.current_user_id', true)::uuid);
+
+-- 42. Enable Row-Level Security for User MFA, Session, and Password History tables
+ALTER TABLE user_mfa ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_mfa ON user_mfa;
+CREATE POLICY tenant_isolation_mfa ON user_mfa
+    FOR ALL USING (user_id = current_setting('app.current_user_id', true)::uuid);
+
+ALTER TABLE user_sessions ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_sessions ON user_sessions;
+CREATE POLICY tenant_isolation_sessions ON user_sessions
+    FOR ALL USING (user_id = current_setting('app.current_user_id', true)::uuid);
+
+ALTER TABLE password_history ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_password_history ON password_history;
+CREATE POLICY tenant_isolation_password_history ON password_history
+    FOR ALL USING (user_id = current_setting('app.current_user_id', true)::uuid);
+
+-- 43. Authentication Database Functions (Secure registration, credential verification, and MFA/OTP verification)
+
+-- Register a new user with email, username, password, and name
+CREATE OR REPLACE FUNCTION register_user(
+    p_email VARCHAR(255),
+    p_username VARCHAR(100),
+    p_password TEXT,
+    p_name VARCHAR(255) DEFAULT NULL
+)
+RETURNS UUID AS $$
+DECLARE
+    v_user_id UUID;
+    v_password_hash VARCHAR(255);
+BEGIN
+    -- Hash the password using blowfish (bcrypt) via pgcrypto
+    v_password_hash := crypt(p_password, gen_salt('bf', 10));
+    
+    INSERT INTO users (email, username, password_hash, name, is_active)
+    VALUES (LOWER(TRIM(p_email)), TRIM(p_username), v_password_hash, p_name, TRUE)
+    RETURNING id INTO v_user_id;
+    
+    -- Write to audit logs
+    INSERT INTO audit_logs (user_id, action, target_resource, details)
+    VALUES (v_user_id, 'user.register', 'users', json_build_object('email', p_email, 'username', p_username)::jsonb);
+    
+    RETURN v_user_id;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+
+-- Register/Link an OAuth user
+CREATE OR REPLACE FUNCTION register_oauth_user(
+    p_email VARCHAR(255),
+    p_username VARCHAR(100),
+    p_name VARCHAR(255),
+    p_provider VARCHAR(50),
+    p_provider_user_id VARCHAR(255),
+    p_avatar_url TEXT DEFAULT NULL
+)
+RETURNS UUID AS $$
+DECLARE
+    v_user_id UUID;
+BEGIN
+    -- Check if user already exists by email
+    SELECT id INTO v_user_id FROM users WHERE email = LOWER(TRIM(p_email));
+    
+    -- If user does not exist, create the user account
+    IF v_user_id IS NULL THEN
+        INSERT INTO users (email, username, name, avatar_url, is_active)
+        VALUES (LOWER(TRIM(p_email)), TRIM(p_username), p_name, p_avatar_url, TRUE)
+        RETURNING id INTO v_user_id;
+        
+        -- Log registration audit
+        INSERT INTO audit_logs (user_id, action, target_resource, details)
+        VALUES (v_user_id, 'user.register_oauth', 'users', json_build_object('email', p_email, 'provider', p_provider)::jsonb);
+    END IF;
+    
+    -- Link OAuth provider to user (ignore if link already exists)
+    INSERT INTO user_oauth_accounts (user_id, provider, provider_user_id, email, avatar_url)
+    VALUES (v_user_id, LOWER(p_provider), p_provider_user_id, LOWER(TRIM(p_email)), p_avatar_url)
+    ON CONFLICT (provider, provider_user_id) DO UPDATE 
+    SET email = EXCLUDED.email, avatar_url = EXCLUDED.avatar_url, updated_at = now();
+    
+    RETURN v_user_id;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+
+-- Verify credentials with email or username, handles lockout logic
+CREATE OR REPLACE FUNCTION authenticate_user_credentials(
+    p_login_identifier VARCHAR(255),
+    p_password TEXT
+)
+RETURNS TABLE (
+    user_id UUID,
+    email VARCHAR(255),
+    username VARCHAR(100),
+    name VARCHAR(255),
+    role VARCHAR(50),
+    is_mfa_enabled BOOLEAN,
+    status VARCHAR(50), -- 'success', 'locked', 'invalid_credentials', 'inactive'
+    locked_until_time TIMESTAMP WITH TIME ZONE
+) AS $$
+DECLARE
+    v_user users%ROWTYPE;
+    v_mfa_exists BOOLEAN;
+    v_pw_matches BOOLEAN;
+BEGIN
+    -- Find user by email or username
+    SELECT * INTO v_user FROM users 
+    WHERE users.email = LOWER(TRIM(p_login_identifier)) OR users.username = TRIM(p_login_identifier);
+    
+    -- If user doesn't exist
+    IF v_user.id IS NULL THEN
+        RETURN QUERY SELECT NULL::UUID, NULL::VARCHAR, NULL::VARCHAR, NULL::VARCHAR, NULL::VARCHAR, FALSE, 'invalid_credentials'::VARCHAR, NULL::TIMESTAMP WITH TIME ZONE;
+        RETURN;
+    END IF;
+    
+    -- Check if account is locked
+    IF v_user.locked_until IS NOT NULL AND v_user.locked_until > now() THEN
+        -- Log failed attempt due to lockout
+        INSERT INTO audit_logs (user_id, action, target_resource, details)
+        VALUES (v_user.id, 'user.login_attempt_locked', 'users', json_build_object('login_identifier', p_login_identifier)::jsonb);
+        
+        RETURN QUERY SELECT v_user.id, v_user.email, v_user.username, v_user.name, v_user.role, FALSE, 'locked'::VARCHAR, v_user.locked_until;
+        RETURN;
+    END IF;
+    
+    -- Check if account is active
+    IF NOT v_user.is_active THEN
+        RETURN QUERY SELECT v_user.id, v_user.email, v_user.username, v_user.name, v_user.role, FALSE, 'inactive'::VARCHAR, NULL::TIMESTAMP WITH TIME ZONE;
+        RETURN;
+    END IF;
+    
+    -- Check if password hash is present (OAuth-only accounts might not have one)
+    IF v_user.password_hash IS NULL THEN
+        -- Increment failed attempts
+        UPDATE users 
+        SET failed_login_attempts = users.failed_login_attempts + 1,
+            locked_until = CASE WHEN users.failed_login_attempts + 1 >= 5 THEN now() + INTERVAL '15 minutes' ELSE NULL END
+        WHERE users.id = v_user.id;
+        
+        RETURN QUERY SELECT v_user.id, v_user.email, v_user.username, v_user.name, v_user.role, FALSE, 'invalid_credentials'::VARCHAR, 
+                            CASE WHEN v_user.failed_login_attempts + 1 >= 5 THEN now() + INTERVAL '15 minutes' ELSE NULL END;
+        RETURN;
+    END IF;
+
+    -- Verify password
+    v_pw_matches := (v_user.password_hash = crypt(p_password, v_user.password_hash));
+    
+    IF v_pw_matches THEN
+        -- Check if MFA is enabled for the user
+        SELECT EXISTS (
+            SELECT 1 FROM user_mfa WHERE user_mfa.user_id = v_user.id AND user_mfa.is_enabled = TRUE
+        ) INTO v_mfa_exists;
+        
+        -- Reset failed attempts on success, update last login
+        UPDATE users 
+        SET failed_login_attempts = 0,
+            locked_until = NULL,
+            last_login_at = now()
+        WHERE users.id = v_user.id;
+        
+        -- Log login success audit
+        INSERT INTO audit_logs (user_id, action, target_resource, details)
+        VALUES (v_user.id, 'user.login_success', 'users', json_build_object('mfa_required', v_mfa_exists)::jsonb);
+        
+        RETURN QUERY SELECT v_user.id, v_user.email, v_user.username, v_user.name, v_user.role, v_mfa_exists, 'success'::VARCHAR, NULL::TIMESTAMP WITH TIME ZONE;
+    ELSE
+        -- Password mismatch: increment failed attempts
+        UPDATE users 
+        SET failed_login_attempts = users.failed_login_attempts + 1,
+            locked_until = CASE WHEN users.failed_login_attempts + 1 >= 5 THEN now() + INTERVAL '15 minutes' ELSE NULL END
+        WHERE users.id = v_user.id;
+        
+        -- Log login failure audit
+        INSERT INTO audit_logs (user_id, action, target_resource, details)
+        VALUES (v_user.id, 'user.login_failed', 'users', json_build_object('reason', 'incorrect_password')::jsonb);
+        
+        RETURN QUERY SELECT v_user.id, v_user.email, v_user.username, v_user.name, v_user.role, FALSE, 'invalid_credentials'::VARCHAR, 
+                            CASE WHEN v_user.failed_login_attempts + 1 >= 5 THEN now() + INTERVAL '15 minutes' ELSE NULL END;
+    END IF;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+
+-- Generate and hash a verification code (numeric OTP) for SMS or Email MFA, or email verification
+CREATE OR REPLACE FUNCTION create_verification_code(
+    p_user_id UUID,
+    p_purpose VARCHAR(100),
+    p_expiry_minutes INTEGER DEFAULT 10
+)
+RETURNS VARCHAR(10) AS $$
+DECLARE
+    v_raw_code VARCHAR(10);
+    v_code_hash VARCHAR(255);
+BEGIN
+    -- Generate a cryptographically random-looking 6-digit code
+    v_raw_code := lpad(floor(random() * 900000 + 100000)::integer::text, 6, '0');
+    
+    -- Hash the code using SHA-256 for secure DB storage
+    v_code_hash := encode(digest(v_raw_code, 'sha256'), 'hex');
+    
+    -- Mark previous active codes of this purpose for this user as used/invalidated
+    UPDATE verification_codes 
+    SET is_used = TRUE 
+    WHERE user_id = p_user_id AND purpose = p_purpose AND is_used = FALSE;
+    
+    -- Insert new verification code
+    INSERT INTO verification_codes (user_id, code_hash, purpose, expires_at)
+    VALUES (p_user_id, v_code_hash, p_purpose, now() + (p_expiry_minutes || ' minutes')::INTERVAL);
+    
+    -- Write to audit logs
+    INSERT INTO audit_logs (user_id, action, target_resource, details)
+    VALUES (p_user_id, 'verification_code.created', 'verification_codes', json_build_object('purpose', p_purpose)::jsonb);
+    
+    RETURN v_raw_code;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+
+-- Verify verification code (numeric OTP)
+CREATE OR REPLACE FUNCTION verify_verification_code(
+    p_user_id UUID,
+    p_purpose VARCHAR(100),
+    p_raw_code VARCHAR(10)
+)
+RETURNS BOOLEAN AS $$
+DECLARE
+    v_code_hash VARCHAR(255);
+    v_valid BOOLEAN := FALSE;
+    v_record_id UUID;
+BEGIN
+    -- Recreate the SHA-256 hash
+    v_code_hash := encode(digest(p_raw_code, 'sha256'), 'hex');
+    
+    -- Search for a matching unused and unexpired code
+    SELECT id INTO v_record_id 
+    FROM verification_codes
+    WHERE user_id = p_user_id 
+      AND purpose = p_purpose 
+      AND code_hash = v_code_hash 
+      AND is_used = FALSE 
+      AND expires_at > now()
+    LIMIT 1;
+    
+    IF v_record_id IS NOT NULL THEN
+        -- Mark as used
+        UPDATE verification_codes 
+        SET is_used = TRUE 
+        WHERE id = v_record_id;
+        
+        v_valid := TRUE;
+        
+        -- Log success
+        INSERT INTO audit_logs (user_id, action, target_resource, details)
+        VALUES (p_user_id, 'verification_code.success', 'verification_codes', json_build_object('purpose', p_purpose)::jsonb);
+    ELSE
+        -- Log failure
+        INSERT INTO audit_logs (user_id, action, target_resource, details)
+        VALUES (p_user_id, 'verification_code.failure', 'verification_codes', json_build_object('purpose', p_purpose)::jsonb);
+    END IF;
+    
+    RETURN v_valid;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+
+-- Register/Enable TOTP or other MFA for a user
+CREATE OR REPLACE FUNCTION register_user_mfa(
+    p_user_id UUID,
+    p_mfa_type VARCHAR(50),
+    p_secret_key TEXT,
+    p_backup_codes TEXT[],
+    p_vault_key TEXT
+)
+RETURNS UUID AS $$
+DECLARE
+    v_mfa_id UUID;
+    v_encrypted_secret BYTEA;
+BEGIN
+    -- Encrypt secret key using vault helper
+    v_encrypted_secret := vault_encrypt(p_secret_key, p_vault_key);
+    
+    INSERT INTO user_mfa (user_id, mfa_type, secret_key, backup_codes, is_enabled)
+    VALUES (p_user_id, p_mfa_type, v_encrypted_secret, p_backup_codes, TRUE)
+    ON CONFLICT (user_id, mfa_type) DO UPDATE 
+    SET secret_key = EXCLUDED.secret_key,
+        backup_codes = EXCLUDED.backup_codes,
+        is_enabled = TRUE,
+        updated_at = now()
+    RETURNING id INTO v_mfa_id;
+    
+    -- Write to audit logs
+    INSERT INTO audit_logs (user_id, action, target_resource, details)
+    VALUES (p_user_id, 'user.mfa_registered', 'user_mfa', json_build_object('mfa_type', p_mfa_type)::jsonb);
+    
+    RETURN v_mfa_id;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+
+-- Get decrypted MFA secret for validation (restricted to app role / backend)
+CREATE OR REPLACE FUNCTION get_user_mfa_secret(
+    p_user_id UUID,
+    p_mfa_type VARCHAR(50),
+    p_vault_key TEXT
+)
+RETURNS TEXT AS $$
+DECLARE
+    v_encrypted_secret BYTEA;
+BEGIN
+    SELECT secret_key INTO v_encrypted_secret 
+    FROM user_mfa 
+    WHERE user_id = p_user_id AND mfa_type = p_mfa_type AND is_enabled = TRUE;
+    
+    IF v_encrypted_secret IS NULL THEN
+        RETURN NULL;
+    END IF;
+    
+    RETURN vault_decrypt(v_encrypted_secret, p_vault_key);
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;

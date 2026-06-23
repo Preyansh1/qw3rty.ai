@@ -128,7 +128,14 @@ QDRANT_PORT=6333
         print("\nInitializing database tables and vector store collections...")
         run_ssh_command(ssh, f"{TARGET_DIR}/venv/bin/python {TARGET_DIR}/scripts/init_databases.py")
 
-        print("\nVPS Deployment and database initialization completed successfully! 🚀")
+        # 9. Run authentication & security tests on VPS
+        print("\nRunning database authentication and security test suite on VPS...")
+        success, _ = run_ssh_command(ssh, f"{TARGET_DIR}/venv/bin/python {TARGET_DIR}/scripts/test_auth.py")
+        if not success:
+            print("Authentication test suite failed!", file=sys.stderr)
+            sys.exit(1)
+
+        print("\nVPS Deployment, database initialization, and security test suite completed successfully! 🚀")
         
     except Exception as e:
         print(f"Error during VPS deployment: {e}", file=sys.stderr)
