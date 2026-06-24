@@ -989,55 +989,22 @@
         </button>
       </div>
 
-      <div class="modal-tabs">
-        <button class="modal-tab active" data-tab="tab-email">Email</button>
-        <button class="modal-tab" data-tab="tab-slack">Slack</button>
-        <button class="modal-tab" data-tab="tab-webhook">Webhook</button>
-      </div>
-
       <div class="modal-body">
         <!-- Form Panel -->
         <div id="subscribe-form-panel">
-          <!-- Email Tab Content -->
-          <div class="tab-content active" id="tab-email">
-            <form id="email-subscribe-form" onsubmit="handleSubscribe(event)">
-              <div class="form-group">
-                <label for="subscriber-email">Enter your email address:</label>
-                <input type="email" id="subscriber-email" class="form-input" placeholder="you@example.com" required />
-              </div>
-              <div class="form-group" style="margin-top: 1rem;">
-                <label>Select services to monitor (optional):</label>
-                <div class="components-checkbox-list" id="modal-components-list">
-                  <!-- Generated dynamically -->
-                </div>
-              </div>
-              <button type="submit" class="btn-submit" id="btn-subscribe-submit">Subscribe via Email</button>
-            </form>
-          </div>
-
-          <!-- Slack Tab Content -->
-          <div class="tab-content" id="tab-slack">
-            <p style="font-size: 0.88rem; color: var(--text-secondary);">
-              Get direct alerts inside your Slack channel whenever an incident is declared, updated, or resolved.
-            </p>
+          <form id="email-subscribe-form" onsubmit="handleSubscribe(event)">
             <div class="form-group">
-              <label>Slack Webhook URL:</label>
-              <input type="url" class="form-input" placeholder="https://hooks.slack.com/services/..." disabled />
+              <label for="subscriber-email">Enter your email address:</label>
+              <input type="email" id="subscriber-email" class="form-input" placeholder="you@example.com" required />
             </div>
-            <button class="btn-submit" disabled style="background: var(--muted); border-color: transparent;">Add to Slack (Enterprise Only)</button>
-          </div>
-
-          <!-- Webhook Tab Content -->
-          <div class="tab-content" id="tab-webhook">
-            <p style="font-size: 0.88rem; color: var(--text-secondary);">
-              Subscribe via webhook to receive JSON payloads or standard RSS feeds directly to your monitoring endpoints.
-            </p>
-            <div class="form-group">
-              <label>Endpoint URL:</label>
-              <input type="url" class="form-input" placeholder="https://api.yourdomain.com/status-hooks" disabled />
+            <div class="form-group" style="margin-top: 1.2rem;">
+              <label>Select services to monitor (optional):</label>
+              <div class="components-checkbox-list" id="modal-components-list">
+                <!-- Generated dynamically -->
+              </div>
             </div>
-            <button class="btn-submit" disabled style="background: var(--muted); border-color: transparent;">Configure Webhook (Enterprise Only)</button>
-          </div>
+            <button type="submit" class="btn-submit" id="btn-subscribe-submit" style="width: 100%; margin-top: 1.2rem;">Subscribe via Email</button>
+          </form>
         </div>
 
         <!-- Success Panel -->
@@ -1539,21 +1506,6 @@
       modal.onclick = (e) => {
         if (e.target === modal) modal.classList.remove('active');
       };
-
-      // Modal tabs toggle
-      const tabs = document.querySelectorAll('.modal-tab');
-      tabs.forEach(tab => {
-        tab.onclick = () => {
-          tabs.forEach(t => t.classList.remove('active'));
-          tab.classList.add('active');
-
-          const targetContent = tab.getAttribute('data-tab');
-          document.querySelectorAll('.tab-content').forEach(content => {
-            content.classList.remove('active');
-          });
-          document.getElementById(targetContent).classList.add('active');
-        };
-      });
     }
 
     // Subscribe submission handler
