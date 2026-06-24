@@ -1922,6 +1922,9 @@
       border-top-color: var(--cyan);
       border-radius: 50%;
       display: inline-block;
+    }
+
+    .loading-ring.rolling {
       animation: spin 1.5s linear infinite;
     }
 
@@ -2329,7 +2332,7 @@
                     <span class="avatar-dot"></span>
                   </div>
                   <div class="operator-info">
-                    <span class="operator-name">Susan Sample</span>
+                    <span class="operator-name">operator 1</span>
                     <span class="operator-status">Online</span>
                   </div>
                 </div>
@@ -2417,24 +2420,6 @@
               <!-- Input Area at Bottom -->
               <div class="terminal-input-area">
                 <div class="input-wrapper">
-                  <!-- Custom organic asterisk logo like Claude's -->
-                  <div class="pixel-robot">
-                    <svg viewBox="0 0 100 100" width="22" height="22" style="overflow: visible;">
-                      <defs>
-                        <path id="qw3rty-petal" d="M0,0 C-3,-10 -2,-24 0,-29 C2,-24 3,-10 0,0" fill="#f27852" />
-                      </defs>
-                      <g transform="translate(50, 50)">
-                        <circle cx="0" cy="0" r="4.8" fill="#f27852" />
-                        <use href="#qw3rty-petal" transform="rotate(0)" />
-                        <use href="#qw3rty-petal" transform="rotate(51.4)" />
-                        <use href="#qw3rty-petal" transform="rotate(102.8)" />
-                        <use href="#qw3rty-petal" transform="rotate(154.2)" />
-                        <use href="#qw3rty-petal" transform="rotate(205.6)" />
-                        <use href="#qw3rty-petal" transform="rotate(257)" />
-                        <use href="#qw3rty-petal" transform="rotate(308.4)" />
-                      </g>
-                    </svg>
-                  </div>
                   <input type="text" placeholder="Describe a task or ask a question" class="terminal-input interactive" id="mockupChatInput" />
                   <button class="submit-command-btn interactive" id="mockupSendBtn" aria-label="Submit command">
                     <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="opacity: 0.5;">
@@ -2453,7 +2438,7 @@
                     </button>
                   </div>
                   <div class="toolbar-right">
-                    <button class="toolbar-btn interactive" id="mockupModelTrigger">Opus</button>
+                    <button class="toolbar-btn interactive" id="mockupModelTrigger">qw3rty</button>
                     <span class="toolbar-text">Extra high</span>
                     <span class="loading-ring"></span>
                   </div>
@@ -2501,8 +2486,8 @@
                       <span class="dropdown-header-icon">I</span>
                     </div>
                   </div>
-                  <button class="mockup-dropdown-item selected interactive" data-model="Opus">
-                    <div class="dropdown-item-label"><span>✓</span> Opus</div>
+                  <button class="mockup-dropdown-item selected interactive" data-model="qw3rty">
+                    <div class="dropdown-item-label"><span>✓</span> qw3rty</div>
                     <span class="dropdown-item-shortcut">1</span>
                   </button>
                   <button class="mockup-dropdown-item interactive" data-model="qw3rty-stealth">
@@ -4775,7 +4760,7 @@
           const agentText = document.createElement('p');
           agentText.className = 'msg-text';
           
-          agentText.innerHTML = `<span class="loading-ring" style="display:inline-block; vertical-align:middle; width:12px; height:12px; margin-right:6px;"></span> Hashing response...`;
+          agentText.innerHTML = `<span class="loading-ring rolling" style="display:inline-block; vertical-align:middle; width:12px; height:12px; margin-right:6px;"></span> Hashing response...`;
           agentBubble.appendChild(agentText);
           customChatLog.appendChild(agentBubble);
           if (workspaceBody) workspaceBody.scrollTop = workspaceBody.scrollHeight;
