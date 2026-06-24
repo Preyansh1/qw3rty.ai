@@ -687,9 +687,6 @@ app.get('/', (req, res) => {
   }
 
   if (isStatusSubdomain) {
-    if (req.path === '/history') {
-      return res.sendFile(path.join(__dirname, 'public', 'history.html'));
-    }
     return res.sendFile(path.join(__dirname, 'public', 'status.html'));
   }
 
@@ -735,6 +732,15 @@ app.get('/status', (req, res) => {
 // GET /status/history (Incident History Page)
 app.get('/status/history', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'history.html'));
+});
+
+// GET /history (subdomain status.qw3rty.ai/history)
+app.get('/history', (req, res, next) => {
+  const host = req.headers.host || '';
+  if (host.startsWith('status.')) {
+    return res.sendFile(path.join(__dirname, 'public', 'history.html'));
+  }
+  next();
 });
 
 // GET /api/status/health (Real-time telemetry and health diagnostics)
