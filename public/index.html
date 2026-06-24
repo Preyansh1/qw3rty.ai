@@ -2800,6 +2800,20 @@
     </div>
   </div>
 
+  <!-- Registration Suspended Modal -->
+  <div id="registrationSuspendedModal" class="auth-overlay">
+    <div class="auth-container" style="border-color: var(--magenta); box-shadow: 0 0 35px rgba(255, 45, 120, 0.15);">
+      <h2 class="auth-title" style="color: var(--magenta);">[ REGISTRATION CLOSED ]</h2>
+      <p class="auth-subtitle" style="margin-bottom: 2rem;">New user registration is currently suspended.</p>
+      
+      <div style="background: rgba(255, 45, 120, 0.05); border: 1px solid rgba(255, 45, 120, 0.2); padding: 1.5rem; border-radius: 6px; font-family: var(--font-mono); font-size: 0.85rem; line-height: 1.6; color: var(--white); margin-bottom: 2rem;">
+        Operator registrations have been temporarily suspended on this console. Existing operators can continue to authenticate using their credentials.
+      </div>
+      
+      <button class="auth-submit-btn interactive" id="closeSuspendedBtn" style="border-color: var(--magenta); color: var(--magenta); font-family: var(--font-mono); width: 100%;">ACKNOWLEDGE</button>
+    </div>
+  </div>
+
   <!-- Cookie Settings Modal -->
   <div id="cookieSettingsModal">
     <div class="cookie-modal-content">
@@ -3364,7 +3378,11 @@
     });
 
     // Navigation Links between Auth forms
-    document.getElementById('goToRegisterLink').addEventListener('click', (e) => { e.preventDefault(); showPanel('registerPanel'); });
+    document.getElementById('goToRegisterLink').addEventListener('click', (e) => {
+      e.preventDefault();
+      const modal = document.getElementById('registrationSuspendedModal');
+      if (modal) modal.classList.add('open');
+    });
     document.getElementById('goToLoginLink').addEventListener('click', (e) => { e.preventDefault(); showPanel('loginPanel'); });
     document.getElementById('goToRecoveryLink').addEventListener('click', (e) => { e.preventDefault(); showPanel('recoveryPanel'); document.getElementById('recoveryResetForm').style.display = 'none'; document.getElementById('recoveryRequestForm').style.display = 'block'; });
     document.getElementById('goToRevertLink').addEventListener('click', (e) => { e.preventDefault(); showPanel('revertPanel'); });
@@ -4305,6 +4323,23 @@
         cookieSettingsModal.classList.remove('open');
       }
     });
+
+    // Registration suspended modal handlers
+    const closeSuspendedBtn = document.getElementById('closeSuspendedBtn');
+    const suspendedModal = document.getElementById('registrationSuspendedModal');
+    if (closeSuspendedBtn && suspendedModal) {
+      closeSuspendedBtn.addEventListener('click', () => {
+        suspendedModal.classList.remove('open');
+      });
+      // Check query parameter on load
+      const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.get('error') === 'registration_suspended') {
+        suspendedModal.classList.add('open');
+        // Clean URL query parameter
+        const newUrl = window.location.protocol + "//" + window.location.host + window.location.pathname;
+        window.history.replaceState({ path: newUrl }, '', newUrl);
+      }
+    }
 
     /* ═══════════════════════════════════════
        BOOT
