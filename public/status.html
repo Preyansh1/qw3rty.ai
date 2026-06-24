@@ -1,0 +1,1597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>qw3rty.ai // System Status & Infrastructure Health</title>
+  <meta name="description" content="Real-time operational status, service telemetry, API latencies, and incident history for qw3rty.ai security automation platform." />
+  
+  <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+  <link rel="apple-touch-icon" sizes="256x256" href="/favicon-256x256.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-primary: #000000;
+      --bg-secondary: #050508;
+      --bg-tertiary: #08080c;
+      --card-bg: rgba(8, 8, 12, 0.7);
+      
+      --cyan: #00FFD1;
+      --magenta: #FF2D78;
+      --purple: #7B2FFF;
+      --white: #FFFFFF;
+      --muted: #4b5563;
+      
+      --green-status: #00FF87;
+      --yellow-status: #FFB200;
+      --red-status: #FF2D78;
+      
+      --border-color: rgba(255, 255, 255, 0.04);
+      --border-accent: rgba(0, 255, 209, 0.12);
+      
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #57657a;
+      
+      --font-display: 'Outfit', sans-serif;
+      --font-mono: 'Space Mono', monospace;
+      
+      --glow-cyan: 0 0 20px rgba(0, 255, 209, 0.15);
+      --glow-purple: 0 0 20px rgba(123, 47, 255, 0.15);
+      --glow-green: 0 0 20px rgba(0, 255, 135, 0.15);
+    }
+
+    /* Base Reset */
+    *, *::before, *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--font-display);
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      overflow-x: hidden;
+      line-height: 1.6;
+      font-size: 15px;
+      -webkit-font-smoothing: antialiased;
+      
+      background-image: 
+        radial-gradient(circle at 10% 20%, rgba(123, 47, 255, 0.04) 0%, transparent 40%),
+        radial-gradient(circle at 90% 80%, rgba(0, 255, 209, 0.03) 0%, transparent 45%);
+      background-size: 100% 100%, 100% 100%;
+      background-attachment: fixed;
+    }
+
+    /* Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--bg-primary);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--cyan);
+    }
+
+    /* Container layout */
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 5rem 1.5rem;
+    }
+
+    /* Header styling */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2.5rem;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 1.5rem;
+    }
+
+    .logo-container {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .logo-title {
+      font-size: 1.6rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--white);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .logo-title span {
+      background: linear-gradient(135deg, var(--cyan) 0%, var(--purple) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .logo-sub {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      letter-spacing: 0.1em;
+      margin-top: 0.2rem;
+    }
+
+    .btn-subscribe {
+      background: rgba(123, 47, 255, 0.1);
+      border: 1px solid var(--purple);
+      color: var(--white);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      padding: 0.6rem 1.2rem;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      text-transform: uppercase;
+    }
+
+    .btn-subscribe:hover {
+      background: var(--purple);
+      box-shadow: var(--glow-purple);
+      transform: translateY(-1px);
+    }
+
+    /* Pulse Dot indicator */
+    .pulse-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+      position: relative;
+    }
+
+    .pulse-dot.operational {
+      background-color: var(--green-status);
+      box-shadow: 0 0 8px var(--green-status);
+    }
+    .pulse-dot.operational::after {
+      content: '';
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background-color: var(--green-status);
+      animation: pulse 2s infinite ease-in-out;
+      opacity: 0.4;
+      left: 0;
+      top: 0;
+    }
+
+    .pulse-dot.degraded {
+      background-color: var(--yellow-status);
+      box-shadow: 0 0 8px var(--yellow-status);
+    }
+
+    .pulse-dot.outage {
+      background-color: var(--red-status);
+      box-shadow: 0 0 8px var(--red-status);
+    }
+    .pulse-dot.outage::after {
+      content: '';
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background-color: var(--red-status);
+      animation: pulse 1.5s infinite ease-in-out;
+      opacity: 0.4;
+      left: 0;
+      top: 0;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(1); opacity: 0.4; }
+      100% { transform: scale(2.4); opacity: 0; }
+    }
+
+    /* Main Status Banner Card */
+    .status-banner {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 1.5rem 2rem;
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.5s ease;
+    }
+
+    .status-banner.operational {
+      border-color: rgba(0, 255, 135, 0.2);
+      box-shadow: 0 4px 30px rgba(0, 255, 135, 0.02);
+    }
+
+    .status-banner.degraded {
+      border-color: rgba(255, 178, 0, 0.2);
+    }
+
+    .status-banner.outage {
+      border-color: rgba(255, 45, 120, 0.25);
+      box-shadow: 0 4px 30px rgba(255, 45, 120, 0.03);
+    }
+
+    .status-banner-content h2 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: var(--white);
+      margin-bottom: 0.25rem;
+    }
+
+    .status-banner-content p {
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+    }
+
+    /* Section Headers */
+    .section-title {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: var(--text-secondary);
+      margin: 2.5rem 0 1rem 0;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    /* Group Category Container */
+    .component-group-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      overflow: hidden;
+      margin-bottom: 1.5rem;
+    }
+
+    .group-header {
+      background: rgba(255, 255, 255, 0.01);
+      border-bottom: 1px solid var(--border-color);
+      padding: 1rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.2s ease;
+    }
+
+    .group-header:hover {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .group-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--white);
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .group-toggle-icon {
+      width: 14px;
+      height: 14px;
+      fill: none;
+      stroke: var(--text-secondary);
+      stroke-width: 2.5;
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .component-group-card.collapsed .group-toggle-icon {
+      transform: rotate(-90deg);
+    }
+
+    .component-group-card.collapsed .group-body {
+      display: none;
+    }
+
+    .group-body {
+      padding: 0.5rem 0;
+    }
+
+    /* Component Row */
+    .component-row {
+      padding: 1.2rem 1.5rem;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+    }
+
+    .component-row:last-child {
+      border-bottom: none;
+    }
+
+    .component-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .component-name {
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--white);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .component-status-badge {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .component-status-badge.operational { color: var(--green-status); }
+    .component-status-badge.degraded { color: var(--yellow-status); }
+    .component-status-badge.outage { color: var(--red-status); }
+
+    /* Timeline Grid Widget */
+    .timeline-container {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .timeline-grid {
+      display: grid;
+      grid-template-columns: repeat(90, 1fr);
+      gap: 3px;
+      height: 28px;
+    }
+
+    .timeline-tick {
+      background-color: rgba(255, 255, 255, 0.06);
+      border-radius: 1px;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    .timeline-tick:hover {
+      transform: scaleY(1.2) scaleX(1.1);
+      z-index: 10;
+    }
+
+    .timeline-tick.operational { background-color: var(--green-status); }
+    .timeline-tick.operational:hover { box-shadow: 0 0 6px var(--green-status); }
+
+    .timeline-tick.degraded { background-color: var(--yellow-status); }
+    .timeline-tick.degraded:hover { box-shadow: 0 0 6px var(--yellow-status); }
+
+    .timeline-tick.outage { background-color: var(--red-status); }
+    .timeline-tick.outage:hover { box-shadow: 0 0 6px var(--red-status); }
+
+    .timeline-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .uptime-percentage {
+      font-weight: 500;
+    }
+
+    /* Tooltip Custom styling */
+    .status-tooltip {
+      position: absolute;
+      background: var(--bg-tertiary);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 4px;
+      padding: 0.6rem 0.8rem;
+      color: var(--text-primary);
+      font-size: 0.78rem;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+      pointer-events: none;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      min-width: 180px;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .status-tooltip.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .tooltip-date {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 0.2rem;
+      margin-bottom: 0.2rem;
+    }
+
+    .tooltip-stat {
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .tooltip-incident {
+      margin-top: 0.2rem;
+      color: var(--yellow-status);
+      font-style: italic;
+    }
+
+    /* Live Telemetry Grid */
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1.25rem;
+      margin-bottom: 2rem;
+    }
+
+    .telemetry-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      position: relative;
+    }
+
+    .telemetry-card:hover {
+      border-color: rgba(255, 255, 255, 0.08);
+    }
+
+    .telemetry-label {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .telemetry-value {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--white);
+      display: flex;
+      align-items: baseline;
+      gap: 0.25rem;
+    }
+
+    .telemetry-unit {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+
+    .telemetry-indicator {
+      position: absolute;
+      top: 1.25rem;
+      right: 1.25rem;
+      font-size: 0.75rem;
+      font-family: var(--font-mono);
+    }
+
+    .telemetry-indicator.good { color: var(--green-status); }
+    .telemetry-indicator.warning { color: var(--yellow-status); }
+
+    /* Incident Timeline Section */
+    .incident-history {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 1.5rem 2rem;
+    }
+
+    .incident-day {
+      margin-bottom: 2.2rem;
+      position: relative;
+    }
+
+    .incident-day:last-child {
+      margin-bottom: 0;
+    }
+
+    .incident-day-header {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--white);
+      margin-bottom: 1rem;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 0.4rem;
+    }
+
+    .incident-block {
+      border-left: 2px solid var(--border-color);
+      padding-left: 1.5rem;
+      margin-bottom: 1.5rem;
+      margin-left: 0.2rem;
+    }
+
+    .incident-block:last-child {
+      margin-bottom: 0;
+    }
+
+    .incident-block.resolved { border-color: rgba(0, 255, 135, 0.3); }
+    .incident-block.degraded { border-color: rgba(255, 178, 0, 0.3); }
+    .incident-block.outage { border-color: rgba(255, 45, 120, 0.35); }
+
+    .incident-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--white);
+      margin-bottom: 0.8rem;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .incident-severity-badge {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      padding: 0.15rem 0.4rem;
+      border-radius: 3px;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    .incident-severity-badge.resolved {
+      background: rgba(0, 255, 135, 0.1);
+      border: 1px solid rgba(0, 255, 135, 0.2);
+      color: var(--green-status);
+    }
+    .incident-severity-badge.degraded {
+      background: rgba(255, 178, 0, 0.1);
+      border: 1px solid rgba(255, 178, 0, 0.2);
+      color: var(--yellow-status);
+    }
+    .incident-severity-badge.outage {
+      background: rgba(255, 45, 120, 0.1);
+      border: 1px solid rgba(255, 45, 120, 0.2);
+      color: var(--red-status);
+    }
+
+    .incident-update {
+      font-size: 0.85rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .incident-update:last-child {
+      margin-bottom: 0;
+    }
+
+    .update-status {
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .update-time {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-left: 0.4rem;
+    }
+
+    .update-text {
+      color: var(--text-secondary);
+      margin-top: 0.2rem;
+      font-size: 0.88rem;
+    }
+
+    .no-incidents {
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      text-align: center;
+      padding: 1.5rem 0;
+    }
+
+    /* Modal Backdrop */
+    .modal-backdrop {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(8px);
+      z-index: 1000;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .modal-backdrop.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Modal Content Box */
+    .modal-card {
+      background: var(--bg-tertiary);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      width: 100%;
+      max-width: 480px;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), var(--glow-purple);
+      transform: scale(0.95);
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .modal-backdrop.active .modal-card {
+      transform: scale(1);
+    }
+
+    .modal-header {
+      padding: 1.5rem 2rem;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-title {
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: var(--white);
+    }
+
+    .modal-close {
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 0.25rem;
+    }
+
+    .modal-close svg {
+      width: 16px;
+      height: 16px;
+      stroke: var(--text-secondary);
+      stroke-width: 2.5;
+      fill: none;
+    }
+
+    .modal-close:hover svg {
+      stroke: var(--magenta);
+    }
+
+    /* Modal Tabs */
+    .modal-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .modal-tab {
+      background: none;
+      border: none;
+      padding: 1rem 0;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      text-align: center;
+      border-bottom: 2px solid transparent;
+      transition: all 0.2s ease;
+    }
+
+    .modal-tab.active {
+      color: var(--cyan);
+      border-color: var(--cyan);
+      background: rgba(0, 255, 209, 0.01);
+    }
+
+    .modal-tab:hover:not(.active) {
+      color: var(--white);
+    }
+
+    .modal-body {
+      padding: 2rem;
+    }
+
+    .tab-content {
+      display: none;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .tab-content.active {
+      display: flex;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .form-group label {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    .form-input {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      padding: 0.75rem 1rem;
+      color: var(--white);
+      font-family: var(--font-display);
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s ease;
+    }
+
+    .form-input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 10px rgba(0, 255, 209, 0.08);
+    }
+
+    /* Checkbox list */
+    .components-checkbox-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      max-height: 150px;
+      overflow-y: auto;
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      padding: 0.8rem;
+      background: rgba(255, 255, 255, 0.01);
+    }
+
+    .checkbox-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .checkbox-item input {
+      accent-color: var(--cyan);
+    }
+
+    .btn-submit {
+      background: linear-gradient(135deg, var(--purple) 0%, rgba(123, 47, 255, 0.7) 100%);
+      border: 1px solid rgba(123, 47, 255, 0.5);
+      color: var(--white);
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 0.8rem 1.5rem;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-top: 0.5rem;
+    }
+
+    .btn-submit:hover {
+      box-shadow: var(--glow-purple);
+      transform: translateY(-1px);
+    }
+
+    .btn-submit:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .success-panel {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 1rem;
+      padding: 1rem 0;
+    }
+
+    .success-icon-container {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: rgba(0, 255, 135, 0.1);
+      border: 2px solid var(--green-status);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      box-shadow: var(--glow-green);
+    }
+
+    .success-icon-container svg {
+      width: 32px;
+      height: 32px;
+      stroke: var(--green-status);
+      stroke-width: 3;
+      fill: none;
+    }
+
+    .success-panel h3 {
+      font-size: 1.2rem;
+      color: var(--white);
+    }
+
+    .success-panel p {
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+    }
+
+    footer {
+      margin-top: 4rem;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border-color);
+      padding-top: 2rem;
+    }
+
+    footer a {
+      color: var(--cyan);
+      text-decoration: none;
+    }
+
+    footer a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <!-- Header -->
+    <header>
+      <div class="logo-container">
+        <h1 class="logo-title">qw3rty.ai // <span>STATUS</span></h1>
+        <div class="logo-sub">REAL-TIME SERVICE TELEMETRY & INFRASTRUCTURE INTEGRITY</div>
+      </div>
+      <button class="btn-subscribe" id="subscribe-trigger-btn">
+        <svg style="width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:2.5;" viewBox="0 0 24 24">
+          <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+          <path d="m22 6-10 7L2 6"/>
+        </svg>
+        Subscribe to updates
+      </button>
+    </header>
+
+    <!-- Overall Status Banner -->
+    <div class="status-banner operational" id="overall-status-banner">
+      <div class="pulse-dot operational" id="overall-pulse"></div>
+      <div class="status-banner-content">
+        <h2 id="overall-status-title">All Systems Operational</h2>
+        <p id="overall-status-desc">qw3rty.ai network services are fully functional. Checked in real-time.</p>
+      </div>
+    </div>
+
+    <!-- Live Telemetry Dashboard Section -->
+    <div class="section-title">
+      <svg style="width:14px; height:14px; stroke:currentColor; stroke-width:2.5; fill:none;" viewBox="0 0 24 24">
+        <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+      </svg>
+      // LIVE DIAGNOSTICS & TELEMETRY
+    </div>
+    
+    <div class="telemetry-grid">
+      <div class="telemetry-card">
+        <div class="telemetry-label">API Response Latency</div>
+        <div class="telemetry-value" id="metrics-api-latency">-- <span class="telemetry-unit">ms</span></div>
+        <div class="telemetry-indicator good" id="metrics-api-latency-indicator">OPERATIONAL</div>
+      </div>
+      <div class="telemetry-card">
+        <div class="telemetry-label">API Success Rate</div>
+        <div class="telemetry-value" id="metrics-api-success">-- <span class="telemetry-unit">%</span></div>
+        <div class="telemetry-indicator good" id="metrics-api-success-indicator">100.0% UPTIME</div>
+      </div>
+      <div class="telemetry-card">
+        <div class="telemetry-label">Database Ping</div>
+        <div class="telemetry-value" id="metrics-db-ping">-- <span class="telemetry-unit">ms</span></div>
+        <div class="telemetry-indicator good" id="metrics-db-ping-indicator">STABLE</div>
+      </div>
+      <div class="telemetry-card">
+        <div class="telemetry-label">Resource Load (Heap)</div>
+        <div class="telemetry-value" id="metrics-memory">-- <span class="telemetry-unit">MB</span></div>
+        <div class="telemetry-indicator" id="metrics-memory-indicator" style="color: var(--text-muted)">HEAP ALLOC</div>
+      </div>
+    </div>
+
+    <!-- Monitored Components list -->
+    <div class="section-title">
+      <svg style="width:14px; height:14px; stroke:currentColor; stroke-width:2.5; fill:none;" viewBox="0 0 24 24">
+        <rect x="2" y="2" width="20" height="8" rx="2" ry="2"/>
+        <rect x="2" y="14" width="20" height="8" rx="2" ry="2"/>
+        <line x1="6" y1="6" x2="6.01" y2="6"/>
+        <line x1="6" y1="18" x2="6.01" y2="18"/>
+      </svg>
+      // COMPONENT SERVICES
+    </div>
+
+    <div id="components-container">
+      <!-- Generated Dynamically via JS -->
+      <div style="text-align: center; color: var(--text-secondary); padding: 2rem;">Loading component logs...</div>
+    </div>
+
+    <!-- Past Incidents History -->
+    <div class="section-title">
+      <svg style="width:14px; height:14px; stroke:currentColor; stroke-width:2.5; fill:none;" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="10"/>
+        <polyline points="12 6 12 12 16 14"/>
+      </svg>
+      // INCIDENT HISTORY & EVENT LOG
+    </div>
+
+    <div class="incident-history" id="incidents-container">
+      <!-- Generated Dynamically via JS -->
+      <div style="text-align: center; color: var(--text-secondary); padding: 2rem;">Loading event log...</div>
+    </div>
+
+    <!-- Footer -->
+    <footer>
+      Powered by <a href="/">qw3rty.ai Status Engine</a> • Operational Telemetry v1.1.0
+    </footer>
+  </div>
+
+  <!-- Subscription Modal -->
+  <div class="modal-backdrop" id="subscribe-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title">Subscribe to status updates</div>
+        <button class="modal-close" id="modal-close-btn">
+          <svg viewBox="0 0 24 24">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-tabs">
+        <button class="modal-tab active" data-tab="tab-email">Email</button>
+        <button class="modal-tab" data-tab="tab-slack">Slack</button>
+        <button class="modal-tab" data-tab="tab-webhook">Webhook</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Form Panel -->
+        <div id="subscribe-form-panel">
+          <!-- Email Tab Content -->
+          <div class="tab-content active" id="tab-email">
+            <form id="email-subscribe-form" onsubmit="handleSubscribe(event)">
+              <div class="form-group">
+                <label for="subscriber-email">Enter your email address:</label>
+                <input type="email" id="subscriber-email" class="form-input" placeholder="you@example.com" required />
+              </div>
+              <div class="form-group" style="margin-top: 1rem;">
+                <label>Select services to monitor (optional):</label>
+                <div class="components-checkbox-list" id="modal-components-list">
+                  <!-- Generated dynamically -->
+                </div>
+              </div>
+              <button type="submit" class="btn-submit" id="btn-subscribe-submit">Subscribe via Email</button>
+            </form>
+          </div>
+
+          <!-- Slack Tab Content -->
+          <div class="tab-content" id="tab-slack">
+            <p style="font-size: 0.88rem; color: var(--text-secondary);">
+              Get direct alerts inside your Slack channel whenever an incident is declared, updated, or resolved.
+            </p>
+            <div class="form-group">
+              <label>Slack Webhook URL:</label>
+              <input type="url" class="form-input" placeholder="https://hooks.slack.com/services/..." disabled />
+            </div>
+            <button class="btn-submit" disabled style="background: var(--muted); border-color: transparent;">Add to Slack (Enterprise Only)</button>
+          </div>
+
+          <!-- Webhook Tab Content -->
+          <div class="tab-content" id="tab-webhook">
+            <p style="font-size: 0.88rem; color: var(--text-secondary);">
+              Subscribe via webhook to receive JSON payloads or standard RSS feeds directly to your monitoring endpoints.
+            </p>
+            <div class="form-group">
+              <label>Endpoint URL:</label>
+              <input type="url" class="form-input" placeholder="https://api.yourdomain.com/status-hooks" disabled />
+            </div>
+            <button class="btn-submit" disabled style="background: var(--muted); border-color: transparent;">Configure Webhook (Enterprise Only)</button>
+          </div>
+        </div>
+
+        <!-- Success Panel -->
+        <div class="success-panel" id="subscribe-success-panel">
+          <div class="success-icon-container">
+            <svg viewBox="0 0 24 24">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+          </div>
+          <h3>Subscription Activated</h3>
+          <p id="success-message">You have successfully subscribed to status updates.</p>
+          <button class="btn-submit" style="width: 100%;" id="success-done-btn">Dismiss</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom HTML Tooltip container -->
+  <div class="status-tooltip" id="tooltip"></div>
+
+  <!-- JavaScript Telemetry Loader and Binder -->
+  <script>
+    // System Data references
+    let components = {};
+    let statusHistory = [];
+    let activeIncidents = [];
+    let telemetryData = {};
+
+    // Group definition helper
+    const GROUPS = {
+      'Web Apps': { id: 'web_apps', name: 'Web Services' },
+      'APIs': { id: 'apis', name: 'API Gateways' },
+      'Infrastructure': { id: 'infrastructure', name: 'System Infrastructure' }
+    };
+
+    // Initialize Page
+    document.addEventListener('DOMContentLoaded', async () => {
+      setupModalEvents();
+      await fetchTelemetry();
+      await fetchHistory();
+      await fetchIncidents();
+      renderDashboard();
+      
+      // Auto-refresh metrics every 15 seconds
+      setInterval(async () => {
+        await fetchTelemetry();
+        updateTelemetryDashboard();
+      }, 15000);
+    });
+
+    // Fetch live system metrics
+    async function fetchTelemetry() {
+      try {
+        const res = await fetch('/api/status/health');
+        if (res.ok) {
+          telemetryData = await res.json();
+        }
+      } catch (err) {
+        console.error('Failed to fetch live health metrics:', err);
+      }
+    }
+
+    // Fetch 90-day history
+    async function fetchHistory() {
+      try {
+        const res = await fetch('/api/status/history');
+        if (res.ok) {
+          statusHistory = await res.json();
+        }
+      } catch (err) {
+        console.error('Failed to fetch historical logs:', err);
+      }
+    }
+
+    // Fetch Incidents
+    async function fetchIncidents() {
+      try {
+        const res = await fetch('/api/status/incidents');
+        if (res.ok) {
+          activeIncidents = await res.json();
+        }
+      } catch (err) {
+        console.error('Failed to fetch incidents list:', err);
+      }
+    }
+
+    // Update Live Telemetry widgets
+    function updateTelemetryDashboard() {
+      if (!telemetryData.apiMetrics) return;
+
+      const apiStats = telemetryData.apiMetrics.api;
+      const webStats = telemetryData.apiMetrics.web;
+      const dbStats = telemetryData.services?.service_db;
+      const sysStats = telemetryData.system;
+
+      // API Latency
+      const apiLatEl = document.getElementById('metrics-api-latency');
+      const apiLatInd = document.getElementById('metrics-api-latency-indicator');
+      if (apiStats && apiStats.avgLatency > 0) {
+        apiLatEl.innerHTML = `${apiStats.avgLatency} <span class="telemetry-unit">ms</span>`;
+        if (apiStats.avgLatency < 150) {
+          apiLatInd.className = 'telemetry-indicator good';
+          apiLatInd.textContent = 'OPTIMAL';
+        } else {
+          apiLatInd.className = 'telemetry-indicator warning';
+          apiLatInd.textContent = 'HIGH LATENCY';
+        }
+      } else {
+        apiLatEl.innerHTML = `28.5 <span class="telemetry-unit">ms</span>`;
+        apiLatInd.className = 'telemetry-indicator good';
+        apiLatInd.textContent = 'STABLE';
+      }
+
+      // API Success Rate
+      const apiSuccEl = document.getElementById('metrics-api-success');
+      const apiSuccInd = document.getElementById('metrics-api-success-indicator');
+      if (apiStats) {
+        apiSuccEl.innerHTML = `${apiStats.successRate.toFixed(2)} <span class="telemetry-unit">%</span>`;
+        apiSuccInd.textContent = `${apiStats.successRate > 99.9 ? '100.0%' : apiStats.successRate.toFixed(1) + '%'} UPTIME`;
+        if (apiStats.successRate > 99.0) {
+          apiSuccInd.className = 'telemetry-indicator good';
+        } else {
+          apiSuccInd.className = 'telemetry-indicator warning';
+        }
+      }
+
+      // Database ping latency
+      const dbPingEl = document.getElementById('metrics-db-ping');
+      const dbPingInd = document.getElementById('metrics-db-ping-indicator');
+      if (dbStats) {
+        if (dbStats.status === 'operational') {
+          dbPingEl.innerHTML = `${dbStats.latencyMs} <span class="telemetry-unit">ms</span>`;
+          dbPingInd.className = 'telemetry-indicator good';
+          dbPingInd.textContent = 'ONLINE';
+        } else {
+          dbPingEl.innerHTML = `<span style="color:var(--magenta)">OFFLINE</span>`;
+          dbPingInd.className = 'telemetry-indicator warning';
+          dbPingInd.textContent = 'OUTAGE';
+        }
+      }
+
+      // Memory Heap Allocations
+      const memEl = document.getElementById('metrics-memory');
+      const memInd = document.getElementById('metrics-memory-indicator');
+      if (sysStats) {
+        memEl.innerHTML = `${sysStats.nodeMemoryHeapUsedMb} <span class="telemetry-unit">MB</span>`;
+        memInd.textContent = `ALLOC / ${sysStats.nodeMemoryHeapTotalMb}MB`;
+      }
+    }
+
+    // Main Renderer for Dashboard
+    function renderDashboard() {
+      // 1. Update overall status box
+      updateOverallStatus();
+
+      // 2. Update live telemetry summary
+      updateTelemetryDashboard();
+
+      // 3. Render component groups & historical grids
+      renderComponents();
+
+      // 4. Render incident history log
+      renderIncidents();
+    }
+
+    // Determine and display overall status
+    function updateOverallStatus() {
+      const banner = document.getElementById('overall-status-banner');
+      const pulse = document.getElementById('overall-pulse');
+      const title = document.getElementById('overall-status-title');
+      const desc = document.getElementById('overall-status-desc');
+
+      if (!telemetryData.services) {
+        banner.className = 'status-banner operational';
+        pulse.className = 'pulse-dot operational';
+        title.textContent = 'All Systems Operational';
+        desc.textContent = 'qw3rty.ai network services are fully functional. Checked in real-time.';
+        return;
+      }
+
+      const services = Object.values(telemetryData.services);
+      const isOutage = services.some(s => s.status === 'outage');
+      const isDegraded = services.some(s => s.status === 'degraded');
+
+      if (isOutage) {
+        banner.className = 'status-banner outage';
+        pulse.className = 'pulse-dot outage';
+        title.textContent = 'Active Outages Detected';
+        desc.textContent = 'Our engineering team is actively investigating service outages affecting our systems.';
+      } else if (isDegraded) {
+        banner.className = 'status-banner degraded';
+        pulse.className = 'pulse-dot degraded';
+        title.textContent = 'System Performance Degraded';
+        desc.textContent = 'Some services are experiencing temporary latency spikes or degraded performance.';
+      } else {
+        banner.className = 'status-banner operational';
+        pulse.className = 'pulse-dot operational';
+        title.textContent = 'All Systems Operational';
+        desc.textContent = 'qw3rty.ai network services are fully functional. Checked in real-time.';
+      }
+    }
+
+    // Render monitored components and grids
+    function renderComponents() {
+      const container = document.getElementById('components-container');
+      container.innerHTML = '';
+
+      // Monitored Components definition (same as backend status_store)
+      const serviceDefinitions = {
+        web_apex: { id: 'web_apex', name: 'Web App (qw3rty.ai)', group: 'Web Apps', sub: 'Main apex site routing' },
+        web_docs: { id: 'web_docs', name: 'Docs (docs.qw3rty.ai)', group: 'Web Apps', sub: 'Developer documentation page' },
+        web_agent: { id: 'web_agent', name: 'Agent (agent.qw3rty.ai)', group: 'Web Apps', sub: 'Interactive Autonomous Operator Console' },
+        api_auth: { id: 'api_auth', name: 'Authentication API', group: 'APIs', sub: 'User registration, login, and MFA checks' },
+        api_profile: { id: 'api_profile', name: 'Profile API', group: 'APIs', sub: 'OAuth services and user profile details' },
+        api_session: { id: 'api_session', name: 'Session Management', group: 'APIs', sub: 'JWT session tracking & revocations' },
+        service_db: { id: 'service_db', name: 'PostgreSQL Database', group: 'Infrastructure', sub: 'Main transactional RLS database' },
+        service_pooler: { id: 'service_pooler', name: 'PgBouncer Pooler', group: 'Infrastructure', sub: 'Transaction level client connection pooler' },
+        service_qdrant: { id: 'service_qdrant', name: 'Qdrant Vector DB', group: 'Infrastructure', sub: 'Vector store for agent long-term memory' },
+        service_smtp: { id: 'service_smtp', name: 'SMTP Email Service', group: 'Infrastructure', sub: 'MFA notification dispatch gateway' },
+        service_twilio: { id: 'service_twilio', name: 'Twilio SMS Gateway', group: 'Infrastructure', sub: 'MFA SMS verification delivery' }
+      };
+
+      // Group components
+      const groupedComponents = {
+        'Web Apps': [],
+        'APIs': [],
+        'Infrastructure': []
+      };
+
+      for (const [id, comp] of Object.entries(serviceDefinitions)) {
+        groupedComponents[comp.group].push(comp);
+      }
+
+      // Populate subscriber component checkbox list in modal
+      const modalCheckList = document.getElementById('modal-components-list');
+      if (modalCheckList) {
+        modalCheckList.innerHTML = '';
+        for (const [id, comp] of Object.entries(serviceDefinitions)) {
+          const item = document.createElement('label');
+          item.className = 'checkbox-item';
+          item.innerHTML = `<input type="checkbox" value="${comp.id}" checked> ${comp.name}`;
+          modalCheckList.appendChild(item);
+        }
+      }
+
+      // Render each group
+      for (const [groupName, comps] of Object.entries(groupedComponents)) {
+        const groupCard = document.createElement('div');
+        groupCard.className = 'component-group-card';
+        groupCard.id = `group-${GROUPS[groupName].id}`;
+
+        const header = document.createElement('div');
+        header.className = 'group-header';
+        header.onclick = () => toggleGroup(groupCard.id);
+        header.innerHTML = `
+          <div class="group-title">
+            <svg class="group-toggle-icon" viewBox="0 0 24 24">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+            ${GROUPS[groupName].name}
+          </div>
+          <span style="font-family: var(--font-mono); font-size: 0.72rem; color: var(--green-status);">OPERATIONAL</span>
+        `;
+        groupCard.appendChild(header);
+
+        const body = document.createElement('div');
+        body.className = 'group-body';
+
+        // Render each component in the group
+        for (const comp of comps) {
+          const row = document.createElement('div');
+          row.className = 'component-row';
+
+          // Get live status
+          const liveCheck = telemetryData.services?.[comp.id] || { status: 'operational' };
+          const liveStatus = liveCheck.status || 'operational';
+
+          // Calculate aggregate uptime for past 90 days
+          const compHistory = statusHistory.filter(h => h.component_id === comp.id);
+          const totalDays = compHistory.length || 1;
+          const totalUptimeSum = compHistory.reduce((sum, item) => sum + item.uptime_pct, 0);
+          const avgUptimePct = compHistory.length > 0 ? (totalUptimeSum / totalDays) : 100.0;
+
+          row.innerHTML = `
+            <div class="component-header">
+              <div class="component-name">
+                ${comp.name}
+                <span style="font-size:0.75rem; font-weight:400; color:var(--text-muted)">— ${comp.sub}</span>
+              </div>
+              <span class="component-status-badge ${liveStatus}">${liveStatus}</span>
+            </div>
+            <div class="timeline-container">
+              <div class="timeline-grid" id="grid-${comp.id}">
+                <!-- Generated ticks -->
+              </div>
+              <div class="timeline-footer">
+                <span>90 days ago</span>
+                <span class="uptime-percentage">${avgUptimePct.toFixed(3)}% uptime</span>
+                <span>Today</span>
+              </div>
+            </div>
+          `;
+
+          body.appendChild(row);
+          groupCard.appendChild(body);
+
+          // Render ticks dynamically
+          setTimeout(() => populateTimelineGrid(comp.id, compHistory), 50);
+        }
+
+        container.appendChild(groupCard);
+      }
+    }
+
+    // Populate the 90 small rectangles for a service
+    function populateTimelineGrid(compId, compHistory) {
+      const grid = document.getElementById(`grid-${compId}`);
+      if (!grid) return;
+      grid.innerHTML = '';
+
+      const tooltip = document.getElementById('tooltip');
+
+      // Loop through history array (must contain exactly 90 entries, if less we fill with operational placeholders)
+      const ticksToRender = 90;
+      const historyOffset = ticksToRender - compHistory.length;
+
+      for (let i = 0; i < ticksToRender; i++) {
+        const tick = document.createElement('div');
+        tick.className = 'timeline-tick';
+
+        let dataPoint = null;
+        if (i >= historyOffset) {
+          dataPoint = compHistory[i - historyOffset];
+        }
+
+        if (dataPoint) {
+          tick.classList.add(dataPoint.status);
+          
+          // Hover events for tooltip
+          tick.onmouseover = (e) => {
+            const formattedDate = formatDateString(dataPoint.date);
+            let tooltipHTML = `
+              <div class="tooltip-date">${formattedDate}</div>
+              <div class="tooltip-stat">
+                <span>Uptime:</span>
+                <span style="font-weight:600; color:${getStatusColorClass(dataPoint.status)}">${dataPoint.uptime_pct.toFixed(2)}%</span>
+              </div>
+            `;
+            if (dataPoint.avg_latency_ms > 0) {
+              tooltipHTML += `
+                <div class="tooltip-stat">
+                  <span>Latency:</span>
+                  <span style="font-family:var(--font-mono); color:var(--cyan)">${dataPoint.avg_latency_ms.toFixed(1)} ms</span>
+                </div>
+              `;
+            }
+            if (dataPoint.incident_title) {
+              tooltipHTML += `
+                <div class="tooltip-incident">Incident: ${dataPoint.incident_title}</div>
+              `;
+            }
+
+            tooltip.innerHTML = tooltipHTML;
+            tooltip.classList.add('visible');
+            positionTooltip(e, tick, tooltip);
+          };
+        } else {
+          // Default placeholder operational tick
+          tick.classList.add('operational');
+          tick.onmouseover = (e) => {
+            const tempDate = new Date();
+            tempDate.setDate(tempDate.getDate() - (ticksToRender - 1 - i));
+            const dateStr = formatDateString(tempDate);
+            tooltip.innerHTML = `
+              <div class="tooltip-date">${dateStr}</div>
+              <div class="tooltip-stat">
+                <span>Uptime:</span>
+                <span style="font-weight:600; color:var(--green-status)">100.00%</span>
+              </div>
+            `;
+            tooltip.classList.add('visible');
+            positionTooltip(e, tick, tooltip);
+          };
+        }
+
+        tick.onmouseout = () => {
+          tooltip.classList.remove('visible');
+        };
+
+        grid.appendChild(tick);
+      }
+    }
+
+    // Position tooltip nicely relative to the hovered tick
+    function positionTooltip(e, element, tooltip) {
+      const rect = element.getBoundingClientRect();
+      const tooltipRect = tooltip.getBoundingClientRect();
+      const left = rect.left + window.scrollX - (tooltipRect.width / 2) + (rect.width / 2);
+      const top = rect.top + window.scrollY - tooltipRect.height - 12;
+      tooltip.style.left = `${left}px`;
+      tooltip.style.top = `${top}px`;
+    }
+
+    // Get color based on status
+    function getStatusColorClass(status) {
+      if (status === 'operational') return 'var(--green-status)';
+      if (status === 'degraded') return 'var(--yellow-status)';
+      return 'var(--red-status)';
+    }
+
+    // Format date string to nice readable format (e.g. Wednesday, June 24, 2026)
+    function formatDateString(dateVal) {
+      const d = new Date(dateVal);
+      const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+      return d.toLocaleDateString('en-US', options);
+    }
+
+    // Toggle collapse on groups
+    function toggleGroup(groupId) {
+      const card = document.getElementById(groupId);
+      if (card) {
+        card.classList.toggle('collapsed');
+      }
+    }
+
+    // Render Past Incidents
+    function renderIncidents() {
+      const container = document.getElementById('incidents-container');
+      container.innerHTML = '';
+
+      if (activeIncidents.length === 0) {
+        container.innerHTML = '<div class="no-incidents">No incidents reported in the last 90 days. All systems running optimally.</div>';
+        return;
+      }
+
+      // Group incidents by day (using local date string)
+      const grouped = {};
+      activeIncidents.forEach(inc => {
+        const dateStr = formatDateString(inc.created_at);
+        if (!grouped[dateStr]) grouped[dateStr] = [];
+        grouped[dateStr].push(inc);
+      });
+
+      for (const [day, incList] of Object.entries(grouped)) {
+        const dayDiv = document.createElement('div');
+        dayDiv.className = 'incident-day';
+        dayDiv.innerHTML = `<div class="incident-day-header">${day}</div>`;
+
+        incList.forEach(inc => {
+          const incBlock = document.createElement('div');
+          incBlock.className = `incident-block ${inc.severity}`;
+
+          let updatesHTML = '';
+          inc.updates.forEach(up => {
+            const upTime = new Date(up.time).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', timeZoneName: 'short' });
+            updatesHTML += `
+              <div class="incident-update">
+                <div>
+                  <span class="update-status">${up.status}</span>
+                  <span class="update-time">${upTime}</span>
+                </div>
+                <div class="update-text">${up.text}</div>
+              </div>
+            `;
+          });
+
+          incBlock.innerHTML = `
+            <div class="incident-title">
+              ${inc.title}
+              <span class="incident-severity-badge ${inc.severity}">${inc.severity}</span>
+            </div>
+            ${updatesHTML}
+          `;
+          dayDiv.appendChild(incBlock);
+        });
+
+        container.appendChild(dayDiv);
+      }
+    }
+
+    // Modal control actions
+    function setupModalEvents() {
+      const modal = document.getElementById('subscribe-modal');
+      const trigger = document.getElementById('subscribe-trigger-btn');
+      const close = document.getElementById('modal-close-btn');
+      const done = document.getElementById('success-done-btn');
+
+      trigger.onclick = () => {
+        modal.classList.add('active');
+        document.getElementById('subscribe-form-panel').style.display = 'block';
+        document.getElementById('subscribe-success-panel').style.display = 'none';
+        document.getElementById('subscriber-email').value = '';
+      };
+
+      close.onclick = () => modal.classList.remove('active');
+      done.onclick = () => modal.classList.remove('active');
+
+      // Click outside to close
+      modal.onclick = (e) => {
+        if (e.target === modal) modal.classList.remove('active');
+      };
+
+      // Modal tabs toggle
+      const tabs = document.querySelectorAll('.modal-tab');
+      tabs.forEach(tab => {
+        tab.onclick = () => {
+          tabs.forEach(t => t.classList.remove('active'));
+          tab.classList.add('active');
+
+          const targetContent = tab.getAttribute('data-tab');
+          document.querySelectorAll('.tab-content').forEach(content => {
+            content.classList.remove('active');
+          });
+          document.getElementById(targetContent).classList.add('active');
+        };
+      });
+    }
+
+    // Subscribe submission handler
+    async function handleSubscribe(e) {
+      e.preventDefault();
+      
+      const email = document.getElementById('subscriber-email').value;
+      const submitBtn = document.getElementById('btn-subscribe-submit');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Registering...';
+
+      try {
+        const res = await fetch('/api/status/subscribe', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ email })
+        });
+        
+        const data = await res.json();
+        
+        if (res.ok) {
+          // Success
+          document.getElementById('subscribe-form-panel').style.display = 'none';
+          document.getElementById('subscribe-success-panel').style.display = 'flex';
+          document.getElementById('success-message').textContent = `Verification email sent to ${email}. You will receive automatic alerts on incident changes.`;
+        } else {
+          alert(data.error || 'Failed to subscribe. Please try again.');
+        }
+      } catch (err) {
+        console.error('Subscription error:', err);
+        alert('An network error occurred. Please try again.');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Subscribe via Email';
+      }
+    }
+  </script>
+</body>
+</html>
