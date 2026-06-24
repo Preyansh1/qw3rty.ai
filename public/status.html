@@ -1023,19 +1023,7 @@
       </a>
     </div>
 
-    <!-- Past Incidents History -->
-    <div class="section-title">
-      <svg style="width:14px; height:14px; stroke:currentColor; stroke-width:2.5; fill:none;" viewBox="0 0 24 24">
-        <circle cx="12" cy="12" r="10"/>
-        <polyline points="12 6 12 12 16 14"/>
-      </svg>
-      // INCIDENT HISTORY & EVENT LOG
-    </div>
 
-    <div class="incident-history" id="incidents-container">
-      <!-- Generated Dynamically via JS -->
-      <div style="text-align: center; color: var(--text-secondary); padding: 2rem;">Loading event log...</div>
-    </div>
 
     <!-- Footer -->
     <footer>
@@ -1094,10 +1082,8 @@
 
   <!-- JavaScript Telemetry Loader and Binder -->
   <script>
-    // System Data references
     let components = {};
     let statusHistory = [];
-    let activeIncidents = [];
     let telemetryData = {};
 
     // Group definition helper
@@ -1112,7 +1098,6 @@
       setupModalEvents();
       await fetchTelemetry();
       await fetchHistory();
-      await fetchIncidents();
       renderDashboard();
 
       // Set history button link dynamically based on host / path
@@ -1156,17 +1141,7 @@
       }
     }
 
-    // Fetch Incidents
-    async function fetchIncidents() {
-      try {
-        const res = await fetch('/api/status/incidents');
-        if (res.ok) {
-          activeIncidents = await res.json();
-        }
-      } catch (err) {
-        console.error('Failed to fetch incidents list:', err);
-      }
-    }
+
 
     // Update Live Telemetry widgets
     function updateTelemetryDashboard() {
@@ -1242,9 +1217,6 @@
 
       // 3. Render component groups & historical grids
       renderComponents();
-
-      // 4. Render incident history log
-      renderIncidents();
     }
 
     // Determine and display overall status
@@ -1507,60 +1479,7 @@
       }
     }
 
-    // Render Past Incidents
-    function renderIncidents() {
-      const container = document.getElementById('incidents-container');
-      container.innerHTML = '';
 
-      if (activeIncidents.length === 0) {
-        container.innerHTML = '<div class="no-incidents">No incidents reported in the last 90 days. All systems running optimally.</div>';
-        return;
-      }
-
-      // Group incidents by day (using local date string)
-      const grouped = {};
-      activeIncidents.forEach(inc => {
-        const dateStr = formatDateString(inc.created_at);
-        if (!grouped[dateStr]) grouped[dateStr] = [];
-        grouped[dateStr].push(inc);
-      });
-
-      for (const [day, incList] of Object.entries(grouped)) {
-        const dayDiv = document.createElement('div');
-        dayDiv.className = 'incident-day';
-        dayDiv.innerHTML = `<div class="incident-day-header">${day}</div>`;
-
-        incList.forEach(inc => {
-          const incBlock = document.createElement('div');
-          incBlock.className = `incident-block ${inc.severity}`;
-
-          let updatesHTML = '';
-          inc.updates.forEach(up => {
-            const upTime = new Date(up.time).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', timeZoneName: 'short' });
-            updatesHTML += `
-              <div class="incident-update">
-                <div>
-                  <span class="update-status">${up.status}</span>
-                  <span class="update-time">${upTime}</span>
-                </div>
-                <div class="update-text">${up.text}</div>
-              </div>
-            `;
-          });
-
-          incBlock.innerHTML = `
-            <div class="incident-title">
-              ${inc.title}
-              <span class="incident-severity-badge ${inc.severity}">${inc.severity}</span>
-            </div>
-            ${updatesHTML}
-          `;
-          dayDiv.appendChild(incBlock);
-        });
-
-        container.appendChild(dayDiv);
-      }
-    }
 
     // Modal control actions
     function setupModalEvents() {
