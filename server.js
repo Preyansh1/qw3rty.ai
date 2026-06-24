@@ -652,6 +652,11 @@ app.get('/', (req, res) => {
 
   const isProduction = host.includes('qw3rty.ai');
   const isAgentSubdomain = host.startsWith('agent.');
+  const isDocsSubdomain = host.startsWith('docs.');
+
+  if (isDocsSubdomain) {
+    return res.sendFile(path.join(__dirname, 'public', 'docs.html'));
+  }
 
   if (isProduction) {
     if (isAgentSubdomain) {
@@ -672,6 +677,11 @@ app.get('/', (req, res) => {
   }
 
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
+// GET /docs route
+app.get('/docs', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'docs.html'));
 });
 
 // GET /agent (Local test route)
