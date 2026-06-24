@@ -828,55 +828,64 @@ app.post('/api/auth/login', authLimiter, async (req, res) => {
     if (result.status === 'success') {
       if (result.is_mfa_enabled) {
         // Fetch active MFA details
-        const mfaDetails = await runInUserContext(result.user_id, async (client) => {
+        const mfaDetailsList = await runInUserContext(result.user_id, async (client) => {
           const r = await client.query(
             "SELECT mfa_type, get_user_mfa_secret($1, mfa_type, 'system_master_secret_2026') AS secret FROM user_mfa WHERE user_id = $1 AND is_enabled = TRUE",
             [result.user_id]
           );
-          return r.rows[0];
+          return r.rows;
         });
 
-        const mfaType = mfaDetails ? mfaDetails.mfa_type : 'totp';
         const tempToken = jwt.sign({ tempUserId: result.user_id }, JWT_SECRET, { expiresIn: '5m' });
 
-        if (mfaType === 'sms' || mfaType === 'email') {
-          // Generate 6-digit numeric OTP
-          const otp = generateNumericCode(6);
-          const otpHash = crypto.createHash('sha256').update(otp).digest('hex');
-
-          await runInUserContext(result.user_id, async (client) => {
-            // Invalidate existing MFA verification codes
-            await client.query(
-              "UPDATE verification_codes SET is_used = TRUE WHERE user_id = $1 AND purpose = 'mfa_verification' AND is_used = FALSE",
-              [result.user_id]
-            );
-            // Insert new code
-            await client.query(
-              "INSERT INTO verification_codes (user_id, code_hash, purpose, expires_at) VALUES ($1, $2, 'mfa_verification', now() + INTERVAL '5 minutes')",
-              [result.user_id, otpHash]
-            );
-            // Log audit
-            await client.query(
-              "INSERT INTO audit_logs (user_id, action, target_resource, details) VALUES ($1, 'verification_code.created', 'verification_codes', '{\"purpose\": \"mfa_verification\"}'::jsonb)",
-              [result.user_id]
-            );
+        if (mfaDetailsList.length > 1) {
+          // Multiple methods active, return list of available methods
+          return res.json({
+            status: 'mfa_required',
+            tempToken,
+            mfaType: 'multiple',
+            availableMethods: mfaDetailsList.map(m => m.mfa_type)
           });
+        } else if (mfaDetailsList.length === 1) {
+          const mfaDetails = mfaDetailsList[0];
+          const mfaType = mfaDetails.mfa_type;
 
-          if (mfaType === 'sms') {
-            const phoneNumber = mfaDetails.secret;
-            // Send SMS via mock/email fallback
-            await sendSMS(phoneNumber, otp, result.email);
-          } else {
-            // Send Email OTP
-            await sendMfaCodeEmail(result.email, otp);
+          if (mfaType === 'sms' || mfaType === 'email') {
+            const otp = generateNumericCode(6);
+            const otpHash = crypto.createHash('sha256').update(otp).digest('hex');
+
+            await runInUserContext(result.user_id, async (client) => {
+              await client.query(
+                "UPDATE verification_codes SET is_used = TRUE WHERE user_id = $1 AND purpose = 'mfa_verification' AND is_used = FALSE",
+                [result.user_id]
+              );
+              await client.query(
+                "INSERT INTO verification_codes (user_id, code_hash, purpose, expires_at) VALUES ($1, $2, 'mfa_verification', now() + INTERVAL '5 minutes')",
+                [result.user_id, otpHash]
+              );
+              await client.query(
+                "INSERT INTO audit_logs (user_id, action, target_resource, details) VALUES ($1, 'verification_code.created', 'verification_codes', '{\"purpose\": \"mfa_verification\"}'::jsonb)",
+                [result.user_id]
+              );
+            });
+
+            if (mfaType === 'sms') {
+              const phoneNumber = mfaDetails.secret;
+              await sendSMS(phoneNumber, otp, result.email);
+            } else {
+              await sendMfaCodeEmail(result.email, otp);
+            }
           }
-        }
 
-        return res.json({ 
-          status: 'mfa_required', 
-          tempToken,
-          mfaType
-        });
+          return res.json({ 
+            status: 'mfa_required', 
+            tempToken,
+            mfaType
+          });
+        } else {
+          // Safety fallback: log user in if MFA is enabled but no active records exist
+          return await handleUserLogin(req, res, result.user_id);
+        }
       } else {
         // Sign final session and send login detection email
         return await handleUserLogin(req, res, result.user_id);
@@ -964,23 +973,24 @@ app.post('/api/auth/mfa/verify', async (req, res) => {
         return true;
       }
 
-      // 2. Otherwise verify by active mfa type
+      // 2. Otherwise verify against all active mfa types
       const activeRes = await client.query(
         "SELECT mfa_type, get_user_mfa_secret(user_id, mfa_type, 'system_master_secret_2026') AS secret FROM user_mfa WHERE user_id = $1 AND is_enabled = TRUE",
         [userId]
       );
       if (activeRes.rows.length === 0) return false;
-      const { mfa_type, secret } = activeRes.rows[0];
 
-      if (mfa_type === 'totp') {
-        return verifyTOTP(secret, code);
-      } else if (mfa_type === 'sms' || mfa_type === 'email') {
-        // Verify code via verification_codes DB table
-        const verifyRes = await client.query(
-          "SELECT verify_verification_code($1, 'mfa_verification', $2) AS is_valid",
-          [userId, code]
-        );
-        return verifyRes.rows[0].is_valid;
+      for (const row of activeRes.rows) {
+        if (row.mfa_type === 'totp') {
+          if (verifyTOTP(row.secret, code)) return true;
+        } else if (row.mfa_type === 'sms' || row.mfa_type === 'email') {
+          // Verify code via verification_codes DB table
+          const verifyRes = await client.query(
+            "SELECT verify_verification_code($1, 'mfa_verification', $2) AS is_valid",
+            [userId, code]
+          );
+          if (verifyRes.rows[0].is_valid) return true;
+        }
       }
       return false;
     });
@@ -1131,13 +1141,7 @@ app.post('/api/auth/mfa/confirm', requireAuth, async (req, res) => {
 
     // Save MFA in DB
     await runInUserContext(req.userId, async (client) => {
-      // First, disable any existing MFA configurations for this user to make sure only one is active at a time
-      await client.query(
-        "UPDATE user_mfa SET is_enabled = FALSE, updated_at = now() WHERE user_id = $1",
-        [req.userId]
-      );
-
-      // Register new configuration
+      // Register new configuration (do not disable others to allow multiple active methods)
       await client.query(
         'SELECT register_user_mfa($1, $2, $3, $4, $5)',
         [req.userId, type, secretKeyToSave, backupCodes, 'system_master_secret_2026']
@@ -1153,21 +1157,96 @@ app.post('/api/auth/mfa/confirm', requireAuth, async (req, res) => {
 
 // POST /api/auth/mfa/disable (Requires Auth)
 app.post('/api/auth/mfa/disable', requireAuth, async (req, res) => {
+  const { mfaType } = req.body;
   try {
     await runInUserContext(req.userId, async (client) => {
-      await client.query(
-        "UPDATE user_mfa SET is_enabled = FALSE, updated_at = now() WHERE user_id = $1",
-        [req.userId]
-      );
+      if (mfaType) {
+        await client.query(
+          "UPDATE user_mfa SET is_enabled = FALSE, updated_at = now() WHERE user_id = $1 AND mfa_type = $2",
+          [req.userId, mfaType]
+        );
+      } else {
+        await client.query(
+          "UPDATE user_mfa SET is_enabled = FALSE, updated_at = now() WHERE user_id = $1",
+          [req.userId]
+        );
+      }
       // Log audit
       await client.query(
-        "INSERT INTO audit_logs (user_id, action, target_resource, details) VALUES ($1, 'user.mfa_disabled', 'user_mfa', '{}'::jsonb)",
-        [req.userId]
+        "INSERT INTO audit_logs (user_id, action, target_resource, details) VALUES ($1, 'user.mfa_disabled', 'user_mfa', $2::jsonb)",
+        [req.userId, JSON.stringify({ mfa_type: mfaType || 'all' })]
       );
     });
     res.json({ success: true });
   } catch (err) {
     res.status(500).json({ error: 'Failed to disable MFA' });
+  }
+});
+
+// POST /api/auth/mfa/trigger
+app.post('/api/auth/mfa/trigger', async (req, res) => {
+  const { tempToken, mfaType } = req.body;
+  if (!tempToken || !mfaType) {
+    return res.status(400).json({ error: 'Missing temp token or MFA type' });
+  }
+  try {
+    const decoded = jwt.verify(tempToken, JWT_SECRET);
+    const userId = decoded.tempUserId;
+    if (!userId) {
+      return res.status(400).json({ error: 'Invalid temp token' });
+    }
+
+    const mfaRow = await runInUserContext(userId, async (client) => {
+      const r = await client.query(
+        "SELECT get_user_mfa_secret($1, $2, 'system_master_secret_2026') AS secret FROM user_mfa WHERE user_id = $1 AND mfa_type = $2 AND is_enabled = TRUE",
+        [userId, mfaType]
+      );
+      return r.rows[0];
+    });
+
+    if (!mfaRow) {
+      return res.status(400).json({ error: 'Selected MFA method is not active' });
+    }
+
+    if (mfaType === 'sms' || mfaType === 'email') {
+      const otp = generateNumericCode(6);
+      const otpHash = crypto.createHash('sha256').update(otp).digest('hex');
+
+      const user = await runInUserContext(userId, async (client) => {
+        const r = await client.query("SELECT email FROM users WHERE id = $1", [userId]);
+        return r.rows[0];
+      });
+
+      await runInUserContext(userId, async (client) => {
+        // Invalidate existing MFA verification codes
+        await client.query(
+          "UPDATE verification_codes SET is_used = TRUE WHERE user_id = $1 AND purpose = 'mfa_verification' AND is_used = FALSE",
+          [userId]
+        );
+        // Insert new code
+        await client.query(
+          "INSERT INTO verification_codes (user_id, code_hash, purpose, expires_at) VALUES ($1, $2, 'mfa_verification', now() + INTERVAL '5 minutes')",
+          [userId, otpHash]
+        );
+        // Log audit
+        await client.query(
+          "INSERT INTO audit_logs (user_id, action, target_resource, details) VALUES ($1, 'verification_code.created', 'verification_codes', '{\"purpose\": \"mfa_verification\"}'::jsonb)",
+          [userId]
+        );
+      });
+
+      if (mfaType === 'sms') {
+        const phoneNumber = mfaRow.secret;
+        await sendSMS(phoneNumber, otp, user.email);
+      } else {
+        await sendMfaCodeEmail(user.email, otp);
+      }
+    }
+
+    res.json({ success: true });
+  } catch (err) {
+    console.error('MFA trigger error:', err);
+    res.status(400).json({ error: 'Invalid or expired session' });
   }
 });
 

@@ -617,6 +617,16 @@
       color: var(--white);
     }
 
+    .delete-btn {
+      border-color: var(--magenta) !important;
+      color: var(--magenta) !important;
+    }
+    .delete-btn:hover {
+      background: var(--magenta) !important;
+      color: var(--white) !important;
+      box-shadow: 0 0 15px rgba(255, 0, 127, 0.4) !important;
+    }
+
     /* Modal Form / Content Components */
     .profile-grid {
       display: grid;
@@ -1223,17 +1233,24 @@
       if (modalId === 'settingsModal') {
         hideAllMfaSetups();
       }
+      if (modalId === 'confirmModal') {
+        confirmCallback = null;
+      }
     }
 
     // Close modals on click outside
     document.addEventListener('click', (e) => {
       const profileModal = document.getElementById('profileModal');
       const settingsModal = document.getElementById('settingsModal');
+      const confirmModal = document.getElementById('confirmModal');
       if (e.target === profileModal) {
         closeModal('profileModal');
       }
       if (e.target === settingsModal) {
         closeModal('settingsModal');
+      }
+      if (e.target === confirmModal) {
+        closeModal('confirmModal');
       }
     });
 
@@ -1242,6 +1259,7 @@
       if (e.key === 'Escape') {
         closeModal('profileModal');
         closeModal('settingsModal');
+        closeModal('confirmModal');
       }
     });
 
@@ -1319,6 +1337,14 @@
       }
     }
 
+    let confirmCallback = null;
+
+    function showConfirm(message, onProceed) {
+      document.getElementById('confirmModalMsg').textContent = message;
+      openModal('confirmModal');
+      confirmCallback = onProceed;
+    }
+
     // Load Settings data (like MFA status)
     async function loadSettingsData() {
       hideAllMfaSetups();
@@ -1337,60 +1363,55 @@
         if (!response.ok) throw new Error('Failed to retrieve profile config');
         const data = await response.json();
 
-        // Check if any MFA is enabled and which one
-        const activeMfa = data.mfa && data.mfa.find(m => m.enabled);
-        
-        // Reset states
-        badgeTotp.textContent = 'INACTIVE';
-        badgeTotp.className = 'mfa-method-status inactive';
-        actionTotp.textContent = 'Enable';
-        actionTotp.style.display = 'block';
-        actionTotp.style.borderColor = 'var(--purple)';
-        actionTotp.style.color = 'var(--purple)';
-        
-        badgeSms.textContent = 'INACTIVE';
-        badgeSms.className = 'mfa-method-status inactive';
-        actionSms.textContent = 'Enable';
-        actionSms.style.display = 'block';
-        actionSms.style.borderColor = 'var(--purple)';
-        actionSms.style.color = 'var(--purple)';
-        
-        badgeEmail.textContent = 'INACTIVE';
-        badgeEmail.className = 'mfa-method-status inactive';
-        actionEmail.textContent = 'Enable';
-        actionEmail.style.display = 'block';
-        actionEmail.style.borderColor = 'var(--purple)';
-        actionEmail.style.color = 'var(--purple)';
+        // Check active methods
+        const mfaList = data.mfa || [];
+        const totpActive = mfaList.some(m => m.type === 'totp' && m.enabled);
+        const smsActive = mfaList.some(m => m.type === 'sms' && m.enabled);
+        const emailActive = mfaList.some(m => m.type === 'email' && m.enabled);
 
-        if (activeMfa) {
-          if (activeMfa.type === 'totp') {
-            badgeTotp.textContent = 'ACTIVE';
-            badgeTotp.className = 'mfa-method-status active';
-            actionTotp.textContent = 'Disable';
-            actionTotp.style.borderColor = 'var(--magenta)';
-            actionTotp.style.color = 'var(--magenta)';
-            
-            actionSms.style.display = 'none';
-            actionEmail.style.display = 'none';
-          } else if (activeMfa.type === 'sms') {
-            badgeSms.textContent = 'ACTIVE';
-            badgeSms.className = 'mfa-method-status active';
-            actionSms.textContent = 'Disable';
-            actionSms.style.borderColor = 'var(--magenta)';
-            actionSms.style.color = 'var(--magenta)';
-            
-            actionTotp.style.display = 'none';
-            actionEmail.style.display = 'none';
-          } else if (activeMfa.type === 'email') {
-            badgeEmail.textContent = 'ACTIVE';
-            badgeEmail.className = 'mfa-method-status active';
-            actionEmail.textContent = 'Disable';
-            actionEmail.style.borderColor = 'var(--magenta)';
-            actionEmail.style.color = 'var(--magenta)';
-            
-            actionTotp.style.display = 'none';
-            actionSms.style.display = 'none';
-          }
+        // TOTP status
+        if (totpActive) {
+          badgeTotp.textContent = 'ACTIVE';
+          badgeTotp.className = 'mfa-method-status active';
+          actionTotp.textContent = 'Disable';
+          actionTotp.style.borderColor = 'var(--magenta)';
+          actionTotp.style.color = 'var(--magenta)';
+        } else {
+          badgeTotp.textContent = 'INACTIVE';
+          badgeTotp.className = 'mfa-method-status inactive';
+          actionTotp.textContent = 'Enable';
+          actionTotp.style.borderColor = 'var(--purple)';
+          actionTotp.style.color = 'var(--purple)';
+        }
+
+        // SMS status
+        if (smsActive) {
+          badgeSms.textContent = 'ACTIVE';
+          badgeSms.className = 'mfa-method-status active';
+          actionSms.textContent = 'Disable';
+          actionSms.style.borderColor = 'var(--magenta)';
+          actionSms.style.color = 'var(--magenta)';
+        } else {
+          badgeSms.textContent = 'INACTIVE';
+          badgeSms.className = 'mfa-method-status inactive';
+          actionSms.textContent = 'Enable';
+          actionSms.style.borderColor = 'var(--purple)';
+          actionSms.style.color = 'var(--purple)';
+        }
+
+        // Email status
+        if (emailActive) {
+          badgeEmail.textContent = 'ACTIVE';
+          badgeEmail.className = 'mfa-method-status active';
+          actionEmail.textContent = 'Disable';
+          actionEmail.style.borderColor = 'var(--magenta)';
+          actionEmail.style.color = 'var(--magenta)';
+        } else {
+          badgeEmail.textContent = 'INACTIVE';
+          badgeEmail.className = 'mfa-method-status inactive';
+          actionEmail.textContent = 'Enable';
+          actionEmail.style.borderColor = 'var(--purple)';
+          actionEmail.style.color = 'var(--purple)';
         }
       } catch (err) {
         console.error(err);
@@ -1479,28 +1500,27 @@
     }
 
     // Handle MFA disable
-    async function handleMfaDisable() {
-      if (!confirm('Are you sure you want to disable Multi-Factor Authentication?')) {
-        return;
-      }
+    async function handleMfaDisable(mfaType) {
+      showConfirm(`Are you sure you want to disable your ${mfaType.toUpperCase()} Multi-Factor Authentication?`, async () => {
+        try {
+          const response = await fetch('/api/auth/mfa/disable', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ mfaType })
+          });
+          const result = await response.json();
 
-      try {
-        const response = await fetch('/api/auth/mfa/disable', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' }
-        });
-        const result = await response.json();
-
-        if (response.ok) {
-          showMfaStatus('MFA disabled successfully.', 'success');
-          loadSettingsData();
-        } else {
-          showMfaStatus(result.error || 'Failed to disable MFA.', 'error');
+          if (response.ok) {
+            showMfaStatus(`${mfaType.toUpperCase()} MFA disabled successfully.`, 'success');
+            loadSettingsData();
+          } else {
+            showMfaStatus(result.error || 'Failed to disable MFA.', 'error');
+          }
+        } catch (err) {
+          console.error(err);
+          showMfaStatus('Network communication failure.', 'error');
         }
-      } catch (err) {
-        console.error(err);
-        showMfaStatus('Network communication failure.', 'error');
-      }
+      });
     }
 
     // Handle Delete Account
@@ -1512,42 +1532,40 @@
       statusEl.style.display = 'none';
       statusEl.className = 'status-msg';
       
-      if (!confirm('CRITICAL ACTION WARNING: Are you absolutely certain you want to permanently erase your profile? All session locks, security policies, and credential maps will be hard-deleted.')) {
-        return;
-      }
-      
-      try {
-        const response = await fetch('/api/auth/account/delete', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ password })
-        });
-        const result = await response.json();
-        
-        if (response.ok) {
-          statusEl.textContent = 'Account successfully erased. Redirecting...';
-          statusEl.classList.add('success');
-          statusEl.style.display = 'block';
+      showConfirm('CRITICAL ACTION WARNING: Are you absolutely certain you want to permanently erase your profile? All session locks, security policies, and credential maps will be hard-deleted.', async () => {
+        try {
+          const response = await fetch('/api/auth/account/delete', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ password })
+          });
+          const result = await response.json();
           
-          setTimeout(() => {
-            if (window.location.hostname.includes('qw3rty.ai')) {
-              const apexHost = window.location.hostname.replace(/^agent\./, '');
-              window.location.href = window.location.protocol + '//' + apexHost + '/';
-            } else {
-              window.location.href = '/';
-            }
-          }, 2000);
-        } else {
-          statusEl.textContent = result.error || 'Incorrect password.';
+          if (response.ok) {
+            statusEl.textContent = 'Account successfully erased. Redirecting...';
+            statusEl.classList.add('success');
+            statusEl.style.display = 'block';
+            
+            setTimeout(() => {
+              if (window.location.hostname.includes('qw3rty.ai')) {
+                const apexHost = window.location.hostname.replace(/^agent\./, '');
+                window.location.href = window.location.protocol + '//' + apexHost + '/';
+              } else {
+                window.location.href = '/';
+              }
+            }, 2000);
+          } else {
+            statusEl.textContent = result.error || 'Incorrect password.';
+            statusEl.classList.add('error');
+            statusEl.style.display = 'block';
+          }
+        } catch (err) {
+          console.error(err);
+          statusEl.textContent = 'Network communication failure.';
           statusEl.classList.add('error');
           statusEl.style.display = 'block';
         }
-      } catch (err) {
-        console.error(err);
-        statusEl.textContent = 'Network communication failure.';
-        statusEl.classList.add('error');
-        statusEl.style.display = 'block';
-      }
+      });
     }
 
     function showBackupCodes(codes) {
@@ -1576,6 +1594,26 @@
         });
       });
 
+      // Bind confirm modal actions
+      const btnConfirmProceed = document.getElementById('btnConfirmProceed');
+      if (btnConfirmProceed) {
+        btnConfirmProceed.addEventListener('click', async () => {
+          if (confirmCallback) {
+            const cb = confirmCallback;
+            confirmCallback = null;
+            closeModal('confirmModal');
+            await cb();
+          }
+        });
+      }
+
+      const btnConfirmCancel = document.getElementById('btnConfirmCancel');
+      if (btnConfirmCancel) {
+        btnConfirmCancel.addEventListener('click', () => {
+          closeModal('confirmModal');
+        });
+      }
+
       // Bind settings tabs click
       document.querySelectorAll('.settings-tab').forEach(tab => {
         tab.addEventListener('click', () => {
@@ -1600,7 +1638,7 @@
         actionTotp.addEventListener('click', async () => {
           const isDisable = actionTotp.textContent === 'Disable';
           if (isDisable) {
-            await handleMfaDisable();
+            await handleMfaDisable('totp');
             return;
           }
           hideAllMfaSetups();
@@ -1626,7 +1664,7 @@
         actionSms.addEventListener('click', async () => {
           const isDisable = actionSms.textContent === 'Disable';
           if (isDisable) {
-            await handleMfaDisable();
+            await handleMfaDisable('sms');
             return;
           }
           hideAllMfaSetups();
@@ -1641,7 +1679,7 @@
         actionEmail.addEventListener('click', async () => {
           const isDisable = actionEmail.textContent === 'Disable';
           if (isDisable) {
-            await handleMfaDisable();
+            await handleMfaDisable('email');
             return;
           }
           hideAllMfaSetups();
@@ -2019,6 +2057,21 @@
             </form>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reusable Cyberpunk Confirmation Modal -->
+  <div id="confirmModal" class="modal-overlay" style="z-index: 2000;">
+    <div class="modal-container" style="max-width: 450px; padding: 2rem; border-color: var(--magenta); box-shadow: 0 0 25px rgba(255, 0, 127, 0.15);">
+      <div class="modal-header" style="margin-bottom: 1.5rem; border-bottom: 1px dashed rgba(255, 0, 127, 0.2);">
+        <div class="modal-title" style="color: var(--magenta); font-size: 1.1rem; display: flex; align-items: center; gap: 0.5rem;"><span>⚠️</span> SECURITY CONFIRMATION</div>
+        <button class="modal-close" data-modal="confirmModal">&times;</button>
+      </div>
+      <p id="confirmModalMsg" style="font-size: 0.85rem; color: #e2e8f0; line-height: 1.5; margin-bottom: 1.5rem; font-family: inherit;"></p>
+      <div style="display: flex; justify-content: flex-end; gap: 1rem;">
+        <button id="btnConfirmCancel" class="form-btn" style="margin-top: 0; border-color: var(--muted); color: var(--muted);">Cancel</button>
+        <button id="btnConfirmProceed" class="form-btn delete-btn" style="margin-top: 0; border-color: var(--magenta); color: var(--magenta);">Proceed</button>
       </div>
     </div>
   </div>

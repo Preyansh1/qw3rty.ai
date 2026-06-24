@@ -1215,10 +1215,17 @@
       <!-- Panel 3: MFA Challenge -->
       <div class="auth-panel" id="mfaPanel">
         <h2 class="auth-title">MFA VERIFICATION</h2>
-        <p class="auth-subtitle">A multi-factor auth challenge is required to access core</p>
+        <p class="auth-subtitle" id="mfaSubtitle">A multi-factor auth challenge is required to access core</p>
+        
+        <!-- Method Selector -->
+        <div id="mfaSelectionView" style="display:none; flex-direction:column; gap:0.75rem; margin-bottom:1.5rem;">
+          <span style="font-family: var(--font-mono); font-size:0.7rem; color:var(--muted); letter-spacing:1px; text-transform:uppercase; margin-bottom:0.25rem;">SELECT VERIFICATION GATE</span>
+          <div style="display:flex; flex-direction:column; gap:0.75rem;" id="mfaMethodOptions"></div>
+        </div>
+
         <form class="auth-form" id="mfaForm">
           <div class="input-group">
-            <label for="mfaCode">6-DIGIT OTP OR BACKUP CODE</label>
+            <label for="mfaCode" id="mfaCodeLabel">6-DIGIT OTP OR BACKUP CODE</label>
             <input type="text" id="mfaCode" placeholder="000000 / backup_..." required autocomplete="off" />
           </div>
           <div id="mfaMessage" style="font-size:0.75rem; min-height:1.2em;"></div>
@@ -1998,19 +2005,90 @@
         if (data.status === 'mfa_required') {
           mfaTempToken = data.tempToken;
           
-          // Dynamically update instructions and labels based on the active MFA method
-          const mfaLabel = document.querySelector('label[for="mfaCode"]');
-          const mfaSubtitle = document.querySelector('#mfaPanel .auth-subtitle');
-          if (mfaLabel && mfaSubtitle) {
-            if (data.mfaType === 'sms') {
-              mfaSubtitle.innerText = 'SMS OTP code transmitted to your registered phone number.';
-              mfaLabel.innerText = 'ENTER SMS OTP CODE (SENT TO YOUR MOBILE)';
-            } else if (data.mfaType === 'email') {
-              mfaSubtitle.innerText = 'Email OTP code transmitted to your registered email address.';
-              mfaLabel.innerText = 'ENTER EMAIL OTP CODE (SENT TO YOUR EMAIL)';
-            } else {
-              mfaSubtitle.innerText = 'A multi-factor auth challenge is required to access core.';
-              mfaLabel.innerText = '6-DIGIT OTP OR BACKUP CODE';
+          const mfaForm = document.getElementById('mfaForm');
+          const mfaSelectionView = document.getElementById('mfaSelectionView');
+          const mfaMethodOptions = document.getElementById('mfaMethodOptions');
+          
+          if (data.mfaType === 'multiple') {
+            mfaForm.style.display = 'none';
+            mfaSelectionView.style.display = 'flex';
+            mfaMethodOptions.innerHTML = '';
+            
+            data.availableMethods.forEach(method => {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'auth-submit-btn interactive';
+              btn.style.marginTop = '0';
+              btn.style.background = 'rgba(123, 47, 255, 0.08)';
+              btn.style.borderColor = 'rgba(123, 47, 255, 0.2)';
+              
+              if (method === 'totp') {
+                btn.innerText = 'Authenticator App (TOTP)';
+              } else if (method === 'sms') {
+                btn.innerText = 'Mobile Phone OTP (SMS)';
+              } else if (method === 'email') {
+                btn.innerText = 'Email Inbox OTP';
+              }
+              
+              btn.addEventListener('click', async () => {
+                if (method === 'totp') {
+                  mfaSelectionView.style.display = 'none';
+                  mfaForm.style.display = 'block';
+                  const mfaLabel = document.getElementById('mfaCodeLabel');
+                  const mfaSubtitle = document.getElementById('mfaSubtitle');
+                  mfaSubtitle.innerText = 'Input code from your Google Authenticator or compatible app.';
+                  mfaLabel.innerText = 'ENTER AUTHENTICATOR APP CODE';
+                } else {
+                  showMsg('mfaMessage', 'Transmitting OTP request...', 'success');
+                  try {
+                    const triggerRes = await fetch('/api/auth/mfa/trigger', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ tempToken: mfaTempToken, mfaType: method })
+                    });
+                    const triggerData = await triggerRes.json();
+                    if (triggerRes.ok) {
+                      mfaSelectionView.style.display = 'none';
+                      mfaForm.style.display = 'block';
+                      const mfaLabel = document.getElementById('mfaCodeLabel');
+                      const mfaSubtitle = document.getElementById('mfaSubtitle');
+                      if (method === 'sms') {
+                        mfaSubtitle.innerText = 'SMS OTP code transmitted to your registered phone number.';
+                        mfaLabel.innerText = 'ENTER SMS OTP CODE (SENT TO YOUR MOBILE)';
+                      } else {
+                        mfaSubtitle.innerText = 'Email OTP code transmitted to your registered email address.';
+                        mfaLabel.innerText = 'ENTER EMAIL OTP CODE (SENT TO YOUR EMAIL)';
+                      }
+                      showMsg('mfaMessage', 'OTP code sent successfully.', 'success');
+                    } else {
+                      showMsg('mfaMessage', triggerData.error || 'Failed to trigger OTP.', 'error');
+                    }
+                  } catch (err) {
+                    showMsg('mfaMessage', 'Failed to communicate with auth server.', 'error');
+                  }
+                }
+              });
+              mfaMethodOptions.appendChild(btn);
+            });
+            const mfaSubtitle = document.getElementById('mfaSubtitle');
+            mfaSubtitle.innerText = 'Multiple security layers configured. Choose a verification method:';
+          } else {
+            mfaSelectionView.style.display = 'none';
+            mfaForm.style.display = 'block';
+            
+            const mfaLabel = document.getElementById('mfaCodeLabel');
+            const mfaSubtitle = document.getElementById('mfaSubtitle');
+            if (mfaLabel && mfaSubtitle) {
+              if (data.mfaType === 'sms') {
+                mfaSubtitle.innerText = 'SMS OTP code transmitted to your registered phone number.';
+                mfaLabel.innerText = 'ENTER SMS OTP CODE (SENT TO YOUR MOBILE)';
+              } else if (data.mfaType === 'email') {
+                mfaSubtitle.innerText = 'Email OTP code transmitted to your registered email address.';
+                mfaLabel.innerText = 'ENTER EMAIL OTP CODE (SENT TO YOUR EMAIL)';
+              } else {
+                mfaSubtitle.innerText = 'A multi-factor auth challenge is required to access core.';
+                mfaLabel.innerText = '6-DIGIT OTP OR BACKUP CODE';
+              }
             }
           }
           
