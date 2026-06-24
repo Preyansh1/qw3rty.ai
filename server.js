@@ -304,6 +304,8 @@ app.get('/', (req, res) => {
         const protocol = req.secure || req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
         const apexHost = host.replace(/^agent\./, '');
         return res.redirect(`${protocol}://${apexHost}/`);
+      } else {
+        return res.sendFile(path.join(__dirname, 'public', 'agent.html'));
       }
     } else {
       // On apex domain (qw3rty.ai)
@@ -315,6 +317,11 @@ app.get('/', (req, res) => {
   }
 
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
+// GET /agent (Local test route)
+app.get('/agent', requireAuth, (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'agent.html'));
 });
 
 // ─── API AUTH ROUTES ───
