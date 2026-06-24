@@ -7,64 +7,340 @@
   <link rel="icon" type="image/x-icon" href="/favicon.ico" />
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
   <link rel="apple-touch-icon" sizes="256x256" href="/favicon-256x256.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
   <style>
+    :root {
+      --black: #050608;
+      --dark-gray: #0b0d12;
+      --cyan: #00ffd1;
+      --magenta: #ff2d78;
+      --purple: #7b2fff;
+      --white: #ffffff;
+      --muted: #64748b;
+      --border: rgba(0, 255, 209, 0.12);
+      --font-display: 'Space Grotesk', sans-serif;
+      --font-mono: 'Space Mono', monospace;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none;
+    }
+
     body {
-      background-color: #07080a;
-      color: #e2e8f0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      min-height: 100vh;
+      background-color: var(--black);
+      color: var(--white);
+      font-family: var(--font-display);
+      height: 100vh;
+      display: flex;
+      overflow: hidden;
+    }
+
+    /* ─── WORKSPACE MAIN ─── */
+    .workspace-main {
+      flex: 1;
+      height: 100%;
+      position: relative;
+      background-color: var(--black);
+      background-image: 
+        radial-gradient(circle at 50% 50%, rgba(11, 13, 18, 0.5) 0%, var(--black) 100%),
+        linear-gradient(rgba(0, 255, 209, 0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 255, 209, 0.02) 1px, transparent 1px);
+      background-size: 100% 100%, 30px 30px, 30px 30px;
+    }
+
+    .grid-overlay {
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(255, 255, 255, 0.01) 2px,
+        rgba(255, 255, 255, 0.01) 4px
+      );
+      pointer-events: none;
+      opacity: 0.8;
+      z-index: 1;
+    }
+
+    /* ─── SIDEBAR CONTAINER ─── */
+    .sidebar {
+      position: relative;
+      width: 260px;
+      height: 100vh;
+      background: rgba(11, 13, 18, 0.85);
+      border-right: 1px solid var(--border);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
       display: flex;
       flex-direction: column;
-      justify-content: center;
+      padding: 2rem 1rem;
+      transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      z-index: 100;
+      box-shadow: 10px 0 30px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Collapsed state modifier */
+    .sidebar.collapsed {
+      width: 76px;
+      padding: 2rem 0.6rem;
+    }
+
+    /* ─── SIDEBAR HEADER ─── */
+    .sidebar-header {
+      margin-bottom: 3rem;
+      padding: 0 0.8rem;
+      overflow: hidden;
+      white-space: nowrap;
+      transition: opacity 0.3s ease;
+    }
+
+    .brand-wrap {
+      display: flex;
       align-items: center;
-      margin: 0;
-      padding: 1.5rem;
-      text-align: center;
+      gap: 0.6rem;
     }
-    
-    .container {
-      background: rgba(13, 14, 18, 0.85);
-      border: 1px solid rgba(0, 255, 255, 0.2);
-      border-radius: 8px;
-      padding: 3rem 2rem;
-      max-width: 450px;
-      width: 100%;
-      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.5);
+
+    .brand-text {
+      font-family: var(--font-mono);
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--white);
+      letter-spacing: -0.5px;
+      transition: opacity 0.3s ease, width 0.3s ease;
     }
-    
-    h1 {
-      font-size: 1.75rem;
-      color: #00ffff;
-      margin-bottom: 1.5rem;
-      font-weight: 600;
-      letter-spacing: 0.5px;
+
+    .sidebar.collapsed .brand-text {
+      opacity: 0;
+      width: 0;
+      pointer-events: none;
     }
-    
-    p {
-      color: #94a3b8;
-      font-size: 1rem;
-      line-height: 1.6;
-      margin-bottom: 2rem;
+
+    .status-indicator {
+      width: 8px;
+      height: 8px;
+      background-color: var(--cyan);
+      border-radius: 50%;
+      box-shadow: 0 0 10px var(--cyan);
+      animation: pulse 2s infinite;
+      flex-shrink: 0;
     }
-    
-    .btn-logout {
-      background: transparent;
-      border: 1px solid #ff007f;
-      color: #ff007f;
-      padding: 0.75rem 2rem;
-      font-size: 0.95rem;
-      font-weight: bold;
-      border-radius: 4px;
-      cursor: pointer;
-      transition: all 0.3s ease;
+
+    @keyframes pulse {
+      0% { opacity: 0.5; box-shadow: 0 0 4px var(--cyan); }
+      50% { opacity: 1; box-shadow: 0 0 12px var(--cyan); }
+      100% { opacity: 0.5; box-shadow: 0 0 4px var(--cyan); }
+    }
+
+    .brand-sub {
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      color: var(--muted);
+      letter-spacing: 2px;
+      margin-top: 0.3rem;
       text-transform: uppercase;
-      letter-spacing: 1px;
+      transition: opacity 0.2s ease;
     }
-    
-    .btn-logout:hover {
-      background: #ff007f;
-      color: #ffffff;
-      box-shadow: 0 0 15px rgba(255, 0, 127, 0.4);
+
+    .sidebar.collapsed .brand-sub {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* ─── NAVIGATION MENU ─── */
+    .sidebar-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      flex: 1;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.8rem 1rem;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.95rem;
+      font-weight: 500;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      transition: all 0.25s ease;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .sidebar.collapsed .nav-item {
+      justify-content: center;
+      padding: 0.8rem 0;
+      gap: 0;
+    }
+
+    .nav-icon {
+      font-size: 1.2rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+      color: var(--muted);
+      transition: color 0.25s ease;
+    }
+
+    .nav-label {
+      transition: opacity 0.3s ease;
+    }
+
+    .sidebar.collapsed .nav-label {
+      opacity: 0;
+      width: 0;
+      pointer-events: none;
+      display: none;
+    }
+
+    /* Hover & Active States */
+    .nav-item:hover {
+      color: var(--cyan);
+      background: rgba(0, 255, 209, 0.03);
+      border-color: rgba(0, 255, 209, 0.08);
+      box-shadow: 0 0 15px rgba(0, 255, 209, 0.05);
+    }
+
+    .nav-item:hover .nav-icon {
+      color: var(--cyan);
+      text-shadow: 0 0 8px var(--cyan);
+    }
+
+    .nav-item.active {
+      color: var(--white);
+      background: rgba(0, 255, 209, 0.06);
+      border-color: rgba(0, 255, 209, 0.2);
+      box-shadow: 0 0 20px rgba(0, 255, 209, 0.1);
+    }
+
+    .nav-item.active .nav-icon {
+      color: var(--cyan);
+      text-shadow: 0 0 10px var(--cyan);
+    }
+
+    /* ─── SIDEBAR FOOTER & BUTTONS ─── */
+    .sidebar-footer {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      border-top: 1px solid var(--border);
+      padding-top: 1.5rem;
+    }
+
+    .footer-btn {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.8rem 1rem;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 500;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      white-space: nowrap;
+      overflow: hidden;
+      text-align: left;
+      width: 100%;
+    }
+
+    .sidebar.collapsed .footer-btn {
+      justify-content: center;
+      padding: 0.8rem 0;
+      gap: 0;
+    }
+
+    .btn-icon {
+      font-size: 1.2rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+      transition: color 0.25s ease;
+    }
+
+    .btn-label {
+      transition: opacity 0.3s ease;
+    }
+
+    .sidebar.collapsed .btn-label {
+      opacity: 0;
+      width: 0;
+      pointer-events: none;
+      display: none;
+    }
+
+    .footer-btn:hover {
+      color: var(--white);
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .footer-btn.logout {
+      color: var(--muted);
+    }
+
+    .footer-btn.logout:hover {
+      color: var(--magenta);
+      background: rgba(255, 45, 120, 0.05);
+      border-color: rgba(255, 45, 120, 0.15);
+      box-shadow: 0 0 15px rgba(255, 45, 120, 0.05);
+    }
+
+    .footer-btn.logout:hover .btn-icon {
+      color: var(--magenta);
+      text-shadow: 0 0 8px var(--magenta);
+    }
+
+    /* ─── SIDEBAR TOGGLE TAB ─── */
+    .sidebar-toggle {
+      position: absolute;
+      top: 2.2rem;
+      right: -13px;
+      width: 26px;
+      height: 26px;
+      background: var(--dark-gray);
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      color: var(--cyan);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+      transition: all 0.3s ease;
+      z-index: 101;
+      font-size: 0.7rem;
+    }
+
+    .sidebar-toggle:hover {
+      border-color: var(--cyan);
+      box-shadow: 0 0 8px rgba(0, 255, 209, 0.4);
+    }
+
+    .toggle-icon {
+      transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      display: inline-block;
+    }
+
+    .sidebar.collapsed .toggle-icon {
+      transform: rotate(180deg);
     }
 
     /* ─── COOKIE CONSENT BANNER & MODAL ─── */
@@ -75,8 +351,8 @@
       transform: translate(-50%, 150%);
       width: calc(100% - 4rem);
       max-width: 900px;
-      background: rgba(0, 0, 0, 0.95);
-      border: 1px solid #00ffff;
+      background: rgba(5, 6, 8, 0.95);
+      border: 1px solid var(--cyan);
       border-radius: 4px;
       padding: 1.5rem 2rem;
       z-index: 10000;
@@ -95,12 +371,12 @@
       flex: 1;
       font-size: 0.82rem;
       line-height: 1.5;
-      font-family: monospace;
+      font-family: var(--font-mono);
       color: #94a3b8;
       text-align: left;
     }
     .cookie-text strong {
-      color: #00ffff;
+      color: var(--cyan);
       letter-spacing: 1px;
     }
     .cookie-buttons {
@@ -113,20 +389,21 @@
       border: 1px solid #444;
       color: #fff;
       padding: 0.6rem 1.5rem;
-      font-family: monospace;
+      font-family: var(--font-mono);
       font-size: 0.75rem;
       font-weight: bold;
       border-radius: 2px;
       text-transform: uppercase;
       letter-spacing: 1px;
       transition: all 0.25s ease;
+      cursor: pointer;
     }
     .cookie-btn.accept-all {
-      border-color: #00ffff;
-      color: #00ffff;
+      border-color: var(--cyan);
+      color: var(--cyan);
     }
     .cookie-btn.accept-all:hover {
-      background: #00ffff;
+      background: var(--cyan);
       color: #000;
       box-shadow: 0 0 15px rgba(0, 255, 255, 0.4);
     }
@@ -135,7 +412,6 @@
       background: rgba(255,255,255,0.05);
     }
 
-    /* Settings Modal */
     #cookieSettingsModal {
       position: fixed;
       inset: 0;
@@ -155,7 +431,7 @@
     }
     .cookie-modal-content {
       background: rgba(10, 11, 14, 0.98);
-      border: 1px solid #7B2FFF;
+      border: 1px solid var(--purple);
       border-radius: 4px;
       max-width: 500px;
       width: 100%;
@@ -164,29 +440,14 @@
       text-align: left;
       position: relative;
     }
-    .cookie-modal-content::before {
-      content: "";
-      position: absolute;
-      top: 0; left: 0;
-      width: 12px; height: 12px;
-      border-top: 2px solid #7B2FFF;
-      border-left: 2px solid #7B2FFF;
-    }
-    .cookie-modal-content::after {
-      content: "";
-      position: absolute;
-      bottom: 0; right: 0;
-      width: 12px; height: 12px;
-      border-bottom: 2px solid #7B2FFF;
-      border-right: 2px solid #7B2FFF;
-    }
     .cookie-modal-title {
-      font-size: 1.25rem;
-      color: #7B2FFF;
+      font-size: 1.1rem;
+      color: var(--purple);
       margin-bottom: 1.5rem;
       letter-spacing: 1px;
       border-bottom: 1px dashed rgba(123, 47, 255, 0.2);
       padding-bottom: 0.5rem;
+      font-family: var(--font-mono);
     }
     .cookie-option {
       margin-bottom: 1.5rem;
@@ -239,8 +500,8 @@
       border-radius: 50%;
     }
     .cookie-toggle input:checked + .toggle-slider {
-      background-color: #7B2FFF;
-      border-color: #7B2FFF;
+      background-color: var(--purple);
+      border-color: var(--purple);
     }
     .cookie-toggle input:checked + .toggle-slider:before {
       transform: translateX(20px);
@@ -274,11 +535,60 @@
 </head>
 <body>
 
-  <div class="container">
-    <h1>Login and signup are working</h1>
-    <p>Authentication and session routing have been successfully verified on the core grid.</p>
-    <button class="btn-logout" id="logoutBtn">Logout</button>
-  </div>
+  <!-- Collapsible Cyberpunk Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="brand-wrap">
+        <span class="brand-text">qw3rty.ai</span>
+        <span class="status-indicator"></span>
+      </div>
+      <div class="brand-sub">OPERATOR CONSOLE</div>
+    </div>
+    
+    <nav class="sidebar-nav">
+      <a href="#" class="nav-item active">
+        <span class="nav-icon">⛯</span>
+        <span class="nav-label">Dashboard</span>
+      </a>
+      <a href="#" class="nav-item">
+        <span class="nav-icon">☱</span>
+        <span class="nav-label">Scans</span>
+      </a>
+      <a href="#" class="nav-item">
+        <span class="nav-icon">⌬</span>
+        <span class="nav-label">AI Agents</span>
+      </a>
+      <a href="#" class="nav-item">
+        <span class="nav-icon">⚡</span>
+        <span class="nav-label">Audit Logs</span>
+      </a>
+    </nav>
+    
+    <div class="sidebar-footer">
+      <button class="footer-btn" id="profileBtn" title="Profile Details">
+        <span class="btn-icon">👤</span>
+        <span class="btn-label">Profile</span>
+      </button>
+      <button class="footer-btn" id="settingsBtn" title="Settings Config">
+        <span class="btn-icon">⚙</span>
+        <span class="btn-label">Settings</span>
+      </button>
+      <button class="footer-btn logout" id="logoutBtn" title="Disconnect Session">
+        <span class="btn-icon">⏻</span>
+        <span class="btn-label">Disconnect</span>
+      </button>
+    </div>
+
+    <!-- Toggle Tab -->
+    <button class="sidebar-toggle" id="sidebarToggle" aria-label="Toggle Sidebar">
+      <span class="toggle-icon">◀</span>
+    </button>
+  </aside>
+
+  <!-- Blank Main Workspace Panel -->
+  <main class="workspace-main">
+    <div class="grid-overlay"></div>
+  </main>
 
   <!-- Cookie Consent Banner -->
   <div id="cookieConsentBanner">
@@ -334,12 +644,21 @@
       </div>
 
       <div class="cookie-modal-buttons">
-        <button class="cookie-btn interactive" id="btnSaveCookieSettings" style="border-color: #7B2FFF; color: #7B2FFF;">Save Configuration</button>
+        <button class="cookie-btn interactive" id="btnSaveCookieSettings" style="border-color: var(--purple); color: var(--purple);">Save Configuration</button>
       </div>
     </div>
   </div>
 
   <script>
+    // Sidebar toggle logic
+    const sidebar = document.getElementById('sidebar');
+    const sidebarToggle = document.getElementById('sidebarToggle');
+    
+    sidebarToggle.addEventListener('click', () => {
+      sidebar.classList.toggle('collapsed');
+    });
+
+    // Logout logic
     document.getElementById('logoutBtn').addEventListener('click', async () => {
       try {
         await fetch('/api/auth/logout', { method: 'POST' });
@@ -354,6 +673,15 @@
       } catch (err) {
         console.error('Logout error:', err);
       }
+    });
+
+    // Sidebar footer links triggers placeholder alerts
+    document.getElementById('profileBtn').addEventListener('click', () => {
+      alert('Operator Profile System: Accessing encrypted profile records...');
+    });
+
+    document.getElementById('settingsBtn').addEventListener('click', () => {
+      alert('Grid Settings Module: Loading environment parameters...');
     });
 
     /* ═══════════════════════════════════════
