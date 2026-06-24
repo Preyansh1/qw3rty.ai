@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>qw3rty.ai // Developer API & Infrastructure Documentation</title>
-  <meta name="description" content="Production API, database schemas, and dockerized infrastructure reference for the qw3rty.ai autonomous security platform." />
-  <meta name="keywords" content="qw3rty, qw3rty api, database, pgbouncer, qdrant, vector database, postgresql, cybersecurity" />
+  <title>qw3rty.ai // Developer API & Integration Reference</title>
+  <meta name="description" content="Enterprise API reference, JSON data contracts, and webhook integration guidelines for the qw3rty.ai autonomous security platform." />
+  <meta name="keywords" content="qw3rty, qw3rty api, security integration, webhook, api reference, cyber security" />
   
   <link rel="icon" type="image/x-icon" href="/favicon.ico" />
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
@@ -1158,17 +1158,17 @@
       </div>
 
       <div class="sidebar-group">
-        <div class="sidebar-group-title">Data Architecture</div>
+        <div class="sidebar-group-title">Data Schema</div>
         <ul class="sidebar-menu">
-          <li class="sidebar-item"><a href="#db-schema" class="sidebar-link">Core Database Tables</a></li>
-          <li class="sidebar-item"><a href="#threat-intel" class="sidebar-link">Threat Intelligence Maps</a></li>
+          <li class="sidebar-item"><a href="#db-schema" class="sidebar-link">Data Structures</a></li>
+          <li class="sidebar-item"><a href="#threat-intel" class="sidebar-link">Threat Intelligence</a></li>
         </ul>
       </div>
 
       <div class="sidebar-group">
-        <div class="sidebar-group-title">Infrastructure</div>
+        <div class="sidebar-group-title">Integrations</div>
         <ul class="sidebar-menu">
-          <li class="sidebar-item"><a href="#docker-env" class="sidebar-link">Docker Stack Details</a></li>
+          <li class="sidebar-item"><a href="#security-controls" class="sidebar-link">Security Controls</a></li>
           <li class="sidebar-item"><a href="#telemetry-webhooks" class="sidebar-link">Webhook Delivery</a></li>
         </ul>
       </div>
@@ -1562,275 +1562,97 @@ print(r.json())
           </div>
         </section>
 
-        <!-- SECTION 7: Core Database Schema -->
+        <!-- SECTION 7: Data Structures -->
         <section id="db-schema" class="doc-section">
-          <h1>Core Database Tables</h1>
-          <p>Integrators can query or write directly to the underlying PostgreSQL relational tables. Below are schemas of the core security tables used to coordinate audits.</p>
+          <h1>Data Structures</h1>
+          <p>Integrators can query or configure security audits using JSON-formatted data objects. Below are the data schemas representing targets, scans, and vulnerabilities returned by the public endpoints.</p>
 
-          <h3>1. Targets Table (<code>targets</code>)</h3>
-          <p>Specifies target networks, domains, or subnet scopes registered by organizations.</p>
-          <div class="params-table-container">
-            <table class="params-table">
-              <thead>
-                <tr>
-                  <th>Column Name</th>
-                  <th>Data Type</th>
-                  <th>Constraints</th>
-                  <th>Description</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><strong>id</strong></td>
-                  <td><span class="type-badge">uuid</span></td>
-                  <td>PRIMARY KEY, DEFAULT gen_random_uuid()</td>
-                  <td>Unique target identifier.</td>
-                </tr>
-                <tr>
-                  <td><strong>org_id</strong></td>
-                  <td><span class="type-badge">uuid</span></td>
-                  <td>FOREIGN KEY REFERENCES organizations(id)</td>
-                  <td>Owner organization scope.</td>
-                </tr>
-                <tr>
-                  <td><strong>name</strong></td>
-                  <td><span class="type-badge">varchar(255)</span></td>
-                  <td>NOT NULL</td>
-                  <td>Descriptive name (e.g. "Primary Web Server").</td>
-                </tr>
-                <tr>
-                  <td><strong>scope_definition</strong></td>
-                  <td><span class="type-badge">jsonb</span></td>
-                  <td>NOT NULL</td>
-                  <td>Contains CIDR arrays, IP lists, or domain strings.</td>
-                </tr>
-                <tr>
-                  <td><strong>created_at</strong></td>
-                  <td><span class="type-badge">timestamp</span></td>
-                  <td>DEFAULT now()</td>
-                  <td>Creation timestamp.</td>
-                </tr>
-              </tbody>
-            </table>
+          <h3>1. Target Object</h3>
+          <p>Represents a target scope registered for auditing.</p>
+          <div class="code-block-container" style="border-color: var(--border-color);">
+            <div class="code-block-header">
+              <span style="font-family: var(--font-mono); font-size: 0.72rem; color: var(--cyan);">TARGET STRUCTURE (JSON)</span>
+            </div>
+            <pre class="code-block-content" style="color: var(--text-secondary); line-height: 1.45; font-size: 0.78rem;">
+{
+  "id": "f5b89a80-e889-4e78-90f6-9f79603f9011",
+  "name": "Primary Web Server",
+  "scope": {
+    "domains": ["qw3rty.ai", "agent.qw3rty.ai"],
+    "ips": ["192.168.1.50", "10.0.0.12"]
+  },
+  "created_at": "2026-06-25T04:22:52Z"
+}</pre>
           </div>
 
-          <h3>2. Scans Table (<code>scans</code>)</h3>
-          <p>Coordinates active audit scans, recording timing parameters, target maps, and status signals.</p>
-          <div class="params-table-container">
-            <table class="params-table">
-              <thead>
-                <tr>
-                  <th>Column Name</th>
-                  <th>Data Type</th>
-                  <th>Constraints</th>
-                  <th>Description</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><strong>id</strong></td>
-                  <td><span class="type-badge">uuid</span></td>
-                  <td>PRIMARY KEY</td>
-                  <td>Unique audit session ID.</td>
-                </tr>
-                <tr>
-                  <td><strong>target_id</strong></td>
-                  <td><span class="type-badge">uuid</span></td>
-                  <td>FOREIGN KEY REFERENCES targets(id)</td>
-                  <td>Audited target source.</td>
-                </tr>
-                <tr>
-                  <td><strong>status</strong></td>
-                  <td><span class="type-badge">varchar(50)</span></td>
-                  <td>CHECK (status IN ('queued', 'running', 'paused', 'completed', 'failed'))</td>
-                  <td>Operational scan status value.</td>
-                </tr>
-                <tr>
-                  <td><strong>risk_score</strong></td>
-                  <td><span class="type-badge">numeric(4,2)</span></td>
-                  <td>DEFAULT 0.00</td>
-                  <td>Aggregated target severity score (0.00 - 10.00).</td>
-                </tr>
-                <tr>
-                  <td><strong>vulnerability_summary</strong></td>
-                  <td><span class="type-badge">jsonb</span></td>
-                  <td>DEFAULT '{}'::jsonb</td>
-                  <td>Summary counts of discovered critical, high, medium, and low risks.</td>
-                </tr>
-              </tbody>
-            </table>
+          <h3>2. Scan Report Object</h3>
+          <p>Represents the telemetry and status of an active security scan session.</p>
+          <div class="code-block-container" style="border-color: var(--border-color);">
+            <div class="code-block-header">
+              <span style="font-family: var(--font-mono); font-size: 0.72rem; color: var(--cyan);">SCAN OBJECT STRUCTURE (JSON)</span>
+            </div>
+            <pre class="code-block-content" style="color: var(--text-secondary); line-height: 1.45; font-size: 0.78rem;">
+{
+  "id": "a90ee3a8-9345-4229-c1b3-4f9e4b2a89a0",
+  "target_id": "f5b89a80-e889-4e78-90f6-9f79603f9011",
+  "status": "completed",
+  "risk_score": 7.42,
+  "vulnerability_summary": {
+    "critical": 1,
+    "high": 2,
+    "medium": 5,
+    "low": 12,
+    "info": 24
+  },
+  "started_at": "2026-06-25T04:23:00Z",
+  "completed_at": "2026-06-25T04:45:12Z"
+}</pre>
           </div>
 
-          <h3>3. Vulnerabilities Table (<code>vulnerabilities</code>)</h3>
-          <p>Persistent storage for vulnerability disclosures mapped during active scans.</p>
-          <div class="params-table-container">
-            <table class="params-table">
-              <thead>
-                <tr>
-                  <th>Column Name</th>
-                  <th>Data Type</th>
-                  <th>Constraints</th>
-                  <th>Description</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><strong>id</strong></td>
-                  <td><span class="type-badge">uuid</span></td>
-                  <td>PRIMARY KEY</td>
-                  <td>Vulnerability record identifier.</td>
-                </tr>
-                <tr>
-                  <td><strong>scan_id</strong></td>
-                  <td><span class="type-badge">uuid</span></td>
-                  <td>FOREIGN KEY REFERENCES scans(id)</td>
-                  <td>Associated scan trigger.</td>
-                </tr>
-                <tr>
-                  <td><strong>cve_id</strong></td>
-                  <td><span class="type-badge">varchar(50)</span></td>
-                  <td>NULLABLE</td>
-                  <td>Reference to global CVE databases (e.g. "CVE-2026-1049").</td>
-                </tr>
-                <tr>
-                  <td><strong>severity</strong></td>
-                  <td><span class="type-badge">varchar(20)</span></td>
-                  <td>NOT NULL</td>
-                  <td>Classification: Critical, High, Medium, Low, Info.</td>
-                </tr>
-                <tr>
-                  <td><strong>cvss_score</strong></td>
-                  <td><span class="type-badge">numeric(3,1)</span></td>
-                  <td>CHECK (cvss_score BETWEEN 0.0 AND 10.0)</td>
-                  <td>Common Vulnerability Scoring System weight.</td>
-                </tr>
-              </tbody>
-            </table>
+          <h3>3. Vulnerability Object</h3>
+          <p>Represents an individual vulnerability finding mapped during a scan.</p>
+          <div class="code-block-container" style="border-color: var(--border-color);">
+            <div class="code-block-header">
+              <span style="font-family: var(--font-mono); font-size: 0.72rem; color: var(--cyan);">VULNERABILITY STRUCTURE (JSON)</span>
+            </div>
+            <pre class="code-block-content" style="color: var(--text-secondary); line-height: 1.45; font-size: 0.78rem;">
+{
+  "id": "d3b07384-d113-edec-49ea-a6238ad5ff00",
+  "scan_id": "a90ee3a8-9345-4229-c1b3-4f9e4b2a89a0",
+  "cve_id": "CVE-2026-1049",
+  "severity": "critical",
+  "cvss_score": 9.8,
+  "description": "Multi-Factor Authentication session bypass in auth logic.",
+  "mitigation": "Apply the security patch release v2.4.1 to core auth packages and rotate active session tokens."
+}</pre>
           </div>
         </section>
 
         <!-- SECTION 8: Threat Intelligence -->
         <section id="threat-intel" class="doc-section">
-          <h1>Threat Intelligence Maps</h1>
-          <p>qw3rty.ai pulls and updates threat intelligence matrices locally, matching vulnerabilities dynamically against verified vulnerability metrics.</p>
+          <h1>Threat Intelligence</h1>
+          <p>qw3rty.ai pulls threat intelligence feeds, matching active scan findings against globally recognized exploit indexes to prioritize remediation operations.</p>
 
-          <h3>1. CISA Known Exploited Vulnerabilities (<code>cisa_kev</code>)</h3>
-          <p>Active agents prioritize security vectors present in CISA's KEV catalog, indicating high probability of malicious exploitation in the wild.</p>
-          <div class="params-table-container">
-            <table class="params-table">
-              <thead>
-                <tr>
-                  <th>Column</th>
-                  <th>Type</th>
-                  <th>Description</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><strong>cve_id</strong></td>
-                  <td><span class="type-badge">varchar(50)</span> PRIMARY KEY</td>
-                  <td>Vulnerability registry number.</td>
-                </tr>
-                <tr>
-                  <td><strong>vendor_project</strong></td>
-                  <td><span class="type-badge">varchar(255)</span></td>
-                  <td>Impacted vendor environment name.</td>
-                </tr>
-                <tr>
-                  <td><strong>product</strong></td>
-                  <td><span class="type-badge">varchar(255)</span></td>
-                  <td>Vulnerable application or asset definition.</td>
-                </tr>
-                <tr>
-                  <td><strong>required_action</strong></td>
-                  <td><span class="type-badge">text</span></td>
-                  <td>Remediation directive ordered by CISA.</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+          <h3>CISA KEV Integration</h3>
+          <p>Findings are automatically correlated with CISA's Known Exploited Vulnerabilities (KEV) catalog. Vulnerabilities present in the KEV list are immediately prioritized as high-risk and flagged for emergency patching directives.</p>
 
-          <h3>2. EPSS Threat Metrics (<code>threat_intel_epss</code>)</h3>
-          <p>Stores the Exploit Prediction Scoring System parameters, showing statistical probability metrics of CVE exploits.</p>
-          <div class="params-table-container">
-            <table class="params-table">
-              <thead>
-                <tr>
-                  <th>Column</th>
-                  <th>Type</th>
-                  <th>Description</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><strong>cve_id</strong></td>
-                  <td><span class="type-badge">varchar(50)</span> PRIMARY KEY</td>
-                  <td>CVE reference key.</td>
-                </tr>
-                <tr>
-                  <td><strong>score</strong></td>
-                  <td><span class="type-badge">numeric(5,4)</span></td>
-                  <td>Probability of exploitation (0.0000 - 1.0000).</td>
-                </tr>
-                <tr>
-                  <td><strong>percentile</strong></td>
-                  <td><span class="type-badge">numeric(5,4)</span></td>
-                  <td>Rank compared to all other CVE threat scores.</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+          <h3>EPSS Exploitation Probability</h3>
+          <p>The system utilizes the Exploit Prediction Scoring System (EPSS) to determine the statistical probability of a vulnerability being exploited in the wild over the next 30 days. EPSS percentile scores help security operators distinguish between nominal vulnerabilities and active vectors.</p>
         </section>
 
-        <!-- SECTION 9: Docker Stack Details -->
-        <section id="docker-env" class="doc-section">
-          <h1>Docker Stack Details</h1>
-          <p>The qw3rty.ai platform deploys inside an isolated containerized ecosystem managed via Docker Compose. Below is the active service topology defined in the system's infrastructure configuration:</p>
+        <!-- SECTION 9: Security Controls -->
+        <section id="security-controls" class="doc-section">
+          <h1>Security Controls</h1>
+          <p>The qw3rty.ai ecosystem implements enterprise-grade compliance protections and isolation controls across all environments.</p>
 
-          <div class="params-table-container">
-            <table class="params-table">
-              <thead>
-                <tr>
-                  <th>Container Service</th>
-                  <th>Image Source</th>
-                  <th>Ports Exposed</th>
-                  <th>Operational Role</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><strong>qw3rty-ai</strong></td>
-                  <td>Local Build (<code>Dockerfile</code>)</td>
-                  <td><code>3000:3000</code></td>
-                  <td>The primary Node.js Express server routing web console UI and REST APIs.</td>
-                </tr>
-                <tr>
-                  <td><strong>qw3rty-db</strong></td>
-                  <td><code>postgres:16-alpine</code></td>
-                  <td><code>127.0.0.1:5432:5432</code></td>
-                  <td>Relational database storage containing operator session hashes and CVE logs.</td>
-                </tr>
-                <tr>
-                  <td><strong>qw3rty-qdrant</strong></td>
-                  <td><code>qdrant/qdrant:v1.9.0</code></td>
-                  <td><code>127.0.0.1:6333:6333</code></td>
-                  <td>High-performance vector database utilized for storing vulnerability embeddings, semantically matching threat logs, and vector sync streams.</td>
-                </tr>
-                <tr>
-                  <td><strong>qw3rty-pgbouncer</strong></td>
-                  <td><code>edoburu/pgbouncer:latest</code></td>
-                  <td><code>6432:5432</code></td>
-                  <td>Manages persistent transaction pool states, handles auth via <code>scram-sha-256</code>, and prevents socket exhaustion.</td>
-                </tr>
-                <tr>
-                  <td><strong>qw3rty-db-backup</strong></td>
-                  <td><code>postgres-backup-local:16-alpine</code></td>
-                  <td>Internal Volume</td>
-                  <td>Utility image scheduling automatic daily snapshots of the PostgreSQL database.</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+          <h3>Sandboxed Execution</h3>
+          <p>All automated security scans run inside containerized, strictly isolated sandbox environments. Tunnels are established dynamically, and scanning processes are restricted from accessing internal orchestration networks.</p>
+
+          <h3>Row-Level Security (RLS)</h3>
+          <p>Data isolation is enforced at the database storage layer. Multi-tenant partitioning restricts data queries to the authenticated operator's organization scope, preventing unauthorized cross-tenant lookups.</p>
+
+          <h3>Audit & Compliance Logs</h3>
+          <p>All administrative actions, configuration changes, and session events are cryptographically logged for audit accountability. Logs are streamed to external endpoints via secure channels to prevent local tempering.</p>
         </section>
 
         <!-- SECTION 10: Webhook Delivery -->
@@ -1838,14 +1660,14 @@ print(r.json())
           <h1>Webhook Delivery</h1>
           <p>Operators can configure webhook URLs to dispatch alert notifications. The system serializes webhook events using standard structures.</p>
 
-          <h3>Webhook Config Scheme (<code>webhook_configs</code>)</h3>
-          <p>Stores configuration properties for webhook endpoints. Alerts trigger on scan status events or vulnerability findings.</p>
+          <h3>Webhook Parameters</h3>
+          <p>Outbound webhook events transmit structured JSON payloads to target listener URLs. Authenticity is maintained via cryptographic signatures.</p>
           
           <div class="params-table-container">
             <table class="params-table">
               <thead>
                 <tr>
-                  <th>Column</th>
+                  <th>Property</th>
                   <th>Type</th>
                   <th>Description</th>
                 </tr>
@@ -1853,18 +1675,18 @@ print(r.json())
               <tbody>
                 <tr>
                   <td><strong>url</strong></td>
-                  <td><span class="type-badge">text</span></td>
-                  <td>The target URL to transmit payloads via HTTP POST.</td>
+                  <td><span class="type-badge">string</span></td>
+                  <td>The HTTPS endpoint configured to receive outbound POST requests.</td>
                 </tr>
                 <tr>
-                  <td><strong>secret_token</strong></td>
-                  <td><span class="type-badge">text</span></td>
-                  <td>Cryptographic salt to sign webhook headers (<code>X-qw3rty-Signature-256</code>).</td>
+                  <td><strong>signature_verification</strong></td>
+                  <td><span class="type-badge">string</span></td>
+                  <td>Verification signature sent in the request headers (<code>X-qw3rty-Signature-256</code>).</td>
                 </tr>
                 <tr>
                   <td><strong>event_types</strong></td>
-                  <td><span class="type-badge">varchar(50)[]</span></td>
-                  <td>Array of trigger categories (e.g. <code>['scan.completed', 'vuln.critical']</code>).</td>
+                  <td><span class="type-badge">array</span></td>
+                  <td>Array of trigger event keys (e.g., <code>["scan.completed", "vuln.critical"]</code>).</td>
                 </tr>
               </tbody>
             </table>
@@ -1947,9 +1769,9 @@ Type <span class="term-success">'help'</span> to review available command vector
         <li><a href="#api-mfa" class="toc-link">Multi-Factor Auth (MFA)</a></li>
         <li><a href="#api-recovery" class="toc-link">Key Recovery & Reversion</a></li>
         <li><a href="#api-profile" class="toc-link">Profile Retrieval</a></li>
-        <li><a href="#db-schema" class="toc-link">Core Database Tables</a></li>
-        <li><a href="#threat-intel" class="toc-link">Threat Intelligence Maps</a></li>
-        <li><a href="#docker-env" class="toc-link">Docker Stack Details</a></li>
+        <li><a href="#db-schema" class="toc-link">Data Structures</a></li>
+        <li><a href="#threat-intel" class="toc-link">Threat Intelligence</a></li>
+        <li><a href="#security-controls" class="toc-link">Security Controls</a></li>
         <li><a href="#telemetry-webhooks" class="toc-link">Webhook Delivery</a></li>
         <li><a href="#sandbox" class="toc-link">Interactive Sandbox</a></li>
       </ul>
@@ -1991,9 +1813,9 @@ Type <span class="term-success">'help'</span> to review available command vector
     { title: "Multi-Factor Authentication (MFA)", path: "#api-mfa", category: "Auth API", desc: "TOTP setup, confirm bindings, and verify login codes." },
     { title: "Key Recovery & Reversion", path: "#api-recovery", category: "Auth API", desc: "Emergency email reversion, lockouts, and recovery requests." },
     { title: "Profile Retrieval", path: "#api-profile", category: "Auth API", desc: "GET /api/auth/profile - Retrieve details of the current operator session." },
-    { title: "Core Database Schema", path: "#db-schema", category: "Database", desc: "PostgreSQL schemas for targets, scans, and vulnerabilities." },
-    { title: "Threat Intelligence Maps", path: "#threat-intel", category: "Threat Intel", desc: "Querying CISA KEV and EPSS vulnerability exploit predictions." },
-    { title: "Docker Stack Details", path: "#docker-env", category: "Infrastructure", desc: "Configuration setup for node, postgres, qdrant, and pgbouncer." },
+    { title: "Data Structures", path: "#db-schema", category: "Data Schema", desc: "JSON schemas and payload specifications for targets, scans, and vulnerabilities." },
+    { title: "Threat Intelligence", path: "#threat-intel", category: "Data Schema", desc: "EPSS statistical metrics and CISA KEV automated intelligence prioritization." },
+    { title: "Security Controls", path: "#security-controls", category: "Integrations", desc: "Isolation structures, sandboxed environment execution, and multi-tenant row security." },
     { title: "Webhook Delivery", path: "#telemetry-webhooks", category: "Telemetry", desc: "Signature headers and POST event payloads configuration." },
     { title: "Interactive Sandbox", path: "#sandbox", category: "Playground", desc: "Live terminal simulator playground." }
   ];
