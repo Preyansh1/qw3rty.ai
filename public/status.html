@@ -1268,7 +1268,7 @@
       // Render each group
       for (const [groupName, comps] of Object.entries(groupedComponents)) {
         const groupCard = document.createElement('div');
-        groupCard.className = 'component-group-card';
+        groupCard.className = 'component-group-card collapsed';
         groupCard.id = `group-${GROUPS[groupName].id}`;
 
         const header = document.createElement('div');
