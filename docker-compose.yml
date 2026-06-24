@@ -13,6 +13,7 @@ services:
       PORT: 3000
       DB_HOST: pgbouncer
       DB_PORT: 6432
+      QDRANT_HOST: qdrant
     depends_on:
       - db
       - qdrant
