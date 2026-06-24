@@ -6,9 +6,13 @@ services:
     restart: unless-stopped
     ports:
       - "3000:3000"
+    env_file:
+      - .env
     environment:
       NODE_ENV: production
       PORT: 3000
+      DB_HOST: pgbouncer
+      DB_PORT: 6432
     depends_on:
       - db
       - qdrant

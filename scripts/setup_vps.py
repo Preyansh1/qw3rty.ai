@@ -102,6 +102,17 @@ DB_PASSWORD=super_secure_pass_2026
 # Qdrant Vector DB Configuration
 QDRANT_HOST=127.0.0.1
 QDRANT_PORT=6333
+
+# Google OAuth Credentials
+GOOGLE_CLIENT_ID=866110226694-fbd5kmnhl4ual5h3i32llu7p9dmvpask.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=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
+
+# GitHub OAuth Credentials
+GITHUB_CLIENT_ID=Ov23li3yiQMM6sruN0T6
+GITHUB_CLIENT_SECRET=ec45ada5d9abd7d58c887e8bfba9b5d193cfc0e9
+
+# Security Configuration
+JWT_SECRET=super_jwt_secret_key_2026
 """
         escaped_env = env_content.replace('$', '\\$')
         run_ssh_command(ssh, f"echo '{escaped_env}' > {TARGET_DIR}/.env")
@@ -109,10 +120,10 @@ QDRANT_PORT=6333
         # 5. Spin up Docker containers
         print("\nStarting database services (PostgreSQL and Qdrant) via Docker Compose...")
         # Restart containers to ensure no locks are held on database folders (resolves RocksDB 500 errors)
-        success, _ = run_ssh_command(ssh, f"cd {TARGET_DIR} && docker compose down && docker compose up -d")
+        success, _ = run_ssh_command(ssh, f"cd {TARGET_DIR} && docker compose down && docker compose up -d --build")
         if not success:
             print("docker compose command failed. Retrying with legacy docker-compose...")
-            run_ssh_command(ssh, f"cd {TARGET_DIR} && docker-compose down && docker-compose up -d")
+            run_ssh_command(ssh, f"cd {TARGET_DIR} && docker-compose down && docker-compose up -d --build")
             
         # 6. Check if containers are running
         run_ssh_command(ssh, "docker ps")

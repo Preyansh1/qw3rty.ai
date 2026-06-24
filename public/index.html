@@ -424,6 +424,369 @@
       #loader { display: none; }
       #main { opacity: 1 !important; }
     }
+
+    /* ─── PORTAL NAVIGATION ─── */
+    .portal-header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1.5rem 2.5rem;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.8), transparent);
+    }
+
+    .portal-btn {
+      background: transparent;
+      color: var(--cyan);
+      border: 1px solid var(--border);
+      padding: 0.6rem 1.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      letter-spacing: 0.05em;
+      border-radius: 4px;
+      box-shadow: 0 0 10px rgba(0, 255, 209, 0.05);
+      transition: all 0.3s ease;
+    }
+
+    .portal-btn:hover {
+      background: rgba(0, 255, 209, 0.1);
+      border-color: var(--cyan);
+      box-shadow: 0 0 20px rgba(0, 255, 209, 0.25);
+      color: var(--white);
+      text-shadow: 0 0 5px var(--cyan);
+    }
+
+    /* ─── AUTHENTICATION MODAL ─── */
+    .auth-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(12px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.4s ease, visibility 0.4s ease;
+    }
+
+    .auth-overlay.open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .auth-container {
+      background: rgba(10, 10, 10, 0.95);
+      border: 1px solid var(--border);
+      width: min(480px, 90vw);
+      border-radius: 12px;
+      padding: 2.5rem;
+      position: relative;
+      box-shadow: 0 0 35px rgba(0, 255, 209, 0.08);
+      font-family: var(--font-mono);
+    }
+
+    .auth-container::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 3px;
+      background: linear-gradient(90deg, var(--cyan), var(--purple), var(--magenta));
+      border-top-left-radius: 12px;
+      border-top-right-radius: 12px;
+    }
+
+    .auth-close {
+      position: absolute;
+      top: 1.5rem;
+      right: 1.5rem;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 1.2rem;
+      transition: color 0.3s;
+      cursor: none;
+    }
+
+    .auth-close:hover {
+      color: var(--cyan);
+    }
+
+    .auth-panel {
+      display: none;
+    }
+
+    .auth-panel.active {
+      display: block;
+      animation: panelFadeIn 0.4s ease forwards;
+    }
+
+    @keyframes panelFadeIn {
+      from { opacity: 0; transform: translateY(15px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .auth-title {
+      font-family: var(--font-display);
+      font-size: 1.8rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.5rem;
+      color: var(--white);
+      text-shadow: 0 0 10px rgba(255, 255, 255, 0.1);
+    }
+
+    .auth-subtitle {
+      color: var(--muted);
+      font-size: 0.8rem;
+      margin-bottom: 2rem;
+    }
+
+    .auth-form {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .input-group label {
+      font-size: 0.75rem;
+      color: var(--cyan);
+      letter-spacing: 0.05em;
+    }
+
+    .input-group input {
+      background: rgba(0, 0, 0, 0.5);
+      border: 1px solid var(--border);
+      color: var(--white);
+      padding: 0.75rem 1rem;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      transition: border-color 0.3s, box-shadow 0.3s;
+    }
+
+    .input-group input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 15px rgba(0, 255, 209, 0.15);
+      outline: none;
+    }
+
+    .auth-submit-btn {
+      background: transparent;
+      color: var(--cyan);
+      border: 1px solid var(--cyan);
+      padding: 0.8rem;
+      border-radius: 6px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      box-shadow: 0 0 15px rgba(0, 255, 209, 0.1);
+      transition: all 0.3s ease;
+      font-family: var(--font-mono);
+    }
+
+    .auth-submit-btn:hover {
+      background: var(--cyan);
+      color: var(--black);
+      box-shadow: 0 0 25px rgba(0, 255, 209, 0.35);
+    }
+
+    /* ─── OAUTH INTEGRATIONS ─── */
+    .oauth-divider {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      color: var(--muted);
+      font-size: 0.7rem;
+      margin: 1.5rem 0;
+    }
+
+    .oauth-divider::before, .oauth-divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .oauth-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    .oauth-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--white);
+      padding: 0.65rem;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      font-size: 0.75rem;
+      transition: border-color 0.3s, background 0.3s;
+      font-family: var(--font-mono);
+    }
+
+    .oauth-btn:hover {
+      border-color: var(--cyan);
+      background: rgba(0, 255, 209, 0.05);
+    }
+
+    .oauth-btn svg {
+      width: 14px;
+      height: 14px;
+      fill: currentColor;
+    }
+
+    /* ─── LINKS ─── */
+    .auth-links {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-top: 1.5rem;
+    }
+
+    .auth-link {
+      color: var(--cyan);
+      transition: text-shadow 0.3s;
+    }
+
+    .auth-link:hover {
+      text-shadow: 0 0 5px var(--cyan);
+    }
+
+    /* ─── OPERATOR DASHBOARD ─── */
+    .dashboard-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 500;
+      background: var(--black);
+      display: none;
+      padding: 3rem;
+      overflow-y: auto;
+      font-family: var(--font-mono);
+    }
+
+    .dashboard-overlay.open {
+      display: block;
+      animation: panelFadeIn 0.5s ease forwards;
+    }
+
+    .dashboard-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1.5rem;
+      margin-bottom: 2.5rem;
+    }
+
+    .dashboard-title {
+      font-family: var(--font-display);
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--cyan);
+      text-shadow: 0 0 10px rgba(0, 255, 209, 0.2);
+    }
+
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 2rem;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 900px) {
+      .dashboard-grid { grid-template-columns: 1fr; }
+    }
+
+    .dashboard-card {
+      background: rgba(10, 10, 10, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2rem;
+      position: relative;
+      box-shadow: 0 0 15px rgba(0, 255, 209, 0.02);
+    }
+
+    .dashboard-card-title {
+      color: var(--cyan);
+      font-size: 1rem;
+      font-weight: 600;
+      border-bottom: 1px solid rgba(0, 255, 209, 0.1);
+      padding-bottom: 0.75rem;
+      margin-bottom: 1.5rem;
+      letter-spacing: 0.05em;
+    }
+
+    .profile-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .profile-table tr {
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .profile-table td {
+      padding: 0.85rem 0;
+      font-size: 0.85rem;
+    }
+
+    .profile-table td.label {
+      color: var(--muted);
+      width: 35%;
+    }
+
+    .profile-table td.value {
+      color: var(--white);
+    }
+
+    .action-row {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+      margin-top: 1rem;
+    }
+
+    .console-log {
+      background: #050505;
+      border: 1px solid var(--border);
+      color: #00FF55;
+      padding: 1.5rem;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      height: 320px;
+      overflow-y: auto;
+      line-height: 1.6;
+    }
+
+    .alert-error {
+      color: var(--magenta) !important;
+      text-shadow: 0 0 5px var(--magenta);
+    }
+
+    .alert-success {
+      color: #00FF55 !important;
+      text-shadow: 0 0 5px #00FF55;
+    }
   </style>
 </head>
 <body>
@@ -447,7 +810,13 @@
   <!-- Main -->
   <div id="main">
 
-
+    <!-- Header -->
+    <header class="portal-header">
+      <div class="logo-text" style="font-family: var(--font-mono); font-size: 0.9rem; font-weight: 700; color: var(--white); letter-spacing: 0.1em;">
+        QW3RTY//SEC_GRID
+      </div>
+      <button class="portal-btn interactive" id="connectBtn">CONNECT OPERATOR</button>
+    </header>
 
     <!-- Hero -->
     <section class="hero" id="hero">
@@ -477,6 +846,302 @@
         </a>
       </div>
     </footer>
+  </div>
+
+  <!-- Authentication Overlay -->
+  <div class="auth-overlay" id="authOverlay">
+    <div class="auth-container">
+      <button class="auth-close" id="authCloseBtn">×</button>
+
+      <!-- Panel 1: Login -->
+      <div class="auth-panel active" id="loginPanel">
+        <h2 class="auth-title">OPERATOR SIGN-IN</h2>
+        <p class="auth-subtitle">Establish secure session tunnel to qw3rty.ai</p>
+        <form class="auth-form" id="loginForm">
+          <div class="input-group">
+            <label for="loginIdentifier">EMAIL OR USERNAME</label>
+            <input type="text" id="loginIdentifier" placeholder="operator@qw3rty.ai" required />
+          </div>
+          <div class="input-group">
+            <label for="loginPassword">ENCRYPTION KEY (PASSWORD)</label>
+            <input type="password" id="loginPassword" placeholder="••••••••••••" required />
+          </div>
+          <div id="loginMessage" style="font-size:0.75rem; min-height:1.2em;"></div>
+          <button type="submit" class="auth-submit-btn interactive">INITIATE SESSION</button>
+        </form>
+
+        <div class="oauth-divider">OR FEDERATED AUTH</div>
+        <div class="oauth-grid">
+          <button class="oauth-btn interactive" id="googleLoginBtn">
+            <svg viewBox="0 0 24 24"><path d="M12.24 10.285V13.4h6.887c-.275 1.565-1.88 4.604-6.887 4.604-4.33 0-7.859-3.578-7.859-8s3.53-8 7.859-8c2.46 0 4.105 1.025 5.047 1.926l2.427-2.334C17.955 2.192 15.34 1 12.24 1 6.033 1 12.24s5.033 11.24 11.24 11.24c6.478 0 10.793-4.537 10.793-10.977 0-.746-.08-1.32-.176-1.718H12.24z"/></svg>
+            Google
+          </button>
+          <button class="oauth-btn interactive" id="githubLoginBtn">
+            <svg viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.395-.135-.345-.72-1.395-1.23-1.875-.42-.45-1.02-.765-1.02-1.485 0-.825.675-1.575 1.875-1.575 1.08 0 1.785.99 2.04 1.515 1.08 1.845 2.805 1.32 3.495.99.105-.78.42-1.32.765-1.62-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+            GitHub
+          </button>
+        </div>
+
+        <div class="auth-links">
+          <span>Need access? <a href="#" class="auth-link interactive" id="goToRegisterLink">Deploy Operator</a></span>
+          <a href="#" class="auth-link interactive" id="goToRecoveryLink">Recover Key</a>
+        </div>
+        <div style="margin-top:1.2rem; text-align:center;">
+          <a href="#" class="auth-link interactive" id="goToRevertLink" style="font-size:0.75rem; color:var(--magenta);">Hijacked? Revert Email Change</a>
+        </div>
+      </div>
+
+      <!-- Panel 2: Register -->
+      <div class="auth-panel" id="registerPanel">
+        <h2 class="auth-title">DEPLOY OPERATOR</h2>
+        <p class="auth-subtitle">Initialize your credentials on the security grid</p>
+        <form class="auth-form" id="registerForm">
+          <div class="input-group">
+            <label for="regName">FULL NAME</label>
+            <input type="text" id="regName" placeholder="Ghost In The Shell" required />
+          </div>
+          <div class="input-group">
+            <label for="regEmail">EMAIL ADDRESS</label>
+            <input type="email" id="regEmail" placeholder="operator@qw3rty.ai" required />
+          </div>
+          <div class="input-group">
+            <label for="regUsername">OPERATOR HANDLE (USERNAME)</label>
+            <input type="text" id="regUsername" placeholder="cyberpunk_99" required />
+          </div>
+          <div class="input-group">
+            <label for="regPassword">ENCRYPTION KEY (PASSWORD)</label>
+            <input type="password" id="regPassword" placeholder="Minimum 8 characters" required />
+          </div>
+          <div id="registerMessage" style="font-size:0.75rem; min-height:1.2em;"></div>
+          <button type="submit" class="auth-submit-btn interactive">REGISTER AGENT</button>
+        </form>
+        <div class="auth-links">
+          <span>Already registered? <a href="#" class="auth-link interactive" id="goToLoginLink">Sign In</a></span>
+        </div>
+      </div>
+
+      <!-- Panel 3: MFA Challenge -->
+      <div class="auth-panel" id="mfaPanel">
+        <h2 class="auth-title">MFA VERIFICATION</h2>
+        <p class="auth-subtitle">A multi-factor auth challenge is required to access core</p>
+        <form class="auth-form" id="mfaForm">
+          <div class="input-group">
+            <label for="mfaCode">6-DIGIT OTP OR BACKUP CODE</label>
+            <input type="text" id="mfaCode" placeholder="000000 / backup_..." required autocomplete="off" />
+          </div>
+          <div id="mfaMessage" style="font-size:0.75rem; min-height:1.2em;"></div>
+          <button type="submit" class="auth-submit-btn interactive">TRANSMIT CODE</button>
+        </form>
+        <div class="auth-links">
+          <a href="#" class="auth-link interactive" id="mfaBackToLogin">Back to Sign In</a>
+        </div>
+      </div>
+
+      <!-- Panel 4: Recovery (Request and Reset) -->
+      <div class="auth-panel" id="recoveryPanel">
+        <h2 class="auth-title">SECURE KEY RECOVERY</h2>
+        <p class="auth-subtitle">Recover access to your operator profile</p>
+        
+        <!-- Step 1: Request Token -->
+        <form class="auth-form" id="recoveryRequestForm">
+          <div class="input-group">
+            <label for="recoveryIdentifier">USERNAME OR EMAIL</label>
+            <input type="text" id="recoveryIdentifier" placeholder="operator@qw3rty.ai" required />
+          </div>
+          <div id="recoveryRequestMessage" style="font-size:0.75rem; min-height:1.2em;"></div>
+          <button type="submit" class="auth-submit-btn interactive">GENERATE RECOVERY TOKEN</button>
+        </form>
+
+        <!-- Step 2: Use Token (Hidden initially) -->
+        <form class="auth-form" id="recoveryResetForm" style="display:none; margin-top:1.5rem;">
+          <div class="input-group">
+            <label for="recoveryToken">RECOVERY TOKEN</label>
+            <input type="text" id="recoveryToken" placeholder="Paste generated token" required />
+          </div>
+          <div class="input-group">
+            <label for="recoveryNewPassword">NEW ENCRYPTION KEY (PASSWORD)</label>
+            <input type="password" id="recoveryNewPassword" placeholder="Minimum 8 characters" required />
+          </div>
+          <div id="recoveryResetMessage" style="font-size:0.75rem; min-height:1.2em;"></div>
+          <button type="submit" class="auth-submit-btn interactive">RESET PASSWORD</button>
+        </form>
+
+        <div class="auth-links">
+          <a href="#" class="auth-link interactive" id="recoveryBackToLogin">Back to Sign In</a>
+        </div>
+      </div>
+
+      <!-- Panel 5: Revert Email Hijack -->
+      <div class="auth-panel" id="revertPanel">
+        <h2 class="auth-title">REVERT HIJACKED EMAIL</h2>
+        <p class="auth-subtitle">Emergency restoration of your operator account</p>
+        <form class="auth-form" id="revertForm">
+          <div class="input-group">
+            <label for="revertToken">EMAIL REVERSION TOKEN</label>
+            <input type="text" id="revertToken" placeholder="Paste email revert token" required />
+          </div>
+          <div id="revertMessage" style="font-size:0.75rem; min-height:1.2em;"></div>
+          <button type="submit" class="auth-submit-btn interactive">REVERT EMAIL & LOCK ACCOUNT</button>
+        </form>
+        <div class="auth-links">
+          <a href="#" class="auth-link interactive" id="revertBackToLogin">Back to Sign In</a>
+        </div>
+      </div>
+
+      <!-- Panel 6: Restore Inactive Account -->
+      <div class="auth-panel" id="restorePanel">
+        <h2 class="auth-title">RESTORE PROFILE</h2>
+        <p class="auth-subtitle">Recover a soft-deleted operator profile (30-day grace)</p>
+        <form class="auth-form" id="restoreForm">
+          <div class="input-group">
+            <label for="restoreIdentifier">USERNAME OR EMAIL</label>
+            <input type="text" id="restoreIdentifier" readonly />
+          </div>
+          <div class="input-group">
+            <label for="restorePassword">ENCRYPTION KEY (PASSWORD)</label>
+            <input type="password" id="restorePassword" placeholder="••••••••••••" required />
+          </div>
+          <div id="restoreMessage" style="font-size:0.75rem; min-height:1.2em;"></div>
+          <button type="submit" class="auth-submit-btn interactive">RESTORE ACCOUNT</button>
+        </form>
+        <div class="auth-links">
+          <a href="#" class="auth-link interactive" id="restoreBackToLogin">Cancel</a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Operator Dashboard -->
+  <div class="dashboard-overlay" id="dashboardOverlay">
+    <div class="dashboard-header">
+      <h1 class="dashboard-title">OPERATOR//CORE_CONTROL</h1>
+      <button class="portal-btn interactive" id="logoutBtn">DISCONNECT SESSION</button>
+    </div>
+
+    <div class="dashboard-grid">
+      <!-- Left Column: Profile & Settings -->
+      <div style="display:flex; flex-direction:column; gap:2rem;">
+        
+        <!-- Profile Card -->
+        <div class="dashboard-card">
+          <h2 class="dashboard-card-title">OPERATOR PROFILE</h2>
+          <table class="profile-table">
+            <tr style="border:none;">
+              <td colspan="2" style="text-align:center; padding-bottom:1rem;">
+                <img id="profileAvatar" src="" style="width:80px; height:80px; border-radius:50%; border:2px solid var(--cyan); display:none; margin:0 auto;" />
+              </td>
+            </tr>
+            <tr>
+              <td class="label">OPERATOR ID</td>
+              <td class="value" id="profileId" style="font-size:0.75rem; word-break:break-all;">-</td>
+            </tr>
+            <tr>
+              <td class="label">HANDLE</td>
+              <td class="value" id="profileUsername">-</td>
+            </tr>
+            <tr>
+              <td class="label">NAME</td>
+              <td class="value" id="profileName">-</td>
+            </tr>
+            <tr>
+              <td class="label">EMAIL</td>
+              <td class="value" id="profileEmail">-</td>
+            </tr>
+            <tr>
+              <td class="label">SECURITY ROLE</td>
+              <td class="value" id="profileRole">-</td>
+            </tr>
+            <tr>
+              <td class="label">MFA STATUS</td>
+              <td class="value" id="profileMfaStatus">-</td>
+            </tr>
+          </table>
+          <div class="action-row">
+            <button class="portal-btn interactive" id="deleteAccountBtn" style="color:var(--magenta); border-color:rgba(255, 45, 120, 0.3); font-size:0.75rem; margin-top:1rem;">DEACTIVATE OPERATOR PROFILE (SOFT DELETE)</button>
+          </div>
+        </div>
+
+        <!-- Security / MFA Setup Card -->
+        <div class="dashboard-card">
+          <h2 class="dashboard-card-title">MFA SETTINGS</h2>
+          
+          <div id="mfaActiveState" style="display:none;">
+            <p style="font-size:0.8rem; margin-bottom:1rem; color:#00FF55;">✓ TOTP Multi-factor authentication is active on this session.</p>
+            <button class="portal-btn interactive" id="disableMfaBtn" style="color:var(--magenta); border-color:rgba(255, 45, 120, 0.3);">DISABLE MFA</button>
+          </div>
+
+          <div id="mfaInactiveState" style="display:none;">
+            <p style="font-size:0.8rem; margin-bottom:1.25rem;">Multi-factor authentication (TOTP) is disabled. Activate it to secure your session tunnel.</p>
+            <button class="portal-btn interactive" id="setupMfaBtn">INITIATE MFA CONFIG</button>
+            
+            <div id="mfaConfigSteps" style="display:none; margin-top:1.5rem; border-top:1px solid rgba(0,255,209,0.1); padding-top:1.5rem;">
+              <p style="font-size:0.75rem; margin-bottom:1rem; line-height:1.4;">
+                1. Add manual key in your Authenticator app (e.g. Google Authenticator):<br/>
+                <span style="font-weight:700; color:var(--cyan); font-family:var(--font-mono); word-break:break-all; font-size:0.85rem;" id="mfaSecretDisplay"></span>
+              </p>
+              
+              <!-- Backup Codes Display -->
+              <div style="background:rgba(0,0,0,0.4); border:1px solid var(--border); padding:0.8rem; border-radius:4px; margin-bottom:1.5rem;">
+                <p style="font-size:0.7rem; color:var(--magenta); margin-bottom:0.5rem; font-weight:700;">!! SAVE THESE ONCE-ONLY BACKUP CODES !!</p>
+                <div id="mfaBackupCodesDisplay" style="font-family:var(--font-mono); font-size:0.7rem; display:grid; grid-template-columns:1fr 1fr; gap:0.3rem;"></div>
+              </div>
+
+              <div class="input-group" style="margin-bottom:1rem;">
+                <label for="mfaVerifyCode">2. ENTER 6-DIGIT CODE TO CONFIRM</label>
+                <input type="text" id="mfaVerifyCode" placeholder="000000" maxlength="6" autocomplete="off" />
+              </div>
+              <div id="mfaConfirmMessage" style="font-size:0.75rem; min-height:1.2em; margin-bottom:0.8rem;"></div>
+              <div style="display:flex; gap:1rem;">
+                <button class="portal-btn interactive" id="confirmMfaBtn" style="flex:1;">CONFIRM & SAVE</button>
+                <button class="portal-btn interactive" id="cancelMfaBtn" style="color:var(--muted); border-color:var(--border);">CANCEL</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Right Column: Database Playground & Audit logs -->
+      <div style="display:flex; flex-direction:column; gap:2rem;">
+        
+        <!-- Email Management Card -->
+        <div class="dashboard-card">
+          <h2 class="dashboard-card-title">EMAIL GRID SETTINGS (TEST REVERSION)</h2>
+          <form class="auth-form" id="changeEmailForm">
+            <div class="input-group">
+              <label for="newEmailInput">CHANGE PROFILE EMAIL</label>
+              <input type="email" id="newEmailInput" placeholder="new_operator@qw3rty.ai" required />
+            </div>
+            <div id="changeEmailMessage" style="font-size:0.75rem; min-height:1.2em;"></div>
+            <button type="submit" class="portal-btn interactive">INITIATE EMAIL CHANGE</button>
+          </form>
+
+          <div id="revertTokenDisplayCard" style="display:none; margin-top:1.5rem; background:rgba(255, 45, 120, 0.05); border:1px solid rgba(255, 45, 120, 0.2); padding:1rem; border-radius:6px;">
+            <p style="font-size:0.75rem; color:var(--magenta); margin-bottom:0.5rem; font-weight:700;">⚠ SIMULATED HIJACK TOKEN RECEIVED!</p>
+            <p style="font-size:0.7rem; line-height:1.4; margin-bottom:0.8rem;">
+              To test the <strong>Email Hijack Reversion protection</strong>, copy the reversion token below, log out, click "Hijacked? Revert Email Change", and paste this token:
+            </p>
+            <input type="text" id="simulatedRevertToken" readonly style="width:100%; padding:0.5rem; background:#000; border:1px solid var(--magenta); color:var(--magenta); font-family:var(--font-mono); font-size:0.7rem; text-align:center; border-radius:4px;" />
+          </div>
+
+          <!-- Email Revert History list -->
+          <div style="margin-top:1.5rem;">
+            <h3 style="font-size:0.75rem; color:var(--cyan); margin-bottom:0.5rem;">EMAIL AUDIT GRID</h3>
+            <div id="emailHistoryList" style="font-size:0.7rem; display:flex; flex-direction:column; gap:0.4rem;"></div>
+          </div>
+        </div>
+
+        <!-- Live DB Audit Logs Card -->
+        <div class="dashboard-card" style="flex:1; display:flex; flex-direction:column;">
+          <h2 class="dashboard-card-title">SYS_AUDIT_LOG_STREAM</h2>
+          <div class="console-log" id="auditLogStream" style="flex:1; max-height: 350px;">
+            Establishing connection to database audit grid...
+          </div>
+        </div>
+
+      </div>
+    </div>
   </div>
 
   <script>
@@ -864,6 +1529,536 @@
       setTimeout(tick, 1800);
     }
 
+    /* ═══════════════════════════════════════
+       AUTHENTICATION & PLAYGROUND CONTROLLERS
+       ═══════════════════════════════════════ */
+    let mfaTempToken = null;
+    let currentMfaSecret = null;
+    let currentMfaBackupCodes = [];
+
+    // Panel Management
+    function showPanel(panelId) {
+      document.querySelectorAll('.auth-panel').forEach(p => p.classList.remove('active'));
+      const target = document.getElementById(panelId);
+      if (target) {
+        target.classList.add('active');
+        // Clear message logs
+        const msgDivs = target.querySelectorAll('[id$="Message"], [id$="Msg"]');
+        msgDivs.forEach(d => { d.textContent = ''; d.className = ''; });
+      }
+    }
+
+    function showMsg(elId, text, type) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      el.textContent = text;
+      el.className = type === 'success' ? 'alert-success' : 'alert-error';
+    }
+
+    // Modal Toggles
+    const authOverlay = document.getElementById('authOverlay');
+    const connectBtn = document.getElementById('connectBtn');
+    const authCloseBtn = document.getElementById('authCloseBtn');
+
+    connectBtn.addEventListener('click', () => {
+      // If already logged in (open dashboard), toggle dashboard
+      if (document.getElementById('dashboardOverlay').classList.contains('open')) {
+        document.getElementById('dashboardOverlay').classList.remove('open');
+        connectBtn.textContent = 'CONNECT OPERATOR';
+        return;
+      }
+      
+      // Attempt silent auth check first. If valid, open dashboard.
+      fetch('/api/auth/profile')
+        .then(res => {
+          if (res.ok) {
+            loadProfile();
+          } else {
+            showPanel('loginPanel');
+            authOverlay.classList.add('open');
+          }
+        })
+        .catch(() => {
+          showPanel('loginPanel');
+          authOverlay.classList.add('open');
+        });
+    });
+
+    authCloseBtn.addEventListener('click', () => {
+      authOverlay.classList.remove('open');
+    });
+
+    // Navigation Links between Auth forms
+    document.getElementById('goToRegisterLink').addEventListener('click', (e) => { e.preventDefault(); showPanel('registerPanel'); });
+    document.getElementById('goToLoginLink').addEventListener('click', (e) => { e.preventDefault(); showPanel('loginPanel'); });
+    document.getElementById('goToRecoveryLink').addEventListener('click', (e) => { e.preventDefault(); showPanel('recoveryPanel'); document.getElementById('recoveryResetForm').style.display = 'none'; document.getElementById('recoveryRequestForm').style.display = 'block'; });
+    document.getElementById('goToRevertLink').addEventListener('click', (e) => { e.preventDefault(); showPanel('revertPanel'); });
+    document.getElementById('mfaBackToLogin').addEventListener('click', (e) => { e.preventDefault(); showPanel('loginPanel'); });
+    document.getElementById('recoveryBackToLogin').addEventListener('click', (e) => { e.preventDefault(); showPanel('loginPanel'); });
+    document.getElementById('revertBackToLogin').addEventListener('click', (e) => { e.preventDefault(); showPanel('loginPanel'); });
+    document.getElementById('restoreBackToLogin').addEventListener('click', (e) => { e.preventDefault(); showPanel('loginPanel'); });
+
+    // OAuth Handlers
+    document.getElementById('googleLoginBtn').addEventListener('click', () => {
+      window.location.href = '/api/auth/oauth/google';
+    });
+    document.getElementById('githubLoginBtn').addEventListener('click', () => {
+      window.location.href = '/api/auth/oauth/github';
+    });
+
+    // Form Submissions
+    
+    // Login
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const identifier = document.getElementById('loginIdentifier').value;
+      const password = document.getElementById('loginPassword').value;
+      showMsg('loginMessage', 'Transmitting authentication request...', 'success');
+
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ identifier, password })
+        });
+        const data = await res.json();
+
+        if (res.status === 202 && data.status === 'inactive') {
+          // Account is soft deleted. Switch to restore panel.
+          showPanel('restorePanel');
+          document.getElementById('restoreIdentifier').value = identifier;
+          showMsg('restoreMessage', 'Account soft-deleted. Provide password to restore.', 'error');
+          return;
+        }
+
+        if (!res.ok) {
+          showMsg('loginMessage', data.error || 'Login failed', 'error');
+          return;
+        }
+
+        if (data.status === 'mfa_required') {
+          mfaTempToken = data.tempToken;
+          showPanel('mfaPanel');
+        } else if (data.status === 'success') {
+          authOverlay.classList.remove('open');
+          loadProfile();
+        }
+      } catch (err) {
+        showMsg('loginMessage', 'Network connection timed out.', 'error');
+      }
+    });
+
+    // Register
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('regName').value;
+      const email = document.getElementById('regEmail').value;
+      const username = document.getElementById('regUsername').value;
+      const password = document.getElementById('regPassword').value;
+      showMsg('registerMessage', 'Registering operator handle...', 'success');
+
+      try {
+        const res = await fetch('/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, email, username, password })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          showMsg('registerMessage', 'Operator registration complete. Access granted.', 'success');
+          setTimeout(() => {
+            showPanel('loginPanel');
+            document.getElementById('loginIdentifier').value = username;
+          }, 1500);
+        } else {
+          showMsg('registerMessage', data.error || 'Registration failed', 'error');
+        }
+      } catch (err) {
+        showMsg('registerMessage', 'Failed to transmit registration request.', 'error');
+      }
+    });
+
+    // MFA Verify
+    document.getElementById('mfaForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const code = document.getElementById('mfaCode').value;
+      showMsg('mfaMessage', 'Validating key sequence...', 'success');
+
+      try {
+        const res = await fetch('/api/auth/mfa/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code, tempToken: mfaTempToken })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          authOverlay.classList.remove('open');
+          loadProfile();
+        } else {
+          showMsg('mfaMessage', data.error || 'Invalid code sequence.', 'error');
+        }
+      } catch (err) {
+        showMsg('mfaMessage', 'Failed to connect to verification grid.', 'error');
+      }
+    });
+
+    // Recovery Request
+    document.getElementById('recoveryRequestForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const identifier = document.getElementById('recoveryIdentifier').value;
+      showMsg('recoveryRequestMessage', 'Processing request...', 'success');
+
+      try {
+        const res = await fetch('/api/auth/recovery/request', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ identifier })
+        });
+        const data = await res.json();
+        if (res.ok && data.token) {
+          showMsg('recoveryRequestMessage', 'Recovery token generated successfully.', 'success');
+          // Display the reset form
+          document.getElementById('recoveryRequestForm').style.display = 'none';
+          document.getElementById('recoveryResetForm').style.display = 'block';
+          document.getElementById('recoveryToken').value = data.token;
+          showMsg('recoveryResetMessage', 'Simulated Link: Token filled automatically.', 'success');
+        } else {
+          showMsg('recoveryRequestMessage', 'Failed to find operator or profile.', 'error');
+        }
+      } catch (err) {
+        showMsg('recoveryRequestMessage', 'Grid error during recovery.', 'error');
+      }
+    });
+
+    // Recovery Reset
+    document.getElementById('recoveryResetForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const token = document.getElementById('recoveryToken').value;
+      const newPassword = document.getElementById('recoveryNewPassword').value;
+      showMsg('recoveryResetMessage', 'Overwriting encryption keys...', 'success');
+
+      try {
+        const res = await fetch('/api/auth/recovery/reset', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token, newPassword })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          showMsg('recoveryResetMessage', 'Encryption key reset successful. Try logging in.', 'success');
+          setTimeout(() => {
+            showPanel('loginPanel');
+          }, 1500);
+        } else {
+          showMsg('recoveryResetMessage', data.error || 'Reset failed.', 'error');
+        }
+      } catch (err) {
+        showMsg('recoveryResetMessage', 'Failed to reach recovery module.', 'error');
+      }
+    });
+
+    // Email Hijack Revert
+    document.getElementById('revertForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const revertToken = document.getElementById('revertToken').value;
+      showMsg('revertMessage', 'Invoking revert sequence...', 'success');
+
+      try {
+        const res = await fetch('/api/auth/email/revert', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ revertToken })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          showMsg('revertMessage', `SUCCESS: Restored email to ${data.email}. Account locked for 24h for operator safety.`, 'success');
+          setTimeout(() => {
+            showPanel('loginPanel');
+          }, 4000);
+        } else {
+          showMsg('revertMessage', data.error || 'Reversion token invalid/expired.', 'error');
+        }
+      } catch (err) {
+        showMsg('revertMessage', 'Failed to connect to email reversion controller.', 'error');
+      }
+    });
+
+    // Restore Soft Deleted Account
+    document.getElementById('restoreForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const identifier = document.getElementById('restoreIdentifier').value;
+      const password = document.getElementById('restorePassword').value;
+      showMsg('restoreMessage', 'Restoring operator account...', 'success');
+
+      try {
+        const res = await fetch('/api/auth/account/restore', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ identifier, password })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          showMsg('restoreMessage', 'Profile restored successfully! You may now sign in.', 'success');
+          setTimeout(() => {
+            showPanel('loginPanel');
+            document.getElementById('loginPassword').value = '';
+          }, 1500);
+        } else {
+          showMsg('restoreMessage', data.error || 'Restoration failed.', 'error');
+        }
+      } catch (err) {
+        showMsg('restoreMessage', 'Failed to connect to restore gateway.', 'error');
+      }
+    });
+
+    // Profile & Dashboard Controller
+    async function loadProfile(silent = false) {
+      try {
+        const res = await fetch('/api/auth/profile');
+        if (!res.ok) {
+          if (!silent) {
+            connectBtn.textContent = 'CONNECT OPERATOR';
+            document.getElementById('dashboardOverlay').classList.remove('open');
+          }
+          return;
+        }
+
+        const data = await res.json();
+
+        // Populate fields
+        document.getElementById('profileId').textContent = data.id;
+        document.getElementById('profileUsername').textContent = data.username;
+        document.getElementById('profileName').textContent = data.name || 'Not configured';
+        document.getElementById('profileEmail').textContent = data.email;
+        document.getElementById('profileRole').textContent = data.role.toUpperCase();
+
+        const avatarImg = document.getElementById('profileAvatar');
+        if (data.avatarUrl) {
+          avatarImg.src = data.avatarUrl;
+          avatarImg.style.display = 'block';
+        } else {
+          avatarImg.style.display = 'none';
+        }
+
+        // MFA details
+        const isMfaActive = data.mfa && data.mfa.some(m => m.enabled && m.type === 'totp');
+        const mfaStatusCell = document.getElementById('profileMfaStatus');
+        mfaStatusCell.textContent = isMfaActive ? 'ACTIVE (TOTP)' : 'DISABLED';
+        mfaStatusCell.style.color = isMfaActive ? '#00FF55' : 'var(--magenta)';
+
+        if (isMfaActive) {
+          document.getElementById('mfaActiveState').style.display = 'block';
+          document.getElementById('mfaInactiveState').style.display = 'none';
+        } else {
+          document.getElementById('mfaActiveState').style.display = 'none';
+          document.getElementById('mfaInactiveState').style.display = 'block';
+          document.getElementById('mfaConfigSteps').style.display = 'none';
+        }
+
+        // Email revert history
+        const emailList = document.getElementById('emailHistoryList');
+        emailList.innerHTML = '';
+        if (data.emailHistory && data.emailHistory.length > 0) {
+          data.emailHistory.forEach(h => {
+            const dateStr = new Date(h.created_at).toLocaleString();
+            const item = document.createElement('div');
+            item.style.borderBottom = '1px solid rgba(255,255,255,0.05)';
+            item.style.padding = '0.3rem 0';
+            item.innerHTML = `<span style="color:var(--muted);">${dateStr}</span><br/><span style="color:var(--magenta);">${h.old_email}</span> ➔ <span style="color:#00FF55;">${h.new_email}</span>`;
+            emailList.appendChild(item);
+          });
+        } else {
+          emailList.innerHTML = '<div style="color:var(--muted)">No email update history found.</div>';
+        }
+
+        // Audit logs console
+        const consoleLog = document.getElementById('auditLogStream');
+        consoleLog.innerHTML = '';
+        if (data.auditLogs && data.auditLogs.length > 0) {
+          data.auditLogs.forEach(l => {
+            const dateStr = new Date(l.created_at).toLocaleTimeString();
+            const line = document.createElement('div');
+            line.style.marginBottom = '0.4rem';
+            
+            let color = '#ffffff';
+            if (l.action.includes('success') || l.action.includes('reverted')) color = '#00FF55';
+            if (l.action.includes('failed') || l.action.includes('locked') || l.action.includes('delete')) color = 'var(--magenta)';
+            
+            line.innerHTML = `[${dateStr}] <span style="color:var(--cyan); font-weight:700;">${l.action.toUpperCase()}</span> | Target: ${l.target_resource} | details: <span style="color:${color}">${JSON.stringify(l.details)}</span>`;
+            consoleLog.appendChild(line);
+          });
+        } else {
+          consoleLog.innerHTML = '[NO RECENT AUDIT LOGS FOUND ON DATABASE GRID]';
+        }
+        // Scroll console to bottom
+        consoleLog.scrollTop = consoleLog.scrollHeight;
+
+        // Open Dashboard, hide auth modal
+        document.getElementById('dashboardOverlay').classList.add('open');
+        authOverlay.classList.remove('open');
+        connectBtn.textContent = 'OPERATOR PANEL';
+
+      } catch (err) {
+        console.error('Profile loading error:', err);
+      }
+    }
+
+    // Logout
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      document.getElementById('dashboardOverlay').classList.remove('open');
+      connectBtn.textContent = 'CONNECT OPERATOR';
+      showPanel('loginPanel');
+    });
+
+    // Soft Delete
+    document.getElementById('deleteAccountBtn').addEventListener('click', async () => {
+      const confirmText = 'WARNING: Initiating profile termination will soft-delete your operator profile and revoke all active sessions. You have a 30-day grace period to restore it. Confirm termination?';
+      if (confirm(confirmText)) {
+        const res = await fetch('/api/auth/account/delete', { method: 'POST' });
+        if (res.ok) {
+          alert('Profile terminated. Connection closed.');
+          document.getElementById('dashboardOverlay').classList.remove('open');
+          connectBtn.textContent = 'CONNECT OPERATOR';
+        } else {
+          alert('Termination command rejected.');
+        }
+      }
+    });
+
+    // Change Email
+    document.getElementById('changeEmailForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const newEmail = document.getElementById('newEmailInput').value;
+      showMsg('changeEmailMessage', 'Updating email grid...', 'success');
+
+      try {
+        const res = await fetch('/api/auth/email/change', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ newEmail })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          showMsg('changeEmailMessage', 'Email changed successfully. Security token generated.', 'success');
+          // Display simulated revert token
+          document.getElementById('revertTokenDisplayCard').style.display = 'block';
+          document.getElementById('simulatedRevertToken').value = data.revertToken;
+          document.getElementById('newEmailInput').value = '';
+          loadProfile();
+        } else {
+          showMsg('changeEmailMessage', data.error || 'Failed to update email address.', 'error');
+        }
+      } catch (err) {
+        showMsg('changeEmailMessage', 'Failed to reach email module.', 'error');
+      }
+    });
+
+    // TOTP setup
+    document.getElementById('setupMfaBtn').addEventListener('click', async () => {
+      try {
+        const res = await fetch('/api/auth/mfa/setup', { method: 'POST' });
+        const data = await res.json();
+        
+        currentMfaSecret = data.secret;
+        currentMfaBackupCodes = data.backupCodes;
+
+        document.getElementById('mfaSecretDisplay').textContent = data.secret;
+        
+        const backupCodesContainer = document.getElementById('mfaBackupCodesDisplay');
+        backupCodesContainer.innerHTML = '';
+        data.backupCodes.forEach(code => {
+          const cDiv = document.createElement('div');
+          cDiv.textContent = code;
+          backupCodesContainer.appendChild(cDiv);
+        });
+
+        document.getElementById('mfaConfigSteps').style.display = 'block';
+        document.getElementById('mfaVerifyCode').value = '';
+        document.getElementById('mfaConfirmMessage').textContent = '';
+      } catch (err) {
+        alert('Failed to initialize MFA Setup.');
+      }
+    });
+
+    document.getElementById('cancelMfaBtn').addEventListener('click', () => {
+      document.getElementById('mfaConfigSteps').style.display = 'none';
+    });
+
+    document.getElementById('confirmMfaBtn').addEventListener('click', async () => {
+      const code = document.getElementById('mfaVerifyCode').value;
+      showMsg('mfaConfirmMessage', 'Confirming signature...', 'success');
+
+      try {
+        const res = await fetch('/api/auth/mfa/confirm', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            secret: currentMfaSecret,
+            code,
+            backupCodes: currentMfaBackupCodes
+          })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          showMsg('mfaConfirmMessage', 'TOTP MFA verification successfully linked!', 'success');
+          setTimeout(() => {
+            loadProfile();
+          }, 1000);
+        } else {
+          showMsg('mfaConfirmMessage', data.error || 'Invalid code.', 'error');
+        }
+      } catch (err) {
+        showMsg('mfaConfirmMessage', 'Failed to link TOTP secret key.', 'error');
+      }
+    });
+
+    // Disable MFA
+    document.getElementById('disableMfaBtn').addEventListener('click', async () => {
+      if (confirm('Are you sure you want to disable Multi-factor authentication? This reduces your account security level.')) {
+        const res = await fetch('/api/auth/mfa/disable', { method: 'POST' });
+        if (res.ok) {
+          loadProfile();
+        } else {
+          alert('Disable MFA command rejected.');
+        }
+      }
+    });
+
+    // Check query params on page load for oauth returns
+    function checkSessionOnInit() {
+      const params = new URLSearchParams(window.location.search);
+      
+      const cleanUrl = () => {
+        window.history.replaceState({}, document.title, window.location.pathname);
+      };
+
+      if (params.get('login') === 'success') {
+        cleanUrl();
+        loadProfile();
+        return;
+      }
+
+      if (params.get('mfa_challenge') === '1') {
+        mfaTempToken = params.get('temp_token');
+        cleanUrl();
+        showPanel('mfaPanel');
+        authOverlay.classList.add('open');
+        return;
+      }
+
+      if (params.get('error')) {
+        const err = params.get('error');
+        cleanUrl();
+        alert('Authentication error: ' + err);
+        return;
+      }
+
+      // Silent profile load on page boot
+      loadProfile(true);
+    }
+
+
     function initMainExperience() {
       buildLogo();
       slamLogo();
@@ -876,7 +2071,10 @@
         duration: 1,
         delay: 1.5,
         ease: 'power2.out',
-        onStart: () => document.getElementById('siteFooter').classList.add('visible'),
+        onStart: () => {
+          document.getElementById('siteFooter').classList.add('visible');
+          checkSessionOnInit(); // Check for OAuth callbacks or existing cookie session
+        },
       });
     }
 

@@ -1,14 +1,50 @@
 'use strict';
 
+require('dotenv').config();
 const path = require('path');
+const crypto = require('crypto');
 const express = require('express');
 const helmet = require('helmet');
+const jwt = require('jsonwebtoken');
+const { Pool } = require('pg');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const JWT_SECRET = process.env.JWT_SECRET || 'super_jwt_secret_key_2026';
 
-app.set('trust proxy', 1);
+// ─── POSTGRESQL POOL CONFIG ───
+const pool = new Pool({
+  host: process.env.DB_HOST || '127.0.0.1',
+  port: parseInt(process.env.DB_PORT || '6432'),
+  database: process.env.DB_NAME || 'qw3rty_prod',
+  user: process.env.DB_USER || 'qw3rty_admin',
+  password: process.env.DB_PASSWORD || 'super_secure_pass_2026',
+  ssl: false // pgBouncer connects locally within Docker network
+});
 
+// ─── RLS CONTEXT WRAPPER ───
+async function runInUserContext(userId, callback) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    if (userId) {
+      await client.query(`SET LOCAL app.current_user_id = $1`, [userId]);
+    } else {
+      // Set to a null UUID representation to ensure RLS policies deny access by default
+      await client.query(`SET LOCAL app.current_user_id = '00000000-0000-0000-0000-000000000000'`);
+    }
+    const result = await callback(client);
+    await client.query('COMMIT');
+    return result;
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+// ─── HELMET SECURITY WITH CUSTOM CSP ───
 app.use(helmet({
   contentSecurityPolicy: {
     directives: {
@@ -16,7 +52,7 @@ app.use(helmet({
       scriptSrc: ["'self'", "'unsafe-inline'", 'https://cdnjs.cloudflare.com'],
       styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
       fontSrc: ["'self'", 'https://fonts.gstatic.com'],
-      imgSrc: ["'self'", 'data:'],
+      imgSrc: ["'self'", 'data:', 'https://lh3.googleusercontent.com', 'https://avatars.githubusercontent.com'],
       connectSrc: ["'self'"],
       frameSrc: ["'none'"],
       objectSrc: ["'none'"],
@@ -27,12 +63,766 @@ app.use(helmet({
   crossOriginEmbedderPolicy: false,
 }));
 
+app.use(express.json());
+
+// ─── CUSTOM COOKIE PARSER ───
+app.use((req, res, next) => {
+  req.cookies = {};
+  const cookieHeader = req.headers.cookie;
+  if (cookieHeader) {
+    cookieHeader.split(';').forEach(cookie => {
+      const parts = cookie.split('=');
+      req.cookies[parts[0].trim()] = parts.slice(1).join('=').trim();
+    });
+  }
+  next();
+});
+
+// Cookie helper
+const setSessionCookie = (res, token) => {
+  let cookieStr = `token=${token}; Path=/; HttpOnly; SameSite=Strict`;
+  if (process.env.NODE_ENV === 'production') {
+    cookieStr += '; Secure';
+  }
+  const expires = new Date(Date.now() + 24 * 60 * 60 * 1000);
+  cookieStr += `; Expires=${expires.toUTCString()}`;
+  res.setHeader('Set-Cookie', cookieStr);
+};
+
+const clearSessionCookie = (res) => {
+  res.setHeader('Set-Cookie', 'token=; Path=/; HttpOnly; SameSite=Strict; Expires=Thu, 01 Jan 1970 00:00:00 GMT');
+};
+
+// ─── AUTH MIDDLEWARE ───
+function requireAuth(req, res, next) {
+  const token = req.cookies.token;
+  if (!token) {
+    return res.status(401).json({ error: 'unauthorized_session' });
+  }
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET);
+    req.userId = decoded.userId;
+    next();
+  } catch (err) {
+    return res.status(401).json({ error: 'invalid_or_expired_session' });
+  }
+}
+
+// ─── TOTP/BASE32 CRYPTO HELPERS ───
+function generateBase32Secret(length = 16) {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  let secret = '';
+  const randomBytes = crypto.randomBytes(length);
+  for (let i = 0; i < length; i++) {
+    secret += alphabet[randomBytes[i] % 32];
+  }
+  return secret;
+}
+
+function base32Decode(str) {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  str = str.replace(/=+$/, '').toUpperCase();
+  const length = str.length;
+  let bits = 0;
+  let value = 0;
+  let index = 0;
+  const buffer = Buffer.alloc(Math.floor((length * 5) / 8));
+  for (let i = 0; i < length; i++) {
+    const val = alphabet.indexOf(str[i]);
+    if (val === -1) continue;
+    value = (value << 5) | val;
+    bits += 5;
+    if (bits >= 8) {
+      buffer[index++] = (value >>> (bits - 8)) & 0xff;
+      bits -= 8;
+    }
+  }
+  return buffer;
+}
+
+function generateTOTP(secret, counter) {
+  const key = base32Decode(secret);
+  const buffer = Buffer.alloc(8);
+  buffer.writeBigInt64BE(BigInt(counter), 0);
+  const hmac = crypto.createHmac('sha1', key);
+  hmac.update(buffer);
+  const h = hmac.digest();
+  const offset = h[h.length - 1] & 0x0f;
+  const code = ((h[offset] & 0x7f) << 24) |
+               ((h[offset + 1] & 0xff) << 16) |
+               ((h[offset + 2] & 0xff) << 8) |
+               (h[offset + 3] & 0xff);
+  return (code % 1000000).toString().padStart(6, '0');
+}
+
+function verifyTOTP(secret, code, window = 1) {
+  const currentCounter = Math.floor(Date.now() / 1000 / 30);
+  for (let i = -window; i <= window; i++) {
+    if (generateTOTP(secret, currentCounter + i) === code) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// ─── STATIC ROUTING ───
 app.use(express.static(path.join(__dirname, 'public'), { index: false }));
 
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
+// ─── API AUTH ROUTES ───
+
+// POST /api/auth/register
+app.post('/api/auth/register', async (req, res) => {
+  const { email, username, password, name } = req.body;
+  if (!email || !username || !password) {
+    return res.status(400).json({ error: 'Missing credentials fields' });
+  }
+  try {
+    const result = await runInUserContext(null, async (client) => {
+      const r = await client.query(
+        'SELECT register_user($1, $2, $3, $4) AS user_id',
+        [email, username, password, name || null]
+      );
+      return r.rows[0].user_id;
+    });
+    res.json({ success: true, userId: result });
+  } catch (err) {
+    console.error('Registration error:', err);
+    res.status(500).json({ error: err.message || 'Database error during registration' });
+  }
+});
+
+// POST /api/auth/login
+app.post('/api/auth/login', async (req, res) => {
+  const { identifier, password } = req.body;
+  if (!identifier || !password) {
+    return res.status(400).json({ error: 'Missing login credentials' });
+  }
+  try {
+    const result = await runInUserContext(null, async (client) => {
+      const r = await client.query(
+        'SELECT * FROM authenticate_user_credentials($1, $2)',
+        [identifier, password]
+      );
+      return r.rows[0];
+    });
+
+    if (!result || result.status === 'invalid_credentials') {
+      return res.status(400).json({ 
+        status: 'invalid_credentials', 
+        error: 'Invalid credentials provided.',
+        lockedUntil: result ? result.locked_until_time : null 
+      });
+    }
+
+    if (result.status === 'locked') {
+      return res.status(403).json({ 
+        status: 'locked', 
+        error: 'Account is temporarily locked. Please try again later.',
+        lockedUntil: result.locked_until_time 
+      });
+    }
+
+    if (result.status === 'inactive') {
+      // Soft deleted user restoration handler path
+      return res.status(202).json({
+        status: 'inactive',
+        userId: result.user_id,
+        message: 'Account is soft-deleted. Do you want to restore it?'
+      });
+    }
+
+    if (result.status === 'success') {
+      if (result.is_mfa_enabled) {
+        // Issue 5-minute temp token to pass MFA challenge
+        const tempToken = jwt.sign({ tempUserId: result.user_id }, JWT_SECRET, { expiresIn: '5m' });
+        return res.json({ 
+          status: 'mfa_required', 
+          tempToken 
+        });
+      } else {
+        // Sign final session JWT
+        const token = jwt.sign({ userId: result.user_id }, JWT_SECRET, { expiresIn: '1d' });
+        setSessionCookie(res, token);
+        return res.json({ status: 'success' });
+      }
+    }
+  } catch (err) {
+    console.error('Login error:', err);
+    res.status(500).json({ error: err.message || 'Database error during login' });
+  }
+});
+
+// POST /api/auth/mfa/verify
+app.post('/api/auth/mfa/verify', async (req, res) => {
+  const { code, tempToken } = req.body;
+  if (!code || !tempToken) {
+    return res.status(400).json({ error: 'Missing code or temp token' });
+  }
+  try {
+    const decoded = jwt.verify(tempToken, JWT_SECRET);
+    const userId = decoded.tempUserId;
+    if (!userId) {
+      return res.status(400).json({ error: 'Invalid temp token' });
+    }
+
+    const isValid = await runInUserContext(null, async (client) => {
+      // 1. Check if backup code first
+      const backupRes = await client.query(
+        'SELECT use_mfa_backup_code($1, $2) AS is_backup',
+        [userId, code]
+      );
+      if (backupRes.rows[0].is_backup) {
+        return true;
+      }
+
+      // 2. Otherwise verify TOTP code
+      const secretRes = await client.query(
+        'SELECT get_user_mfa_secret($1, $2, $3) AS secret',
+        [userId, 'totp', 'system_master_secret_2026']
+      );
+      const secret = secretRes.rows[0].secret;
+      if (!secret) return false;
+
+      return verifyTOTP(secret, code);
+    });
+
+    if (isValid) {
+      const token = jwt.sign({ userId }, JWT_SECRET, { expiresIn: '1d' });
+      setSessionCookie(res, token);
+      res.json({ success: true });
+    } else {
+      res.status(400).json({ error: 'Invalid MFA or backup code' });
+    }
+  } catch (err) {
+    console.error('MFA verify error:', err);
+    res.status(400).json({ error: 'Invalid or expired MFA session' });
+  }
+});
+
+// POST /api/auth/mfa/setup (Requires Auth)
+app.post('/api/auth/mfa/setup', requireAuth, async (req, res) => {
+  try {
+    const secret = generateBase32Secret();
+    const backupCodes = Array.from({ length: 6 }, () => 
+      'backup_' + crypto.randomBytes(4).toString('hex')
+    );
+    res.json({ secret, backupCodes });
+  } catch (err) {
+    res.status(500).json({ error: 'MFA setup error' });
+  }
+});
+
+// POST /api/auth/mfa/confirm (Requires Auth)
+app.post('/api/auth/mfa/confirm', requireAuth, async (req, res) => {
+  const { secret, code, backupCodes } = req.body;
+  if (!secret || !code || !backupCodes) {
+    return res.status(400).json({ error: 'Missing confirmation inputs' });
+  }
+  try {
+    if (!verifyTOTP(secret, code)) {
+      return res.status(400).json({ error: 'Invalid verification code' });
+    }
+
+    await runInUserContext(req.userId, async (client) => {
+      await client.query(
+        'SELECT register_user_mfa($1, $2, $3, $4, $5)',
+        [req.userId, 'totp', secret, backupCodes, 'system_master_secret_2026']
+      );
+    });
+
+    res.json({ success: true });
+  } catch (err) {
+    console.error('Confirm MFA error:', err);
+    res.status(500).json({ error: 'Failed to confirm and save MFA settings' });
+  }
+});
+
+// POST /api/auth/mfa/disable (Requires Auth)
+app.post('/api/auth/mfa/disable', requireAuth, async (req, res) => {
+  try {
+    await runInUserContext(req.userId, async (client) => {
+      await client.query(
+        "UPDATE user_mfa SET is_enabled = FALSE, updated_at = now() WHERE user_id = $1 AND mfa_type = 'totp'",
+        [req.userId]
+      );
+      // Log audit
+      await client.query(
+        "INSERT INTO audit_logs (user_id, action, target_resource, details) VALUES ($1, 'user.mfa_disabled', 'user_mfa', '{}'::jsonb)",
+        [req.userId]
+      );
+    });
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to disable MFA' });
+  }
+});
+
+// POST /api/auth/recovery/request (Generate reset token)
+app.post('/api/auth/recovery/request', async (req, res) => {
+  const { identifier } = req.body;
+  if (!identifier) {
+    return res.status(400).json({ error: 'Missing email or username' });
+  }
+  try {
+    const rawToken = await runInUserContext(null, async (client) => {
+      // Find user
+      const userRes = await client.query(
+        'SELECT id FROM users WHERE email = LOWER(TRIM($1)) OR username = TRIM($1)',
+        [identifier]
+      );
+      const user = userRes.rows[0];
+      if (!user) return null;
+
+      const tokenRes = await client.query(
+        "SELECT create_recovery_token($1, 'password_reset', 30) AS token",
+        [user.id]
+      );
+      return tokenRes.rows[0].token;
+    });
+
+    // In a production app, we would send this via email.
+    // In this administrative dashboard environment, we return it to the UI for testing ease.
+    res.json({ success: true, token: rawToken });
+  } catch (err) {
+    console.error('Recovery request error:', err);
+    res.status(500).json({ error: 'Failed to generate recovery token' });
+  }
+});
+
+// POST /api/auth/recovery/reset (Reset password with token)
+app.post('/api/auth/recovery/reset', async (req, res) => {
+  const { token, newPassword } = req.body;
+  if (!token || !newPassword) {
+    return res.status(400).json({ error: 'Missing token or new password' });
+  }
+  try {
+    const success = await runInUserContext(null, async (client) => {
+      const verifyRes = await client.query(
+        "SELECT * FROM verify_recovery_token($1, 'password_reset')",
+        [token]
+      );
+      const resRow = verifyRes.rows[0];
+      if (!resRow || !resRow.success) return false;
+
+      const userId = resRow.user_id;
+      // Standardize hashing using blowfish crypt in postgres
+      await client.query(
+        "UPDATE users SET password_hash = crypt($1, gen_salt('bf', 10)), failed_login_attempts = 0, locked_until = NULL, updated_at = now() WHERE id = $2",
+        [newPassword, userId]
+      );
+      return true;
+    });
+
+    if (success) {
+      res.json({ success: true });
+    } else {
+      res.status(400).json({ error: 'Invalid or expired recovery token' });
+    }
+  } catch (err) {
+    console.error('Password reset error:', err);
+    res.status(500).json({ error: 'Failed to reset password' });
+  }
+});
+
+// POST /api/auth/email/change (Requires Auth)
+app.post('/api/auth/email/change', requireAuth, async (req, res) => {
+  const { newEmail } = req.body;
+  if (!newEmail) {
+    return res.status(400).json({ error: 'Missing new email address' });
+  }
+  try {
+    const rawToken = await runInUserContext(req.userId, async (client) => {
+      const r = await client.query(
+        'SELECT initiate_email_change($1, $2) AS token',
+        [req.userId, newEmail]
+      );
+      return r.rows[0].token;
+    });
+    res.json({ success: true, revertToken: rawToken });
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'Failed to change email' });
+  }
+});
+
+// POST /api/auth/email/revert
+app.post('/api/auth/email/revert', async (req, res) => {
+  const { revertToken } = req.body;
+  if (!revertToken) {
+    return res.status(400).json({ error: 'Missing reversion token' });
+  }
+  try {
+    const result = await runInUserContext(null, async (client) => {
+      const r = await client.query(
+        'SELECT * FROM revert_email_change($1)',
+        [revertToken]
+      );
+      return r.rows[0];
+    });
+
+    if (result && result.success) {
+      res.json({ success: true, email: result.restored_email });
+    } else {
+      res.status(400).json({ error: 'Invalid or expired reversion token' });
+    }
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'Failed to revert email change' });
+  }
+});
+
+// POST /api/auth/account/delete (Soft Delete - Requires Auth)
+app.post('/api/auth/account/delete', requireAuth, async (req, res) => {
+  try {
+    const success = await runInUserContext(req.userId, async (client) => {
+      const r = await client.query(
+        'SELECT soft_delete_user($1) AS success',
+        [req.userId]
+      );
+      return r.rows[0].success;
+    });
+
+    if (success) {
+      clearSessionCookie(res);
+      res.json({ success: true });
+    } else {
+      res.status(400).json({ error: 'Failed to delete account' });
+    }
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to delete account' });
+  }
+});
+
+// POST /api/auth/account/restore
+app.post('/api/auth/account/restore', async (req, res) => {
+  const { identifier, password } = req.body;
+  if (!identifier || !password) {
+    return res.status(400).json({ error: 'Missing identifier or password' });
+  }
+  try {
+    const success = await runInUserContext(null, async (client) => {
+      // Find soft deleted user ID
+      const userRes = await client.query(
+        'SELECT id, password_hash FROM users WHERE (email = LOWER(TRIM($1)) OR username = TRIM($1)) AND deleted_at IS NOT NULL',
+        [identifier]
+      );
+      const user = userRes.rows[0];
+      if (!user) return false;
+
+      // Verify password
+      const pwRes = await client.query(
+        'SELECT (password_hash = crypt($1, password_hash)) AS matches FROM users WHERE id = $2',
+        [password, user.id]
+      );
+      if (!pwRes.rows[0].matches) return false;
+
+      // Restore
+      const restoreRes = await client.query(
+        'SELECT restore_user($1) AS success',
+        [user.id]
+      );
+      return restoreRes.rows[0].success;
+    });
+
+    if (success) {
+      res.json({ success: true });
+    } else {
+      res.status(400).json({ error: 'Authentication failed or account cannot be restored.' });
+    }
+  } catch (err) {
+    console.error('Restore error:', err);
+    res.status(500).json({ error: 'Failed to restore account' });
+  }
+});
+
+// GET /api/auth/profile (Requires Auth)
+app.get('/api/auth/profile', requireAuth, async (req, res) => {
+  try {
+    const result = await runInUserContext(req.userId, async (client) => {
+      // Fetch user profile info
+      const profileRes = await client.query(
+        'SELECT id, email, username, name, role, is_active, created_at FROM users WHERE id = $1',
+        [req.userId]
+      );
+      const user = profileRes.rows[0];
+      if (!user) return null;
+
+      // Fetch MFA status
+      const mfaRes = await client.query(
+        "SELECT mfa_type, is_enabled FROM user_mfa WHERE user_id = $1 AND is_enabled = TRUE",
+        [req.userId]
+      );
+      user.mfa = mfaRes.rows.map(m => ({ type: m.mfa_type, enabled: m.is_enabled }));
+
+      // Fetch recent email history
+      const emailHistRes = await client.query(
+        "SELECT old_email, new_email, created_at FROM user_email_history WHERE user_id = $1 ORDER BY created_at DESC LIMIT 5",
+        [req.userId]
+      );
+      user.emailHistory = emailHistRes.rows;
+
+      // Fetch audit logs
+      const auditRes = await client.query(
+        "SELECT action, target_resource, details, created_at FROM audit_logs WHERE user_id = $1 ORDER BY created_at DESC LIMIT 15",
+        [req.userId]
+      );
+      user.auditLogs = auditRes.rows;
+
+      return user;
+    });
+
+    if (result) {
+      res.json(result);
+    } else {
+      res.status(404).json({ error: 'Profile not found' });
+    }
+  } catch (err) {
+    console.error('Fetch profile error:', err);
+    res.status(500).json({ error: 'Failed to load profile' });
+  }
+});
+
+// POST /api/auth/logout
+app.post('/api/auth/logout', (req, res) => {
+  clearSessionCookie(res);
+  res.json({ success: true });
+});
+
+
+// ─── GOOGLE OAUTH FLOW ───
+app.get('/api/auth/oauth/google', (req, res) => {
+  const googleClientId = process.env.GOOGLE_CLIENT_ID;
+  const protocol = req.secure || req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
+  const redirectUri = `${protocol}://${req.headers.host}/api/auth/oauth/google/callback`;
+  
+  const googleUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${googleClientId}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=openid%20email%20profile`;
+  res.redirect(googleUrl);
+});
+
+app.get('/api/auth/oauth/google/callback', async (req, res) => {
+  const { code } = req.query;
+  if (!code) {
+    return res.redirect('/?error=google_oauth_failed');
+  }
+  
+  try {
+    const googleClientId = process.env.GOOGLE_CLIENT_ID;
+    const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
+    const protocol = req.secure || req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
+    const redirectUri = `${protocol}://${req.headers.host}/api/auth/oauth/google/callback`;
+
+    // 1. Exchange authorization code for tokens
+    const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        code,
+        client_id: googleClientId,
+        client_secret: googleClientSecret,
+        redirect_uri: redirectUri,
+        grant_type: 'authorization_code'
+      })
+    });
+    
+    if (!tokenRes.ok) {
+      throw new Error('Google token exchange failed');
+    }
+    
+    const tokenData = await tokenRes.json();
+    const accessToken = tokenData.access_token;
+
+    // 2. Fetch user profile from google userinfo endpoint
+    const profileRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+      headers: { Authorization: `Bearer ${accessToken}` }
+    });
+    
+    if (!profileRes.ok) {
+      throw new Error('Failed to fetch user profile from Google');
+    }
+    
+    const profile = await profileRes.json();
+    const email = profile.email;
+    const name = profile.name || profile.given_name || 'Google User';
+    const providerUserId = profile.sub;
+    const avatarUrl = profile.picture;
+    const username = email.split('@')[0] + '_google';
+
+    // 3. Register or Link user in PostgreSQL DB
+    const userId = await runInUserContext(null, async (client) => {
+      const r = await client.query(
+        'SELECT register_oauth_user($1, $2, $3, $4, $5, $6) AS user_id',
+        [email, username, name, 'google', providerUserId, avatarUrl]
+      );
+      return r.rows[0].user_id;
+    });
+
+    // 4. Check if account is active or soft-deleted
+    const userStatus = await runInUserContext(null, async (client) => {
+      const r = await client.query('SELECT is_active, deleted_at FROM users WHERE id = $1', [userId]);
+      return r.rows[0];
+    });
+
+    if (userStatus && !userStatus.is_active && userStatus.deleted_at) {
+      // Auto-restore soft deleted account on successful OAuth login
+      await runInUserContext(null, async (client) => {
+        await client.query('SELECT restore_user($1)', [userId]);
+      });
+    }
+
+    // 5. Check if TOTP MFA is enabled
+    const mfaEnabled = await runInUserContext(null, async (client) => {
+      const r = await client.query(
+        "SELECT EXISTS(SELECT 1 FROM user_mfa WHERE user_id = $1 AND is_enabled = TRUE) AS has_mfa",
+        [userId]
+      );
+      return r.rows[0].has_mfa;
+    });
+
+    if (mfaEnabled) {
+      const tempToken = jwt.sign({ tempUserId: userId }, JWT_SECRET, { expiresIn: '5m' });
+      res.redirect(`/?mfa_challenge=1&temp_token=${tempToken}`);
+    } else {
+      const token = jwt.sign({ userId }, JWT_SECRET, { expiresIn: '1d' });
+      setSessionCookie(res, token);
+      res.redirect('/?login=success');
+    }
+  } catch (err) {
+    console.error('Google OAuth callback error:', err);
+    res.redirect('/?error=google_oauth_error');
+  }
+});
+
+
+// ─── GITHUB OAUTH FLOW ───
+app.get('/api/auth/oauth/github', (req, res) => {
+  const githubClientId = process.env.GITHUB_CLIENT_ID;
+  const githubUrl = `https://github.com/login/oauth/authorize?client_id=${githubClientId}&scope=user:email`;
+  res.redirect(githubUrl);
+});
+
+app.get('/api/auth/oauth/github/callback', async (req, res) => {
+  const { code } = req.query;
+  if (!code) {
+    return res.redirect('/?error=github_oauth_failed');
+  }
+
+  try {
+    const githubClientId = process.env.GITHUB_CLIENT_ID;
+    const githubClientSecret = process.env.GITHUB_CLIENT_SECRET;
+
+    // 1. Exchange authorization code for token
+    const tokenRes = await fetch('https://github.com/login/oauth/access_token', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      body: JSON.stringify({
+        client_id: githubClientId,
+        client_secret: githubClientSecret,
+        code
+      })
+    });
+
+    if (!tokenRes.ok) {
+      throw new Error('GitHub token exchange failed');
+    }
+
+    const tokenData = await tokenRes.json();
+    const accessToken = tokenData.access_token;
+
+    if (!accessToken) {
+      throw new Error('Access token not found in response');
+    }
+
+    // 2. Fetch profile info
+    const profileRes = await fetch('https://api.github.com/user', {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'User-Agent': 'qw3rty-ai'
+      }
+    });
+
+    if (!profileRes.ok) {
+      throw new Error('Failed to fetch user profile from GitHub');
+    }
+
+    const profile = await profileRes.json();
+    const providerUserId = String(profile.id);
+    const name = profile.name || profile.login || 'GitHub User';
+    const username = profile.login;
+    const avatarUrl = profile.avatar_url;
+
+    // 3. Fetch primary email
+    const emailsRes = await fetch('https://api.github.com/user/emails', {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'User-Agent': 'qw3rty-ai'
+      }
+    });
+
+    let email = null;
+    if (emailsRes.ok) {
+      const emailsData = await emailsRes.json();
+      const primaryEmailRec = emailsData.find(e => e.primary) || emailsData[0];
+      if (primaryEmailRec) {
+        email = primaryEmailRec.email;
+      }
+    }
+
+    if (!email) {
+      email = profile.email || `${username}@github.placeholder`;
+    }
+
+    // 4. Register or Link user in PostgreSQL DB
+    const userId = await runInUserContext(null, async (client) => {
+      const r = await client.query(
+        'SELECT register_oauth_user($1, $2, $3, $4, $5, $6) AS user_id',
+        [email, username, name, 'github', providerUserId, avatarUrl]
+      );
+      return r.rows[0].user_id;
+    });
+
+    // 5. Check if account is active or soft-deleted
+    const userStatus = await runInUserContext(null, async (client) => {
+      const r = await client.query('SELECT is_active, deleted_at FROM users WHERE id = $1', [userId]);
+      return r.rows[0];
+    });
+
+    if (userStatus && !userStatus.is_active && userStatus.deleted_at) {
+      // Auto-restore soft deleted account on successful OAuth login
+      await runInUserContext(null, async (client) => {
+        await client.query('SELECT restore_user($1)', [userId]);
+      });
+    }
+
+    // 6. Check if TOTP MFA is enabled
+    const mfaEnabled = await runInUserContext(null, async (client) => {
+      const r = await client.query(
+        "SELECT EXISTS(SELECT 1 FROM user_mfa WHERE user_id = $1 AND is_enabled = TRUE) AS has_mfa",
+        [userId]
+      );
+      return r.rows[0].has_mfa;
+    });
+
+    if (mfaEnabled) {
+      const tempToken = jwt.sign({ tempUserId: userId }, JWT_SECRET, { expiresIn: '5m' });
+      res.redirect(`/?mfa_challenge=1&temp_token=${tempToken}`);
+    } else {
+      const token = jwt.sign({ userId }, JWT_SECRET, { expiresIn: '1d' });
+      setSessionCookie(res, token);
+      res.redirect('/?login=success');
+    }
+  } catch (err) {
+    console.error('GitHub OAuth callback error:', err);
+    res.redirect('/?error=github_oauth_error');
+  }
+});
+
+
+// ─── ERROR HANDLER ───
 app.use((_req, res) => {
   res.status(404).send('Not found');
 });
