@@ -40,7 +40,8 @@ if (hasSmtpConfig) {
 }
 
 async function sendEmail({ to, subject, html, text }) {
-  const from = process.env.SMTP_FROM || 'no-reply@qw3rty.ai';
+  // Use SMTP_USER as the sender if available, since Titan/many providers reject external addresses as not owned by authenticated user
+  const from = process.env.SMTP_USER || process.env.SMTP_FROM || 'no-reply@qw3rty.ai';
   if (transporter) {
     try {
       const info = await transporter.sendMail({
