@@ -755,7 +755,14 @@ app.get('/api/status/health', async (req, res) => {
   let qdrantStatus = 'operational';
   let qdrantLatency = 0;
   try {
-    const qdrantHost = process.env.QDRANT_HOST || 'localhost';
+    let qdrantHost = process.env.QDRANT_HOST;
+    if (!qdrantHost) {
+      if (process.env.DB_HOST && process.env.DB_HOST !== 'localhost' && process.env.DB_HOST !== '127.0.0.1') {
+        qdrantHost = process.env.DB_HOST;
+      } else {
+        qdrantHost = 'localhost';
+      }
+    }
     const qdrantPort = process.env.QDRANT_PORT || '6333';
     const controller = new AbortController();
     const id = setTimeout(() => controller.abort(), 1200);
