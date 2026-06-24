@@ -652,6 +652,19 @@
       box-shadow: 0 0 25px rgba(0, 255, 209, 0.35);
     }
 
+    .mfa-selector-btn {
+      background: rgba(123, 47, 255, 0.08) !important;
+      border: 1px solid rgba(123, 47, 255, 0.2) !important;
+      color: var(--cyan) !important;
+    }
+
+    .mfa-selector-btn:hover {
+      background: var(--purple) !important;
+      border-color: var(--purple) !important;
+      color: var(--white) !important;
+      box-shadow: 0 0 25px rgba(123, 47, 255, 0.4) !important;
+    }
+
     /* ─── OAUTH INTEGRATIONS ─── */
     .oauth-divider {
       display: flex;
@@ -2017,10 +2030,8 @@
             data.availableMethods.forEach(method => {
               const btn = document.createElement('button');
               btn.type = 'button';
-              btn.className = 'auth-submit-btn interactive';
+              btn.className = 'auth-submit-btn interactive mfa-selector-btn';
               btn.style.marginTop = '0';
-              btn.style.background = 'rgba(123, 47, 255, 0.08)';
-              btn.style.borderColor = 'rgba(123, 47, 255, 0.2)';
               
               if (method === 'totp') {
                 btn.innerText = 'Authenticator App (TOTP)';
