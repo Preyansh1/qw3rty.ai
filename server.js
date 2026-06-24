@@ -138,10 +138,10 @@ async function runInUserContext(userId, callback) {
   try {
     await client.query('BEGIN');
     if (userId) {
-      await client.query(`SET LOCAL app.current_user_id = $1`, [userId]);
+      await client.query(`SELECT set_config('app.current_user_id', $1, true)`, [userId]);
     } else {
       // Set to a null UUID representation to ensure RLS policies deny access by default
-      await client.query(`SET LOCAL app.current_user_id = '00000000-0000-0000-0000-000000000000'`);
+      await client.query(`SELECT set_config('app.current_user_id', '00000000-0000-0000-0000-000000000000', true)`);
     }
     const result = await callback(client);
     await client.query('COMMIT');
