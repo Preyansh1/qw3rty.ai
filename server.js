@@ -14,19 +14,29 @@ const PORT = process.env.PORT || 3000;
 const JWT_SECRET = process.env.JWT_SECRET || 'super_jwt_secret_key_2026';
 
 // ─── SMTP CONFIGURATION & MAIL HELPERS ───
+const smtpPort = parseInt(process.env.SMTP_PORT || '587');
 const smtpConfig = {
   host: process.env.SMTP_HOST,
-  port: parseInt(process.env.SMTP_PORT || '587'),
+  port: smtpPort,
+  secure: smtpPort === 465, // True for port 465, false for other ports (like 587)
   auth: {
     user: process.env.SMTP_USER,
     pass: process.env.SMTP_PASSWORD
   }
 };
 
-const hasSmtpConfig = smtpConfig.host && smtpConfig.auth.user && smtpConfig.auth.pass;
+const hasSmtpConfig = !!(smtpConfig.host && smtpConfig.auth.user && smtpConfig.auth.pass);
 let transporter = null;
 if (hasSmtpConfig) {
   transporter = nodemailer.createTransport(smtpConfig);
+  console.log(`[SMTP] Transporter initialized for ${smtpConfig.host}:${smtpConfig.port} (secure: ${smtpConfig.secure})`);
+} else if (process.env.SMTP_HOST || process.env.SMTP_USER || process.env.SMTP_PORT || process.env.SMTP_PASSWORD) {
+  console.warn(`[SMTP WARN] SMTP environment variables are present but configuration is incomplete.
+  Host: ${process.env.SMTP_HOST ? 'SET' : 'MISSING'}
+  Port: ${process.env.SMTP_PORT ? 'SET' : 'MISSING'}
+  User: ${process.env.SMTP_USER ? 'SET' : 'MISSING'}
+  Pass: ${process.env.SMTP_PASSWORD ? 'SET' : 'MISSING'}
+  Falling back to Mock email carrier.`);
 }
 
 async function sendEmail({ to, subject, html, text }) {
