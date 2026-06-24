@@ -237,6 +237,7 @@
       gap: 0.5rem;
       border-top: 1px solid var(--border);
       padding-top: 1.5rem;
+      margin-top: auto;
     }
 
     .footer-btn {
@@ -531,6 +532,319 @@
         justify-content: flex-end;
       }
     }
+
+    /* ─── CUSTOM CYBERPUNK MODALS ─── */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 6, 8, 0.85);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      padding: 1.5rem;
+    }
+    .modal-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .modal-container {
+      background: rgba(11, 13, 18, 0.95);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      max-width: 600px;
+      width: 100%;
+      padding: 2.5rem;
+      transform: scale(0.95);
+      opacity: 0;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      position: relative;
+    }
+    .modal-overlay.open .modal-container {
+      transform: scale(1);
+      opacity: 1;
+    }
+    
+    /* Profile modal highlights */
+    #profileModal .modal-container {
+      border-color: var(--cyan);
+      box-shadow: 0 0 35px rgba(0, 255, 209, 0.15);
+    }
+    /* Settings modal highlights */
+    #settingsModal .modal-container {
+      border-color: var(--purple);
+      box-shadow: 0 0 35px rgba(123, 47, 255, 0.15);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2rem;
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.1);
+      padding-bottom: 0.75rem;
+    }
+    .modal-title {
+      font-family: var(--font-mono);
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    #profileModal .modal-title {
+      color: var(--cyan);
+    }
+    #settingsModal .modal-title {
+      color: var(--purple);
+    }
+    .modal-close {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      transition: color 0.25s ease;
+    }
+    .modal-close:hover {
+      color: var(--white);
+    }
+
+    /* Modal Form / Content Components */
+    .profile-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+    @media (max-width: 500px) {
+      .profile-grid {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+      }
+    }
+    .profile-field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+    .field-label {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    .field-value {
+      font-size: 0.95rem;
+      color: var(--white);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      padding-bottom: 0.3rem;
+      word-break: break-all;
+    }
+    .field-value.highlight {
+      color: var(--cyan);
+      font-family: var(--font-mono);
+    }
+    
+    .audit-section {
+      margin-top: 1.5rem;
+    }
+    .audit-title {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      margin-bottom: 0.6rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .audit-box {
+      background: rgba(5, 6, 8, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 4px;
+      padding: 0.8rem;
+      height: 120px;
+      overflow-y: auto;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: #94a3b8;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+    .audit-row {
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.02);
+      padding-bottom: 0.2rem;
+    }
+    .audit-action {
+      color: var(--cyan);
+    }
+    .audit-time {
+      color: var(--muted);
+      font-size: 0.7rem;
+    }
+
+    /* Forms */
+    .settings-tabs {
+      display: flex;
+      gap: 1rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      margin-bottom: 2rem;
+      padding-bottom: 0.5rem;
+    }
+    .settings-tab {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      cursor: pointer;
+      padding: 0.4rem 0.8rem;
+      border-radius: 4px;
+      transition: all 0.25s ease;
+    }
+    .settings-tab.active {
+      color: var(--purple);
+      background: rgba(123, 47, 255, 0.08);
+      box-shadow: 0 0 10px rgba(123, 47, 255, 0.05);
+    }
+    .settings-tab:hover:not(.active) {
+      color: var(--white);
+    }
+
+    .settings-panel {
+      display: none;
+    }
+    .settings-panel.active {
+      display: block;
+    }
+
+    .form-group {
+      margin-bottom: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+    .form-label {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    .form-input {
+      background: rgba(5, 6, 8, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 4px;
+      padding: 0.75rem 1rem;
+      color: var(--white);
+      font-family: inherit;
+      font-size: 0.9rem;
+      transition: all 0.25s;
+    }
+    .form-input:focus {
+      outline: none;
+      border-color: var(--purple);
+      box-shadow: 0 0 10px rgba(123, 47, 255, 0.15);
+    }
+    #profileModal .form-input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 10px rgba(0, 255, 209, 0.15);
+    }
+    
+    .form-btn {
+      background: transparent;
+      border: 1px solid var(--purple);
+      color: var(--purple);
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      padding: 0.75rem 1.5rem;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      margin-top: 0.5rem;
+    }
+    .form-btn:hover {
+      background: var(--purple);
+      color: var(--white);
+      box-shadow: 0 0 15px rgba(123, 47, 255, 0.4);
+    }
+    
+    .status-msg {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      margin-top: 1rem;
+      display: none;
+      padding: 0.6rem 0.8rem;
+      border-radius: 4px;
+    }
+    .status-msg.error {
+      background: rgba(255, 45, 120, 0.05);
+      border: 1px solid rgba(255, 45, 120, 0.15);
+      color: var(--magenta);
+      display: block;
+    }
+    .status-msg.success {
+      background: rgba(0, 255, 209, 0.05);
+      border: 1px solid rgba(0, 255, 209, 0.15);
+      color: var(--cyan);
+      display: block;
+    }
+
+    .mfa-status-card {
+      background: rgba(5, 6, 8, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 6px;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .mfa-info {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .mfa-badge {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      padding: 0.25rem 0.6rem;
+      border-radius: 4px;
+      font-weight: bold;
+    }
+    .mfa-badge.disabled {
+      background: rgba(255, 45, 120, 0.1);
+      border: 1px solid rgba(255, 45, 120, 0.3);
+      color: var(--magenta);
+    }
+    .mfa-badge.enabled {
+      background: rgba(0, 255, 209, 0.1);
+      border: 1px solid rgba(0, 255, 209, 0.3);
+      color: var(--cyan);
+    }
+    .mfa-desc {
+      font-size: 0.8rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+    .mfa-btn {
+      align-self: flex-start;
+    }
   </style>
 </head>
 <body>
@@ -544,25 +858,7 @@
       </div>
       <div class="brand-sub">OPERATOR CONSOLE</div>
     </div>
-    
-    <nav class="sidebar-nav">
-      <a href="#" class="nav-item active">
-        <span class="nav-icon">⛯</span>
-        <span class="nav-label">Dashboard</span>
-      </a>
-      <a href="#" class="nav-item">
-        <span class="nav-icon">☱</span>
-        <span class="nav-label">Scans</span>
-      </a>
-      <a href="#" class="nav-item">
-        <span class="nav-icon">⌬</span>
-        <span class="nav-label">AI Agents</span>
-      </a>
-      <a href="#" class="nav-item">
-        <span class="nav-icon">⚡</span>
-        <span class="nav-label">Audit Logs</span>
-      </a>
-    </nav>
+
     
     <div class="sidebar-footer">
       <button class="footer-btn" id="profileBtn" title="Profile Details">
@@ -675,13 +971,13 @@
       }
     });
 
-    // Sidebar footer links triggers placeholder alerts
+    // Sidebar footer links triggers custom modals
     document.getElementById('profileBtn').addEventListener('click', () => {
-      alert('Operator Profile System: Accessing encrypted profile records...');
+      openModal('profileModal');
     });
 
     document.getElementById('settingsBtn').addEventListener('click', () => {
-      alert('Grid Settings Module: Loading environment parameters...');
+      openModal('settingsModal');
     });
 
     /* ═══════════════════════════════════════
@@ -786,6 +1082,376 @@
 
     // Initialize Cookie Consent on page load
     initCookieConsent();
+
+    // Modal open / close logic
+    window.openModal = function(modalId) {
+      document.getElementById(modalId).classList.add('open');
+      if (modalId === 'profileModal') {
+        loadProfileData();
+      } else if (modalId === 'settingsModal') {
+        loadSettingsData();
+      }
+    };
+
+    window.closeModal = function(modalId) {
+      document.getElementById(modalId).classList.remove('open');
+      // Clear status messages
+      const msgs = document.querySelectorAll('.status-msg');
+      msgs.forEach(m => {
+        m.style.display = 'none';
+        m.className = 'status-msg';
+        m.textContent = '';
+      });
+      // Clear form fields
+      const forms = document.querySelectorAll('#settingsModal form');
+      forms.forEach(f => f.reset());
+    };
+
+    // Close modals on click outside
+    document.addEventListener('click', (e) => {
+      const profileModal = document.getElementById('profileModal');
+      const settingsModal = document.getElementById('settingsModal');
+      if (e.target === profileModal) {
+        closeModal('profileModal');
+      }
+      if (e.target === settingsModal) {
+        closeModal('settingsModal');
+      }
+    });
+
+    // Close modals on Escape key
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeModal('profileModal');
+        closeModal('settingsModal');
+      }
+    });
+
+    // Settings tabs switcher
+    window.switchSettingsTab = function(panelId, btn) {
+      // Hide all panels
+      document.querySelectorAll('.settings-panel').forEach(p => p.classList.remove('active'));
+      // Deactivate all tabs
+      document.querySelectorAll('.settings-tab').forEach(t => t.classList.remove('active'));
+      
+      // Activate target
+      document.getElementById(panelId).classList.add('active');
+      btn.classList.add('active');
+    };
+
+    // Fetch and populate Profile data
+    async function loadProfileData() {
+      const usernameEl = document.getElementById('profUsername');
+      const nameEl = document.getElementById('profName');
+      const roleEl = document.getElementById('profRole');
+      const emailEl = document.getElementById('profEmail');
+      const statusEl = document.getElementById('profStatus');
+      const createdEl = document.getElementById('profCreated');
+      const auditBox = document.getElementById('profAuditLogs');
+
+      try {
+        const response = await fetch('/api/auth/profile');
+        if (!response.ok) {
+          throw new Error('Authorization check failed.');
+        }
+        const data = await response.json();
+
+        usernameEl.textContent = data.username || 'N/A';
+        nameEl.textContent = data.name || 'N/A';
+        roleEl.textContent = (data.role || 'operator').toUpperCase();
+        emailEl.textContent = data.email || 'N/A';
+        statusEl.textContent = data.is_active ? 'ACTIVE' : 'INACTIVE';
+        statusEl.style.color = data.is_active ? 'var(--cyan)' : 'var(--magenta)';
+        
+        if (data.created_at) {
+          const date = new Date(data.created_at);
+          createdEl.textContent = date.toLocaleDateString() + ' ' + date.toLocaleTimeString();
+        } else {
+          createdEl.textContent = 'N/A';
+        }
+
+        // Render audit logs
+        if (data.auditLogs && data.auditLogs.length > 0) {
+          auditBox.innerHTML = '';
+          data.auditLogs.slice(0, 5).forEach(log => {
+            const row = document.createElement('div');
+            row.className = 'audit-row';
+            
+            const actionSpan = document.createElement('span');
+            actionSpan.className = 'audit-action';
+            actionSpan.textContent = `[${log.action}]`;
+
+            const detailSpan = document.createElement('span');
+            let desc = '';
+            if (typeof log.details === 'object' && log.details !== null) {
+              desc = log.details.message || JSON.stringify(log.details);
+            } else {
+              desc = log.details || '';
+            }
+            // limit detail length
+            if (desc.length > 35) desc = desc.substring(0, 35) + '...';
+            detailSpan.textContent = desc;
+
+            const timeSpan = document.createElement('span');
+            timeSpan.className = 'audit-time';
+            const logDate = new Date(log.created_at);
+            timeSpan.textContent = logDate.toLocaleTimeString();
+
+            row.appendChild(actionSpan);
+            row.appendChild(detailSpan);
+            row.appendChild(timeSpan);
+            auditBox.appendChild(row);
+          });
+        } else {
+          auditBox.innerHTML = '<div>No audit logs detected in this session.</div>';
+        }
+      } catch (err) {
+        console.error(err);
+        usernameEl.textContent = 'Error';
+        nameEl.textContent = 'Error';
+        roleEl.textContent = 'Error';
+        emailEl.textContent = 'Error';
+        statusEl.textContent = 'Error';
+        createdEl.textContent = 'Error';
+        auditBox.innerHTML = '<div style="color: var(--magenta)">Failed to establish secure log link.</div>';
+      }
+    }
+
+    // Load Settings data (like MFA status)
+    async function loadSettingsData() {
+      const mfaBadge = document.getElementById('mfaBadge');
+      const mfaToggleBtn = document.getElementById('mfaToggleBtn');
+
+      try {
+        const response = await fetch('/api/auth/profile');
+        if (!response.ok) throw new Error('Failed to retrieve profile config');
+        const data = await response.json();
+
+        // Check if MFA is enabled
+        const isMfaEnabled = data.mfa && data.mfa.some(m => m.enabled);
+        if (isMfaEnabled) {
+          mfaBadge.textContent = 'ENABLED';
+          mfaBadge.className = 'mfa-badge enabled';
+          mfaToggleBtn.style.display = 'block';
+          mfaToggleBtn.textContent = 'Disable MFA';
+        } else {
+          mfaBadge.textContent = 'DISABLED';
+          mfaBadge.className = 'mfa-badge disabled';
+          mfaToggleBtn.style.display = 'none';
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    // Handle password change form submission
+    window.handlePasswordChange = async function(e) {
+      e.preventDefault();
+      const currentPassword = document.getElementById('currPwd').value;
+      const newPassword = document.getElementById('newPwd').value;
+      const confNewPassword = document.getElementById('confNewPwd').value;
+      const statusEl = document.getElementById('pwdStatus');
+
+      statusEl.style.display = 'none';
+      statusEl.className = 'status-msg';
+
+      if (newPassword !== confNewPassword) {
+        statusEl.textContent = 'New password confirmation does not match.';
+        statusEl.classList.add('error');
+        return;
+      }
+
+      try {
+        const response = await fetch('/api/auth/password/change', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ currentPassword, newPassword })
+        });
+        const result = await response.json();
+
+        if (response.ok) {
+          statusEl.textContent = 'Password changed successfully.';
+          statusEl.classList.add('success');
+          document.getElementById('pwdChangeForm').reset();
+        } else {
+          statusEl.textContent = result.error || 'Failed to update password.';
+          statusEl.classList.add('error');
+        }
+      } catch (err) {
+        console.error(err);
+        statusEl.textContent = 'Network communication failure.';
+        statusEl.classList.add('error');
+      }
+    };
+
+    // Handle email change form submission
+    window.handleEmailChange = async function(e) {
+      e.preventDefault();
+      const newEmail = document.getElementById('newEmail').value;
+      const statusEl = document.getElementById('emailStatus');
+
+      statusEl.style.display = 'none';
+      statusEl.className = 'status-msg';
+
+      try {
+        const response = await fetch('/api/auth/email/change', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ newEmail })
+        });
+        const result = await response.json();
+
+        if (response.ok) {
+          statusEl.textContent = 'Verification email sent. Please check your inbox.';
+          statusEl.classList.add('success');
+          document.getElementById('emailChangeForm').reset();
+        } else {
+          statusEl.textContent = result.error || 'Failed to process email change.';
+          statusEl.classList.add('error');
+        }
+      } catch (err) {
+        console.error(err);
+        statusEl.textContent = 'Network communication failure.';
+        statusEl.classList.add('error');
+      }
+    };
+
+    // Handle MFA disable
+    window.handleMfaDisable = async function() {
+      const statusEl = document.getElementById('mfaStatus');
+      statusEl.style.display = 'none';
+      statusEl.className = 'status-msg';
+
+      if (!confirm('Are you sure you want to disable Multi-Factor Authentication?')) {
+        return;
+      }
+
+      try {
+        const response = await fetch('/api/auth/mfa/disable', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' }
+        });
+        const result = await response.json();
+
+        if (response.ok) {
+          statusEl.textContent = 'MFA disabled successfully.';
+          statusEl.classList.add('success');
+          loadSettingsData();
+        } else {
+          statusEl.textContent = result.error || 'Failed to disable MFA.';
+          statusEl.classList.add('error');
+        }
+      } catch (err) {
+        console.error(err);
+        statusEl.textContent = 'Network communication failure.';
+        statusEl.classList.add('error');
+      }
+    };
   </script>
+
+  <!-- Operator Profile Modal -->
+  <div id="profileModal" class="modal-overlay">
+    <div class="modal-container">
+      <div class="modal-header">
+        <div class="modal-title"><span>👤</span> // OPERATOR PROFILE</div>
+        <button class="modal-close" onclick="closeModal('profileModal')">[x] close_module</button>
+      </div>
+      <div class="profile-grid">
+        <div class="profile-field">
+          <div class="field-label">Operator Handle</div>
+          <div id="profUsername" class="field-value highlight">Loading...</div>
+        </div>
+        <div class="profile-field">
+          <div class="field-label">Full Name</div>
+          <div id="profName" class="field-value">Loading...</div>
+        </div>
+        <div class="profile-field">
+          <div class="field-label">Security Role</div>
+          <div id="profRole" class="field-value highlight">Loading...</div>
+        </div>
+        <div class="profile-field">
+          <div class="field-label">Primary Email</div>
+          <div id="profEmail" class="field-value">Loading...</div>
+        </div>
+        <div class="profile-field">
+          <div class="field-label">Grid Status</div>
+          <div id="profStatus" class="field-value">Loading...</div>
+        </div>
+        <div class="profile-field">
+          <div class="field-label">Enlistment Date</div>
+          <div id="profCreated" class="field-value">Loading...</div>
+        </div>
+      </div>
+      <div class="audit-section">
+        <div class="audit-title"><span>⚡</span> Security Audit Logs</div>
+        <div id="profAuditLogs" class="audit-box">
+          <div>Initializing terminal telemetry stream...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Console Modal -->
+  <div id="settingsModal" class="modal-overlay">
+    <div class="modal-container">
+      <div class="modal-header">
+        <div class="modal-title"><span>⚙</span> // SETTINGS CONSOLE</div>
+        <button class="modal-close" onclick="closeModal('settingsModal')">[x] close_module</button>
+      </div>
+      
+      <div class="settings-tabs">
+        <button class="settings-tab active" onclick="switchSettingsTab('passwordPanel', this)">Password</button>
+        <button class="settings-tab" onclick="switchSettingsTab('emailPanel', this)">Email Update</button>
+        <button class="settings-tab" onclick="switchSettingsTab('mfaPanel', this)">MFA Settings</button>
+      </div>
+
+      <!-- Password Panel -->
+      <div id="passwordPanel" class="settings-panel active">
+        <form id="pwdChangeForm" onsubmit="handlePasswordChange(event)">
+          <div class="form-group">
+            <label class="form-label" for="currPwd">Current Password</label>
+            <input type="password" id="currPwd" class="form-input" required placeholder="••••••••••••" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="newPwd">New Password</label>
+            <input type="password" id="newPwd" class="form-input" required placeholder="••••••••••••" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="confNewPwd">Confirm New Password</label>
+            <input type="password" id="confNewPwd" class="form-input" required placeholder="••••••••••••" />
+          </div>
+          <button type="submit" class="form-btn">Commit Changes</button>
+          <div id="pwdStatus" class="status-msg"></div>
+        </form>
+      </div>
+
+      <!-- Email Panel -->
+      <div id="emailPanel" class="settings-panel">
+        <form id="emailChangeForm" onsubmit="handleEmailChange(event)">
+          <div class="form-group">
+            <label class="form-label" for="newEmail">New Email Address</label>
+            <input type="email" id="newEmail" class="form-input" required placeholder="operator@qw3rty.ai" />
+          </div>
+          <button type="submit" class="form-btn">Request Change</button>
+          <div id="emailStatus" class="status-msg"></div>
+        </form>
+      </div>
+
+      <!-- MFA Panel -->
+      <div id="mfaPanel" class="settings-panel">
+        <div class="mfa-status-card">
+          <div class="mfa-info">
+            <span style="font-weight: bold;">Multi-Factor Authentication</span>
+            <span id="mfaBadge" class="mfa-badge disabled">DISABLED</span>
+          </div>
+          <p class="mfa-desc">
+            MFA verification adds an additional cryptographic challenge layer to your Operator credentials during authorization sequences.
+          </p>
+          <button id="mfaToggleBtn" class="form-btn mfa-btn" onclick="handleMfaDisable()">Disable MFA</button>
+          <div id="mfaStatus" class="status-msg"></div>
+        </div>
+      </div>
+    </div>
+  </div>
 </body>
 </html>

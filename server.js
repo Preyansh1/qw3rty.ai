@@ -1001,6 +1001,70 @@ app.post('/api/auth/recovery/reset', async (req, res) => {
   }
 });
 
+// POST /api/auth/password/change (Requires Auth)
+app.post('/api/auth/password/change', requireAuth, async (req, res) => {
+  const { currentPassword, newPassword } = req.body;
+  if (!currentPassword || !newPassword) {
+    return res.status(400).json({ error: 'Missing current or new password' });
+  }
+
+  try {
+    const success = await runInUserContext(req.userId, async (client) => {
+      // Fetch user's current password hash
+      const userRes = await client.query('SELECT password_hash FROM users WHERE id = $1', [req.userId]);
+      const user = userRes.rows[0];
+      if (!user) return { success: false, error: 'User not found' };
+
+      // Verify current password
+      const verifyRes = await client.query(
+        'SELECT (password_hash = crypt($1, password_hash)) AS matches FROM users WHERE id = $2',
+        [currentPassword, req.userId]
+      );
+      if (!verifyRes.rows[0] || !verifyRes.rows[0].matches) {
+        return { success: false, error: 'Incorrect current password' };
+      }
+
+      // Validate new password strength
+      const strengthError = validatePasswordStrength(newPassword);
+      if (strengthError) {
+        return { success: false, error: strengthError };
+      }
+
+      // Check if new password is breached
+      const breachCheck = await isPasswordBreached(newPassword);
+      if (breachCheck.breached) {
+        return {
+          success: false,
+          error: `Security Warning: This password was found in a public data breach (seen ${breachCheck.count.toLocaleString()} times). Please choose a more secure password.`
+        };
+      }
+
+      // Update password hash
+      await client.query(
+        "UPDATE users SET password_hash = crypt($1, gen_salt('bf', 10)), failed_login_attempts = 0, locked_until = NULL, updated_at = now() WHERE id = $2",
+        [newPassword, req.userId]
+      );
+
+      // Log security action in audit logs
+      await client.query(
+        "INSERT INTO audit_logs (user_id, action, target_resource, details) VALUES ($1, 'user.password_changed', 'users', '{\"message\": \"Password changed successfully via settings console\"}'::jsonb)",
+        [req.userId]
+      );
+
+      return { success: true };
+    });
+
+    if (success.success) {
+      res.json({ success: true });
+    } else {
+      res.status(400).json({ error: success.error });
+    }
+  } catch (err) {
+    console.error('Password change error:', err);
+    res.status(500).json({ error: 'Failed to update password' });
+  }
+});
+
 // POST /api/auth/email/change (Requires Auth)
 app.post('/api/auth/email/change', requireAuth, async (req, res) => {
   const { newEmail } = req.body;
