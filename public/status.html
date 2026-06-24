@@ -502,12 +502,19 @@
       font-weight: 400;
     }
 
+    .telemetry-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      gap: 0.5rem;
+      margin-bottom: 0.25rem;
+    }
+
     .telemetry-indicator {
-      position: absolute;
-      top: 1.25rem;
-      right: 1.25rem;
-      font-size: 0.75rem;
+      font-size: 0.72rem;
       font-family: var(--font-mono);
+      text-align: right;
     }
 
     .telemetry-indicator.good { color: var(--green-status); }
@@ -919,24 +926,32 @@
     
     <div class="telemetry-grid">
       <div class="telemetry-card">
-        <div class="telemetry-label">API Response Latency</div>
+        <div class="telemetry-header-row">
+          <div class="telemetry-label">API Response Latency</div>
+          <div class="telemetry-indicator good" id="metrics-api-latency-indicator">OPERATIONAL</div>
+        </div>
         <div class="telemetry-value" id="metrics-api-latency">-- <span class="telemetry-unit">ms</span></div>
-        <div class="telemetry-indicator good" id="metrics-api-latency-indicator">OPERATIONAL</div>
       </div>
       <div class="telemetry-card">
-        <div class="telemetry-label">API Success Rate</div>
+        <div class="telemetry-header-row">
+          <div class="telemetry-label">API Success Rate</div>
+          <div class="telemetry-indicator good" id="metrics-api-success-indicator">100.0% UPTIME</div>
+        </div>
         <div class="telemetry-value" id="metrics-api-success">-- <span class="telemetry-unit">%</span></div>
-        <div class="telemetry-indicator good" id="metrics-api-success-indicator">100.0% UPTIME</div>
       </div>
       <div class="telemetry-card">
-        <div class="telemetry-label">Database Ping</div>
+        <div class="telemetry-header-row">
+          <div class="telemetry-label">Database Ping</div>
+          <div class="telemetry-indicator good" id="metrics-db-ping-indicator">STABLE</div>
+        </div>
         <div class="telemetry-value" id="metrics-db-ping">-- <span class="telemetry-unit">ms</span></div>
-        <div class="telemetry-indicator good" id="metrics-db-ping-indicator">STABLE</div>
       </div>
       <div class="telemetry-card">
-        <div class="telemetry-label">Resource Load (Heap)</div>
+        <div class="telemetry-header-row">
+          <div class="telemetry-label">Resource Load (Heap)</div>
+          <div class="telemetry-indicator" id="metrics-memory-indicator" style="color: var(--text-muted)">HEAP ALLOC</div>
+        </div>
         <div class="telemetry-value" id="metrics-memory">-- <span class="telemetry-unit">MB</span></div>
-        <div class="telemetry-indicator" id="metrics-memory-indicator" style="color: var(--text-muted)">HEAP ALLOC</div>
       </div>
     </div>
 
