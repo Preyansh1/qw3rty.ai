@@ -996,6 +996,476 @@
       color: var(--muted);
       line-height: 1.4;
     }
+
+    /* ─── OPERATORS DASHBOARD STYLES ─── */
+    .dashboard-wrapper {
+      padding: 2.5rem;
+      max-width: 1600px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+    }
+
+    .dashboard-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      border-bottom: 1px dashed var(--border);
+      padding-bottom: 1.5rem;
+    }
+
+    .telemetry-label {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--cyan);
+      letter-spacing: 2px;
+      margin-bottom: 0.5rem;
+    }
+
+    .header-title {
+      font-family: var(--font-display);
+      font-size: 2.2rem;
+      font-weight: 800;
+      letter-spacing: -1px;
+      background: linear-gradient(90deg, var(--white) 30%, rgba(255,255,255,0.7) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-transform: uppercase;
+    }
+
+    .header-right {
+      display: flex;
+      gap: 2rem;
+    }
+
+    .telemetry-stat {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      font-family: var(--font-mono);
+    }
+
+    .stat-label {
+      font-size: 0.65rem;
+      color: var(--muted);
+      letter-spacing: 1px;
+      margin-bottom: 0.25rem;
+    }
+
+    .stat-value {
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .stat-value.nominal {
+      color: var(--cyan);
+      text-shadow: 0 0 8px rgba(0, 255, 209, 0.4);
+    }
+
+    .stat-value.glow {
+      color: var(--purple);
+      text-shadow: 0 0 8px rgba(123, 47, 255, 0.4);
+    }
+
+    .stat-value.warning {
+      color: var(--magenta);
+      text-shadow: 0 0 8px rgba(255, 45, 120, 0.4);
+    }
+
+    /* Control Bar */
+    .control-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    .search-box {
+      position: relative;
+      flex: 1;
+      min-width: 300px;
+      max-width: 500px;
+    }
+
+    .search-box .search-icon {
+      position: absolute;
+      left: 1rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .search-box input {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.5);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.8rem 1rem 0.8rem 2.8rem;
+      color: var(--white);
+      font-family: var(--font-display);
+      font-size: 0.95rem;
+      transition: all 0.3s ease;
+    }
+
+    .search-box input:focus {
+      outline: none;
+      border-color: var(--cyan);
+      box-shadow: 0 0 15px rgba(0, 255, 209, 0.15);
+      background: rgba(0, 255, 209, 0.02);
+    }
+
+    .filter-tabs {
+      display: flex;
+      gap: 0.5rem;
+      background: rgba(255, 255, 255, 0.02);
+      padding: 0.3rem;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.03);
+    }
+
+    .filter-tab {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.6rem 1.2rem;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .filter-tab:hover {
+      color: var(--white);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .filter-tab.active {
+      color: var(--black);
+      background: var(--cyan);
+      box-shadow: 0 0 12px rgba(0, 255, 209, 0.3);
+    }
+
+    /* Grid layout */
+    .operators-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 1.5rem;
+      width: 100%;
+    }
+
+    /* Cards */
+    .operator-card {
+      background: rgba(0, 0, 0, 0.6);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .operator-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 2px;
+      background: var(--border);
+      transition: background 0.3s ease;
+    }
+
+    .operator-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(0, 255, 209, 0.3);
+      box-shadow: 0 10px 30px rgba(0, 255, 209, 0.05);
+    }
+
+    .operator-card:hover::before {
+      background: var(--cyan);
+    }
+
+    /* Specific card tags styling */
+    .operator-card.red_team:hover {
+      border-color: rgba(255, 45, 120, 0.3);
+      box-shadow: 0 10px 30px rgba(255, 45, 120, 0.05);
+    }
+    .operator-card.red_team:hover::before {
+      background: var(--magenta);
+    }
+
+    .operator-card.blue_team:hover {
+      border-color: rgba(123, 47, 255, 0.3);
+      box-shadow: 0 10px 30px rgba(123, 47, 255, 0.05);
+    }
+    .operator-card.blue_team:hover::before {
+      background: var(--purple);
+    }
+
+    .operator-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .operator-tag {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 0.25rem 0.6rem;
+      border-radius: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .operator-tag.red_team {
+      background: rgba(255, 45, 120, 0.1);
+      color: var(--magenta);
+      border: 1px solid rgba(255, 45, 120, 0.2);
+    }
+
+    .operator-tag.blue_team {
+      background: rgba(123, 47, 255, 0.1);
+      color: var(--purple);
+      border: 1px solid rgba(123, 47, 255, 0.2);
+    }
+
+    .operator-tag.soc {
+      background: rgba(0, 255, 209, 0.1);
+      color: var(--cyan);
+      border: 1px solid rgba(0, 255, 209, 0.2);
+    }
+
+    .operator-tag.bug_bounty {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--white);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .operator-tag.pentesting {
+      background: rgba(234, 179, 8, 0.1);
+      color: #eab308;
+      border: 1px solid rgba(234, 179, 8, 0.2);
+    }
+
+    .operator-status {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+    }
+
+    .status-dot.online {
+      background-color: var(--cyan);
+      box-shadow: 0 0 6px var(--cyan);
+    }
+
+    .status-dot.standby {
+      background-color: #eab308;
+      box-shadow: 0 0 6px #eab308;
+    }
+
+    .status-dot.deployed {
+      background-color: var(--purple);
+      box-shadow: 0 0 6px var(--purple);
+    }
+
+    .operator-identity {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .operator-code {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--muted);
+      letter-spacing: 0.5px;
+    }
+
+    .operator-name {
+      font-family: var(--font-display);
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--white);
+    }
+
+    .operator-desc {
+      font-size: 0.85rem;
+      color: #94a3b8;
+      line-height: 1.5;
+      min-height: 2.5rem;
+    }
+
+    .operator-specs {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 4px;
+      padding: 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+    }
+
+    .spec-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .spec-label {
+      color: var(--muted);
+    }
+
+    .spec-value {
+      color: var(--white);
+      font-weight: 700;
+    }
+
+    .spec-value.cyan {
+      color: var(--cyan);
+    }
+    
+    .spec-value.magenta {
+      color: var(--magenta);
+    }
+
+    .spec-value.purple {
+      color: var(--purple);
+    }
+
+    .operator-actions {
+      margin-top: auto;
+    }
+
+    .btn-deploy {
+      width: 100%;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--white);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      padding: 0.75rem 1rem;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    .btn-deploy:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: rgba(0, 255, 209, 0.03);
+      box-shadow: 0 0 15px rgba(0, 255, 209, 0.15);
+    }
+
+    .operator-card.red_team .btn-deploy:hover {
+      border-color: var(--magenta);
+      color: var(--magenta);
+      background: rgba(255, 45, 120, 0.03);
+      box-shadow: 0 0 15px rgba(255, 45, 120, 0.15);
+    }
+
+    .operator-card.blue_team .btn-deploy:hover {
+      border-color: var(--purple);
+      color: var(--purple);
+      background: rgba(123, 47, 255, 0.03);
+      box-shadow: 0 0 15px rgba(123, 47, 255, 0.15);
+    }
+
+    /* Terminal Console Modal for Deployment */
+    .terminal-console {
+      background: #050505;
+      border: 1px solid rgba(0, 255, 209, 0.25);
+      border-radius: 6px;
+      padding: 1.5rem;
+      font-family: var(--font-mono);
+      height: 300px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      font-size: 0.8rem;
+      color: #38bdf8;
+      box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.8), 0 0 25px rgba(0, 255, 209, 0.05);
+    }
+
+    .terminal-line {
+      line-height: 1.4;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    .terminal-line.info {
+      color: var(--muted);
+    }
+
+    .terminal-line.success {
+      color: var(--cyan);
+      text-shadow: 0 0 5px rgba(0, 255, 209, 0.3);
+    }
+
+    .terminal-line.warning {
+      color: #eab308;
+    }
+
+    .terminal-line.danger {
+      color: var(--magenta);
+      text-shadow: 0 0 5px rgba(255, 45, 120, 0.3);
+    }
+
+    .terminal-line.input::before {
+      content: '$ ';
+      color: var(--cyan);
+    }
+
+    /* Custom scrollbar for grid & terminal */
+    .workspace-main::-webkit-scrollbar,
+    .terminal-console::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    
+    .workspace-main::-webkit-scrollbar-track,
+    .terminal-console::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.8);
+    }
+    
+    .workspace-main::-webkit-scrollbar-thumb,
+    .terminal-console::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 3px;
+    }
+
+    .workspace-main::-webkit-scrollbar-thumb:hover,
+    .terminal-console::-webkit-scrollbar-thumb:hover {
+      background: rgba(0, 255, 209, 0.3);
+    }
   </style>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
@@ -1057,9 +1527,56 @@
     </button>
   </aside>
 
-  <!-- Blank Main Workspace Panel -->
-  <main class="workspace-main">
+  <!-- Main Workspace Panel -->
+  <main class="workspace-main" style="overflow-y: auto;">
     <div class="grid-overlay"></div>
+    
+    <div class="dashboard-wrapper view-panel" id="operatorsView">
+      <header class="dashboard-header">
+        <div class="header-left">
+          <div class="telemetry-label">// SYSTEM TELEMETRY ACTIVE</div>
+          <h1 class="header-title">OPERATOR COMMAND GRID</h1>
+        </div>
+        <div class="header-right">
+          <div class="telemetry-stat">
+            <span class="stat-label">GRID STATUS</span>
+            <span class="stat-value nominal">NOMINAL</span>
+          </div>
+          <div class="telemetry-stat">
+            <span class="stat-label">OPERATORS</span>
+            <span class="stat-value glow" id="operatorCount">21/21 ONLINE</span>
+          </div>
+          <div class="telemetry-stat">
+            <span class="stat-label">THREAT LEVEL</span>
+            <span class="stat-value warning">SEC-CON 3</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Control Bar -->
+      <div class="control-bar">
+        <!-- Search -->
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="agentSearch" placeholder="Search operator handle, code or capabilities..." autocomplete="off">
+        </div>
+        
+        <!-- Filters -->
+        <div class="filter-tabs">
+          <button class="filter-tab active" data-filter="all">ALL OPERATORS</button>
+          <button class="filter-tab" data-filter="pentesting">PENTESTING</button>
+          <button class="filter-tab" data-filter="bug_bounty">BUG BOUNTY</button>
+          <button class="filter-tab" data-filter="red_team">RED TEAM</button>
+          <button class="filter-tab" data-filter="blue_team">BLUE TEAM</button>
+          <button class="filter-tab" data-filter="soc">SOC</button>
+        </div>
+      </div>
+
+      <!-- Grid of Cards -->
+      <div class="operators-grid" id="operatorsGrid">
+         <!-- Cards populated dynamically via JS -->
+      </div>
+    </div>
   </main>
 
   <!-- Cookie Consent Banner -->
@@ -1295,6 +1812,7 @@
       const settingsModal = document.getElementById('settingsModal');
       const confirmModal = document.getElementById('confirmModal');
       const mfaSetupModal = document.getElementById('mfaSetupModal');
+      const consoleModal = document.getElementById('consoleModal');
       if (e.target === profileModal) {
         closeModal('profileModal');
       }
@@ -1307,6 +1825,9 @@
       if (e.target === mfaSetupModal) {
         closeModal('mfaSetupModal');
       }
+      if (e.target === consoleModal) {
+        closeModal('consoleModal');
+      }
     });
 
     // Close modals on Escape key
@@ -1316,6 +1837,7 @@
         closeModal('settingsModal');
         closeModal('confirmModal');
         closeModal('mfaSetupModal');
+        closeModal('consoleModal');
       }
     });
 
@@ -2001,8 +2523,700 @@
           item.classList.add('active');
           const viewName = item.getAttribute('data-view');
           console.log('Switched workspace view to:', viewName);
+          
+          document.querySelectorAll('.view-panel').forEach(panel => {
+            if (panel.id === viewName + 'View') {
+              panel.style.display = 'block';
+            } else {
+              panel.style.display = 'none';
+            }
+          });
         });
       });
+
+      // Initialize operators dashboard
+      initOperatorsDashboard();
+    }
+
+    // --- OPERATORS DASHBOARD ENGINE ---
+    const AGENTS_DATA = [
+      {
+        id: "OP-01",
+        name: "PHANTOM",
+        category: "red_team",
+        status: "online",
+        statusText: "STANDBY",
+        description: "Invisible adversary simulation agent. Specializes in advanced evasion, memory-only execution, and bypassing EDR systems.",
+        difficulty: "HARD",
+        primaryTool: "Cobalt Strike",
+        performance: "98.4%",
+        logs: [
+          "[SYS_INIT] Phantom payload constructor initialized.",
+          "[EVADE] Encrypting shellcode with XOR-128 key stream...",
+          "[MEM_ALLOC] Mapping virtual memory using NtMapViewOfSection...",
+          "[PROCESS_INJ] Injecting into legitimate spoolsv.exe process...",
+          "[EDR_BYPASS] Successfully hooked NtTraceEvent to disable ETW.",
+          "[BEACON_EST] Establishing encrypted HTTPS connection to redirector...",
+          "[SUCCESS] Session established. Operator listening for taskings."
+        ]
+      },
+      {
+        id: "OP-02",
+        name: "BRUTE_FORCE",
+        category: "red_team",
+        status: "online",
+        statusText: "STANDBY",
+        description: "Password auditing and hash cracking coordinator. Orchestrates distributed GPU clusters and rule-based wordlists.",
+        difficulty: "MEDIUM",
+        primaryTool: "Hashcat / Hydra",
+        performance: "95.1%",
+        logs: [
+          "[SYS_INIT] Wordlist cluster manager checking node connectivity...",
+          "[NODES] 8 local GPUs online. Distributed speed: 450 GH/s.",
+          "[AUDIT] Beginning SSH credential audit against target range...",
+          "[RULE_GEN] Applying Best64 password mutation rules...",
+          "[CRACK] Attempting hash type 1000 (NTLM)...",
+          "[SUCCESS] Found password hash match: Operator // qw3rty_adm_2026",
+          "[REPORT] Audit complete. Credential dump file saved to vault."
+        ]
+      },
+      {
+        id: "OP-03",
+        name: "RUPTURE",
+        category: "red_team",
+        status: "deployed",
+        statusText: "ACTIVE",
+        description: "Automated Active Directory infiltration and credential relay auditor. Maps trust relationships and attacks Kerberos.",
+        difficulty: "HARD",
+        primaryTool: "Impacket",
+        performance: "99.1%",
+        logs: [
+          "[SYS_INIT] Rupture domain relay parser initialized.",
+          "[LISTEN] Listening for SMB/HTTP network connection requests...",
+          "[RELAY] Relaying SMB request from WIN-SRV02 to target DC...",
+          "[EXPLOIT] Performing Kerberoasting against SPNs...",
+          "[RESOLVE] Harvesting TGS tickets from memory...",
+          "[LDAP] Parsing active directory forest trust relations...",
+          "[SUCCESS] Rupture mapped 12 new path routes to Domain Admins."
+        ]
+      },
+      {
+        id: "OP-04",
+        name: "OVERLORD",
+        category: "red_team",
+        status: "online",
+        statusText: "STANDBY",
+        description: "C2 command infrastructure architect. Dynamically spins up multi-redirector listener nodes and DNS beacons.",
+        difficulty: "EXPERT",
+        primaryTool: "Mythic C2",
+        performance: "97.2%",
+        logs: [
+          "[SYS_INIT] Overlord server daemon running...",
+          "[DNS] Configuring dynamic DNS host mappings...",
+          "[PROVISION] Deploying 3 redirector containers via Ansible...",
+          "[TUNNEL] Creating WireGuard encrypted control channel...",
+          "[SSL] Issuing Let's Encrypt certificates...",
+          "[LISTEN] Port 443 listening on redirector instances.",
+          "[SUCCESS] Overlord infrastructure active. Awaiting implant links."
+        ]
+      },
+      {
+        id: "OP-05",
+        name: "GUARDIAN",
+        category: "blue_team",
+        status: "online",
+        statusText: "STANDBY",
+        description: "System hardening and policy compliance engine. Instantly applies CIS benchmarks and remediates configuration drifts.",
+        difficulty: "EASY",
+        primaryTool: "Ansible",
+        performance: "99.8%",
+        logs: [
+          "[SYS_INIT] Guardian hardening agent initialized.",
+          "[AUDIT] Comparing system state against CIS Level 1 Profile...",
+          "[REMEDIATE] Disabling insecure SMBv1 and SSLv3 protocols...",
+          "[CONFIG] Restricting LocalAccountTokenFilterPolicy registry values...",
+          "[POLICY] Enforcing complex password requirements (14 characters)...",
+          "[FIREWALL] Blocking ingress netbios/ports 137-139...",
+          "[SUCCESS] Host compliance score reached 100%. Monitor active."
+        ]
+      },
+      {
+        id: "OP-06",
+        name: "SENTINEL",
+        category: "blue_team",
+        status: "deployed",
+        statusText: "ACTIVE",
+        description: "Endpoint anomaly detection analyst. Correlates process trees, API calls, and system events to detect fileless malware.",
+        difficulty: "HARD",
+        primaryTool: "Sysmon / ETW",
+        performance: "98.7%",
+        logs: [
+          "[SYS_INIT] Sentinel kernel monitor driver loaded.",
+          "[ETW] Subscribing to Microsoft-Windows-Kernel-Process events...",
+          "[ANALYSIS] Correlating wscript.exe spawning cmd.exe spawning powershell...",
+          "[DETECT] Detected fileless reflective DLL injection inside svchost.exe!",
+          "[PREVENT] Suspending process PID 4828 (Reflective Shell)...",
+          "[BLOCK] Blocking remote egress connection IP 8.8.8.8...",
+          "[SUCCESS] Threat quarantined. Alert dispatched to security panel."
+        ]
+      },
+      {
+        id: "OP-07",
+        name: "VAULT",
+        category: "blue_team",
+        status: "online",
+        statusText: "STANDBY",
+        description: "Automated key rotation and secret storage supervisor. Monitors and revokes exposed API credentials in real-time.",
+        difficulty: "MEDIUM",
+        primaryTool: "GitGuardian",
+        performance: "99.9%",
+        logs: [
+          "[SYS_INIT] Vault secret inspector daemon initialized.",
+          "[GITHUB] Monitoring repository commit logs for secrets...",
+          "[SCAN] High-entropy string detected at commit '7f2a1b9'...",
+          "[VERIFY] Key type identified: AWS Security Access Key.",
+          "[ACTION] Revoking key status via AWS IAM admin role...",
+          "[ROTATE] Provisioning and injecting new key into environment...",
+          "[SUCCESS] Key revoked. Rotation complete in 4.2 seconds."
+        ]
+      },
+      {
+        id: "OP-08",
+        name: "KEEPER",
+        category: "blue_team",
+        status: "online",
+        statusText: "STANDBY",
+        description: "Active directory defense agent. Injects honey-tokens, detects Kerberoasting attempts, and monitors AdminSDHolder modifications.",
+        difficulty: "HARD",
+        primaryTool: "AD Defense Tools",
+        performance: "96.5%",
+        logs: [
+          "[SYS_INIT] Keeper active directory decoy injector active.",
+          "[DECOY] Creating fake domain user 'adm_honey_operator'...",
+          "[CONFIG] Injecting weak SPN configuration into decoy user account...",
+          "[MONITOR] Subscribing to Event ID 4769 (TGS Request)...",
+          "[DETECT] Alert! Kerberoast attempt detected from client 192.168.1.50!",
+          "[BLOCK] Temporarily disabling target workstation account...",
+          "[SUCCESS] Honey-token triggered. Attack vector successfully blocked."
+        ]
+      },
+      {
+        id: "OP-09",
+        name: "CYCLOPS",
+        category: "soc",
+        status: "deployed",
+        statusText: "ACTIVE",
+        description: "SIEM log correlation and threat hunting agent. Scans millions of event logs per second for threat actor patterns.",
+        difficulty: "MEDIUM",
+        primaryTool: "Splunk / Elastic",
+        performance: "97.8%",
+        logs: [
+          "[SYS_INIT] Cyclops log pipeline parser starting...",
+          "[INGEST] Consuming index sys_logs (15,000 EPS)...",
+          "[RULE] Running Sigma correlation rule: AD Privilege Escalation...",
+          "[MATCH] Detected Event ID 4672 (Special Privilege Assigned)...",
+          "[CORRELATE] Correlating login event to anomalous external IP...",
+          "[INVESTIGATE] Initiating reverse DNS lookup on IP 185.220.101.4...",
+          "[SUCCESS] Confirmed TOR Exit node matching Admin login. SOC Alert sent."
+        ]
+      },
+      {
+        id: "OP-10",
+        name: "NEBULA",
+        category: "soc",
+        status: "online",
+        statusText: "STANDBY",
+        description: "Cloud infrastructure telemetry analyzer. Identifies unauthorized IAM role assumptions and suspicious S3 access.",
+        difficulty: "MEDIUM",
+        primaryTool: "AWS CloudTrail",
+        performance: "94.6%",
+        logs: [
+          "[SYS_INIT] Nebula CloudTrail log telemetry parser starting...",
+          "[AWS] Connecting to cloud trail logs bucket...",
+          "[SCAN] Inspecting IAM AssumeRole activity logs...",
+          "[ANOMALY] Detected atypical location log: role 's3-read-all' assumed from Russia.",
+          "[S3_CHECK] User attempting to list object buckets recursively...",
+          "[POLICY] Temporarily attaching deny-all inline policy to IAM role...",
+          "[SUCCESS] Suspicious session blocked. Cloud admin alerted."
+        ]
+      },
+      {
+        id: "OP-11",
+        name: "TITAN",
+        category: "soc",
+        status: "online",
+        statusText: "STANDBY",
+        description: "Threat intelligence aggregator. Scrapes OSINT feeds, dark web forums, and paste sites for brand mention indicators.",
+        difficulty: "EASY",
+        primaryTool: "Python OSINT",
+        performance: "93.0%",
+        logs: [
+          "[SYS_INIT] Titan Intelligence scraper online...",
+          "[SCRAPE] Crawling TOR forum marketplace lists...",
+          "[SCRAPE] Indexing public pastebin listings...",
+          "[SEARCH] Querying database for keyword: qw3rty.ai...",
+          "[MATCH] Found brand mention on forum thread 'LeakDB-July'!",
+          "[ANALYSIS] Extracting credentials and verify integrity...",
+          "[SUCCESS] 5 stale client passwords detected in leak list. Notifying users."
+        ]
+      },
+      {
+        id: "OP-12",
+        name: "FALCON",
+        category: "soc",
+        status: "online",
+        statusText: "STANDBY",
+        description: "Automated incident responder. Triages alerts, isolates infected hosts, and dumps volatile RAM for forensic analysis.",
+        difficulty: "HARD",
+        primaryTool: "Velociraptor",
+        performance: "98.9%",
+        logs: [
+          "[SYS_INIT] Falcon containment client initialized.",
+          "[TRIA] Analyzing high-severity alert: Ransomware process running...",
+          "[ISOLATE] Disabling network adapter via VLAN isolation script...",
+          "[FORENSICS] Collecting memory dump to remote server...",
+          "[VOLATILE] Damping process lists, active network sockets, and env vars...",
+          "[KILL] Terminating process tree containing ransomware.exe...",
+          "[SUCCESS] Host isolated and secured. RAM dump saved to /forensics/."
+        ]
+      },
+      {
+        id: "OP-13",
+        name: "RECON_MINER",
+        category: "bug_bounty",
+        status: "online",
+        statusText: "STANDBY",
+        description: "Subdomain discovery and asset mapping engine. Crawls DNS, certificate logs, and web archives for shadow IT.",
+        difficulty: "EASY",
+        primaryTool: "Amass / Subfinder",
+        performance: "96.4%",
+        logs: [
+          "[SYS_INIT] Recon subdomain harvester loaded.",
+          "[API] Querying 30 passive DNS certificate logging sources...",
+          "[RESOLVE] Running active DNS resolution against wordlist...",
+          "[SORT] Removing duplicate domains and extracting active hosts...",
+          "[HTTP_PROBE] Testing hosts for port 80/443 responses...",
+          "[ASSET] Discovered 3 active subdomains omitted from index.",
+          "[SUCCESS] Domain listing completed. 154 target endpoints mapped."
+        ]
+      },
+      {
+        id: "OP-14",
+        name: "VULN_SCANNER",
+        category: "bug_bounty",
+        status: "online",
+        statusText: "STANDBY",
+        description: "High-speed port scanner and service fingerprinting agent. Performs vulnerability matching against CVE databases.",
+        difficulty: "MEDIUM",
+        primaryTool: "Nmap / Nuclei",
+        performance: "97.0%",
+        logs: [
+          "[SYS_INIT] Vuln Scanner network engine initialized.",
+          "[SCAN] Running SYN scan on target hosts (65,535 ports)...",
+          "[FINGERPRINT] Extracting HTTP headers and SSH version strings...",
+          "[MATCH] Correlating server banner 'Apache 2.4.49' to CVE database...",
+          "[DETECT] Possible match: CVE-2021-41773 (Path Traversal)...",
+          "[TEST] Dispatching Nuclei template validation payload...",
+          "[SUCCESS] Vulnerability validated. Path traversal verified on target."
+        ]
+      },
+      {
+        id: "OP-15",
+        name: "PARAM_HUNTER",
+        category: "bug_bounty",
+        status: "online",
+        statusText: "STANDBY",
+        description: "Web application parameter discovery. Identifies hidden parameters, debug endpoints, and potential XSS/SQLi vectors.",
+        difficulty: "MEDIUM",
+        primaryTool: "Arjun / ffuf",
+        performance: "94.8%",
+        logs: [
+          "[SYS_INIT] Parameter spider daemon started.",
+          "[CRAWL] Extracting URLs from JavaScript files...",
+          "[FUZZ] Bruteforcing parameters using query strings...",
+          "[DETECT] Parameter '?debug=' responded with HTTP 200 (length change)...",
+          "[VERIFY] Analyzing response body for runtime environment data...",
+          "[DUMP] Discovered server environment variables in debug response...",
+          "[SUCCESS] Potential exposure located. Report file compiled."
+        ]
+      },
+      {
+        id: "OP-16",
+        name: "EXPLOIT_BOT",
+        category: "bug_bounty",
+        status: "online",
+        statusText: "STANDBY",
+        description: "Targeted exploit validation assistant. Safely verifies vulnerability impact using non-destructive proof-of-concepts.",
+        difficulty: "HARD",
+        primaryTool: "Metasploit",
+        performance: "95.5%",
+        logs: [
+          "[SYS_INIT] Safe exploit verification client online.",
+          "[PAYLOAD] Compiling non-destructive check payload (whoami test)...",
+          "[EXECUTE] Triggering remote code execution vulnerability...",
+          "[RESPONSE] Reading returned socket stdout string...",
+          "[VERIFY] Executed stdout contains 'nt authority\\system'...",
+          "[CLEAN] Removing temporary validation payloads from remote host...",
+          "[SUCCESS] Vulnerability validated safely. POC confirmed."
+        ]
+      },
+      {
+        id: "OP-17",
+        name: "WEB_CRUSADER",
+        category: "pentesting",
+        status: "online",
+        statusText: "STANDBY",
+        description: "Automated OWASP Top 10 assessor. Tests for IDOR, CSRF, broken access control, and API vulnerabilities.",
+        difficulty: "MEDIUM",
+        primaryTool: "Burp Suite / SQLMap",
+        performance: "98.2%",
+        logs: [
+          "[SYS_INIT] OWASP Web scanner core initializing...",
+          "[SESSION] Logging in and establishing session context...",
+          "[SQLI] Testing parameter id with SQL injection payloads...",
+          "[IDOR] Bruteforcing profile parameter ID with modified cookies...",
+          "[DETECT] Vulnerability! Profile parameter allowed accessing user ID 1...",
+          "[VERIFY] Confirming IDOR by reading fake user data index...",
+          "[SUCCESS] IDOR validated. Critical data exposure report generated."
+        ]
+      },
+      {
+        id: "OP-18",
+        name: "DOCKER_RAIDER",
+        category: "pentesting",
+        status: "online",
+        statusText: "STANDBY",
+        description: "Container escaping and microservice auditor. Checks for privileged flags, socket exposure, and container escapes.",
+        difficulty: "HARD",
+        primaryTool: "Docker Client",
+        performance: "96.1%",
+        logs: [
+          "[SYS_INIT] Container context parser loaded.",
+          "[SOCKET] Checking availability of /var/run/docker.sock...",
+          "[DETECT] Alert! Docker socket is writable inside target container!",
+          "[MOUNT] Creating new container mounting target root host filesystem...",
+          "[CHROOT] Chrooting into host root directory...",
+          "[INFILTRATE] Injecting temporary SSH key into host authorized_keys...",
+          "[SUCCESS] Container escape validated. Full host root control obtained."
+        ]
+      },
+      {
+        id: "OP-19",
+        name: "WIRE_SNIPER",
+        category: "pentesting",
+        status: "online",
+        statusText: "STANDBY",
+        description: "Wireless network security auditor. De-authenticates target clients, captures handshakes, and audits WPA enterprise.",
+        difficulty: "HARD",
+        primaryTool: "Aircrack-ng",
+        performance: "93.4%",
+        logs: [
+          "[SYS_INIT] Wireless auditor engine initialized.",
+          "[INTERFACE] Setting monitor interface wlan0mon online...",
+          "[SCAN] Scanning 2.4/5GHz frequencies for targets...",
+          "[ATTACK] Dispatching deauth frames to client 00:11:22:33:44:55...",
+          "[LISTEN] Monitoring channel 6 for WPA handshake frames...",
+          "[CAPTURE] Handshake captured! Writing pcap file to hash folder...",
+          "[SUCCESS] Handshake verified. cracking process queued."
+        ]
+      },
+      {
+        id: "OP-20",
+        name: "REVERSE_ENGINEER",
+        category: "pentesting",
+        status: "online",
+        statusText: "STANDBY",
+        description: "Automated binary analyzer and decompiler. Identifies buffer overflows, memory leaks, and hardcoded secrets in ELF/PE files.",
+        difficulty: "EXPERT",
+        primaryTool: "Ghidra / Radare2",
+        performance: "97.6%",
+        logs: [
+          "[SYS_INIT] Static analyzer toolchain loaded.",
+          "[DISASS] Disassembling binary ELF file...",
+          "[SYMBOLS] Extracting program headers and function tables...",
+          "[FLOW] Mapping control flow graph of main and subroutines...",
+          "[DETECT] Vulnerability! Use of insecure strcpy function detected!",
+          "[FUZZ] Automated crash test: buffer overflow at address 0x08048f8a.",
+          "[SUCCESS] Buffer overflow verified. Shellcode injection offsets mapped."
+        ]
+      },
+      {
+        id: "OP-21",
+        name: "API_ASSASSIN",
+        category: "pentesting",
+        status: "online",
+        statusText: "STANDBY",
+        description: "Web API endpoint auditor. Maps REST/GraphQL endpoints and audits authentication layers.",
+        difficulty: "MEDIUM",
+        primaryTool: "Postman API Scan",
+        performance: "96.9%",
+        logs: [
+          "[SYS_INIT] API schema investigator started.",
+          "[MAP] Parsing swagger.json API documentation file...",
+          "[TEST] Testing endpoint authorization on /api/admin/configs...",
+          "[JWT] Attempting signature exclusion attack on bearer tokens...",
+          "[DETECT] Vulnerability! Server accepted JWT token with 'none' alg!",
+          "[EXPLOIT] Accessing admin portal parameters anonymously...",
+          "[SUCCESS] GraphQL schema enumeration complete. API vulnerability documented."
+        ]
+      }
+    ];
+
+    let activeConsoleInterval = null;
+    let deployedAgents = new Set(); // Track deployed agents locally
+
+    function initOperatorsDashboard() {
+      const searchInput = document.getElementById('agentSearch');
+      const filterTabs = document.querySelectorAll('.filter-tab');
+      const grid = document.getElementById('operatorsGrid');
+      
+      if (!grid) return;
+
+      // Filter tabs click
+      filterTabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+          filterTabs.forEach(t => t.classList.remove('active'));
+          tab.classList.add('active');
+          renderAgents();
+        });
+      });
+
+      // Search input changes
+      if (searchInput) {
+        searchInput.addEventListener('input', () => {
+          renderAgents();
+        });
+      }
+
+      // Close button inside console modal
+      const btnConsoleClose = document.getElementById('btnConsoleClose');
+      if (btnConsoleClose) {
+        btnConsoleClose.addEventListener('click', () => {
+          closeModal('consoleModal');
+        });
+      }
+
+      // Terminate button inside console modal
+      const btnConsoleTerminate = document.getElementById('btnConsoleTerminate');
+      if (btnConsoleTerminate) {
+        btnConsoleTerminate.addEventListener('click', () => {
+          const agentId = btnConsoleTerminate.getAttribute('data-agent-id');
+          if (agentId) {
+            deployedAgents.delete(agentId);
+            const agent = AGENTS_DATA.find(a => a.id === agentId);
+            if (agent) {
+              agent.status = 'online';
+              agent.statusText = 'STANDBY';
+            }
+            renderAgents();
+          }
+          if (activeConsoleInterval) {
+            clearInterval(activeConsoleInterval);
+            activeConsoleInterval = null;
+          }
+          closeModal('consoleModal');
+        });
+      }
+
+      // Initial render
+      renderAgents();
+    }
+
+    function renderAgents() {
+      const grid = document.getElementById('operatorsGrid');
+      const searchInput = document.getElementById('agentSearch');
+      const activeFilterTab = document.querySelector('.filter-tab.active');
+      
+      if (!grid) return;
+
+      const query = searchInput ? searchInput.value.toLowerCase().trim() : "";
+      const filter = activeFilterTab ? activeFilterTab.getAttribute('data-filter') : "all";
+
+      // Filter logic
+      const filtered = AGENTS_DATA.filter(agent => {
+        // Category filter
+        if (filter !== "all" && agent.category !== filter) return false;
+        
+        // Search query
+        if (query) {
+          const nameMatch = agent.name.toLowerCase().includes(query);
+          const toolMatch = agent.primaryTool.toLowerCase().includes(query);
+          const descMatch = agent.description.toLowerCase().includes(query);
+          const idMatch = agent.id.toLowerCase().includes(query);
+          return nameMatch || toolMatch || descMatch || idMatch;
+        }
+
+        return true;
+      });
+
+      // Update telemetry count
+      const countEl = document.getElementById('operatorCount');
+      if (countEl) {
+        countEl.textContent = `${filtered.length}/${AGENTS_DATA.length} ONLINE`;
+      }
+
+      // Render cards
+      grid.innerHTML = "";
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div style="grid-column: 1 / -1; text-align: center; padding: 4rem 2rem; color: var(--muted); border: 1px dashed var(--border); border-radius: 6px; font-family: var(--font-mono); font-size: 0.9rem;">
+            ⚠️ NO ACTIVE OPERATORS MATCHING SEARCH CRITERIA
+          </div>
+        `;
+        return;
+      }
+
+      filtered.forEach(agent => {
+        const card = document.createElement('div');
+        card.className = `operator-card ${agent.category}`;
+        card.id = `card-${agent.id}`;
+
+        const isDeployed = agent.status === 'deployed';
+
+        card.innerHTML = `
+          <div class="operator-header">
+            <span class="operator-tag ${agent.category}">${agent.category.replace('_', ' ')}</span>
+            <div class="operator-status">
+              <span class="status-dot ${agent.status === 'deployed' ? 'deployed' : 'online'}"></span>
+              <span>${agent.statusText}</span>
+            </div>
+          </div>
+          <div class="operator-identity">
+            <span class="operator-code">${agent.id} // SEC-LVL ${agent.difficulty === 'EXPERT' ? '5' : agent.difficulty === 'HARD' ? '4' : agent.difficulty === 'MEDIUM' ? '3' : '2'}</span>
+            <h3 class="operator-name">${agent.name}</h3>
+          </div>
+          <p class="operator-desc">${agent.description}</p>
+          <div class="operator-specs">
+            <div class="spec-row">
+              <span class="spec-label">DIFFICULTY:</span>
+              <span class="spec-value ${agent.difficulty === 'EXPERT' ? 'magenta' : agent.difficulty === 'HARD' ? 'purple' : 'cyan'}">${agent.difficulty}</span>
+            </div>
+            <div class="spec-row">
+              <span class="spec-label">PRIMARY TOOL:</span>
+              <span class="spec-value">${agent.primaryTool}</span>
+            </div>
+            <div class="spec-row">
+              <span class="spec-label">EFFICIENCY RATE:</span>
+              <span class="spec-value cyan">${agent.performance}</span>
+            </div>
+          </div>
+          <div class="operator-actions">
+            <button class="btn-deploy" onclick="triggerAgentDeployment('${agent.id}')">
+              ${isDeployed ? '<span>📊</span> MONITOR CONSOLE' : '<span>⚡</span> LAUNCH OPERATOR'}
+            </button>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    window.triggerAgentDeployment = function(agentId) {
+      const agent = AGENTS_DATA.find(a => a.id === agentId);
+      if (!agent) return;
+
+      const consoleModal = document.getElementById('consoleModal');
+      const titleEl = document.getElementById('consoleModalTitle');
+      const detailsEl = document.getElementById('consoleAgentDetails');
+      const timeEl = document.getElementById('consoleAgentTime');
+      const logContainer = document.getElementById('consoleTerminalLog');
+      const btnTerminate = document.getElementById('btnConsoleTerminate');
+
+      if (!consoleModal || !logContainer) return;
+
+      // Update metadata
+      titleEl.innerHTML = `<span>⚡</span> // OPERATOR CONSOLE: ${agent.name}`;
+      detailsEl.textContent = `AGENT: ${agent.name} // CATEGORY: ${agent.category.toUpperCase().replace('_', ' ')}`;
+      
+      const now = new Date();
+      timeEl.textContent = `TIME: ${now.toISOString().replace('T', ' ').substring(0, 19)} UTC`;
+      btnTerminate.setAttribute('data-agent-id', agent.id);
+
+      // Clear previous interval if any
+      if (activeConsoleInterval) {
+        clearInterval(activeConsoleInterval);
+        activeConsoleInterval = null;
+      }
+
+      // If already deployed, show active state and logs immediately
+      if (agent.status === 'deployed') {
+        btnTerminate.style.display = 'block';
+        logContainer.innerHTML = '';
+        
+        // Show historical logs + active ping loop
+        agent.logs.forEach(line => {
+          appendConsoleLine(logContainer, line);
+        });
+        
+        appendConsoleLine(logContainer, `[MONITOR] Connecting to persistent agent beacon process (PID ${Math.floor(Math.random() * 8000) + 1000})...`, 'info');
+        appendConsoleLine(logContainer, `[MONITOR] Beacon connection verified. Live telemetry streaming.`, 'success');
+        
+        openModal('consoleModal');
+        
+        // Set a ping interval
+        let count = 0;
+        activeConsoleInterval = setInterval(() => {
+          count++;
+          const pings = [
+            `[PING] Telemetry heartbeat verified. Status: NOMINAL`,
+            `[TELEMETRY] Memory usage: ${Math.floor(Math.random() * 20) + 10}MB // CPU: ${Math.floor(Math.random() * 8) + 1}%`,
+            `[MONITOR] Scanning for configuration drifts... None detected.`,
+            `[PING] Beacon active (Latency: ${Math.floor(Math.random() * 80) + 20}ms)`
+          ];
+          appendConsoleLine(logContainer, pings[count % pings.length], 'info');
+        }, 3000);
+
+        return;
+      }
+
+      // Start deployment animation
+      btnTerminate.style.display = 'none';
+      logContainer.innerHTML = '';
+      openModal('consoleModal');
+
+      let currentLogIdx = 0;
+      appendConsoleLine(logContainer, `[SYSTEM] Preparing launcher environment for operator ${agent.name}...`, 'info');
+
+      activeConsoleInterval = setInterval(() => {
+        if (currentLogIdx < agent.logs.length) {
+          const logLine = agent.logs[currentLogIdx];
+          let type = 'info';
+          if (logLine.includes('[SUCCESS]')) type = 'success';
+          if (logLine.includes('[DETECT]') || logLine.includes('[WARN]')) type = 'warning';
+          if (logLine.includes('[EXPLOIT]') || logLine.includes('[ATTACK]')) type = 'danger';
+          
+          appendConsoleLine(logContainer, logLine, type);
+          currentLogIdx++;
+        } else {
+          // Finished deploying!
+          clearInterval(activeConsoleInterval);
+          activeConsoleInterval = null;
+          
+          agent.status = 'deployed';
+          agent.statusText = 'ACTIVE';
+          deployedAgents.add(agent.id);
+          
+          appendConsoleLine(logContainer, `[SUCCESS] OPERATOR DEPLOYED SUCCESSFULLY AND ACTIVE ON ENCRYPTED CHANNEL.`, 'success');
+          btnTerminate.style.display = 'block';
+          
+          // Rerender grid to show active state
+          renderAgents();
+        }
+      }, 1200);
+    }
+
+    function appendConsoleLine(container, text, type = 'info') {
+      const line = document.createElement('div');
+      line.className = `terminal-line ${type}`;
+      
+      // Add timestamp prefix
+      const t = new Date();
+      const timeStr = `[${t.toISOString().substring(11, 19)}]`;
+      
+      line.textContent = `${timeStr} ${text}`;
+      container.appendChild(line);
+      
+      // Auto scroll
+      container.scrollTop = container.scrollHeight;
     }
 
     // Bind event listeners dynamically on load
@@ -2174,6 +3388,30 @@
       <div style="display: flex; justify-content: flex-end; gap: 1rem;">
         <button id="btnConfirmCancel" class="form-btn" style="margin-top: 0; border-color: var(--muted); color: var(--muted);">Cancel</button>
         <button id="btnConfirmProceed" class="form-btn delete-btn" style="margin-top: 0; border-color: var(--magenta); color: var(--magenta);">Proceed</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reusable Operator Console Modal -->
+  <div id="consoleModal" class="modal-overlay" style="z-index: 1800;">
+    <div class="modal-container" style="max-width: 650px; padding: 2rem; border-color: var(--cyan); box-shadow: 0 0 25px rgba(0, 255, 209, 0.15); background: #000;">
+      <div class="modal-header" style="margin-bottom: 1.5rem; border-bottom: 1px dashed rgba(0, 255, 209, 0.2);">
+        <div class="modal-title" style="color: var(--cyan); font-size: 1.1rem; display: flex; align-items: center; gap: 0.5rem;" id="consoleModalTitle"><span>⚡</span> // OPERATOR ACTIVE CONSOLE</div>
+        <button class="modal-close" data-modal="consoleModal">[x] terminate</button>
+      </div>
+      
+      <div style="margin-bottom: 1rem; font-size: 0.8rem; color: var(--muted); font-family: var(--font-mono); display: flex; justify-content: space-between;">
+        <span id="consoleAgentDetails">AGENT: RUPTURE // STATUS: INITIALIZING</span>
+        <span id="consoleAgentTime" style="text-transform: uppercase;">UTC LOG TIME</span>
+      </div>
+
+      <div class="terminal-console" id="consoleTerminalLog">
+        <!-- Terminal lines injected here -->
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 1rem; margin-top: 1.5rem;">
+        <button id="btnConsoleTerminate" class="form-btn delete-btn" style="margin-top: 0; border-color: var(--magenta); color: var(--magenta); display: none;">Terminate Process</button>
+        <button id="btnConsoleClose" class="form-btn" style="margin-top: 0; border-color: var(--cyan); color: var(--cyan);">Close Monitor</button>
       </div>
     </div>
   </div>
