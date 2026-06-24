@@ -786,6 +786,212 @@
       color: #00FF55 !important;
       text-shadow: 0 0 5px #00FF55;
     }
+
+    /* ─── COOKIE CONSENT BANNER & MODAL ─── */
+    #cookieConsentBanner {
+      position: fixed;
+      bottom: 2rem;
+      left: 50%;
+      transform: translate(-50%, 150%);
+      width: calc(100% - 4rem);
+      max-width: 900px;
+      background: rgba(0, 0, 0, 0.95);
+      border: 1px solid var(--cyan);
+      border-radius: 4px;
+      padding: 1.5rem 2rem;
+      z-index: 10000;
+      display: flex;
+      flex-direction: row;
+      justify-content: space-between;
+      align-items: center;
+      gap: 2rem;
+      box-shadow: 0 0 25px rgba(0, 255, 209, 0.15);
+      transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    #cookieConsentBanner.visible {
+      transform: translate(-50%, 0);
+    }
+    .cookie-text {
+      flex: 1;
+      font-size: 0.82rem;
+      line-height: 1.5;
+      font-family: var(--font-mono);
+      color: #94a3b8;
+      text-align: left;
+    }
+    .cookie-text strong {
+      color: var(--cyan);
+      font-family: var(--font-display);
+      letter-spacing: 1px;
+    }
+    .cookie-buttons {
+      display: flex;
+      gap: 1rem;
+      flex-shrink: 0;
+    }
+    .cookie-btn {
+      background: transparent;
+      border: 1px solid var(--muted);
+      color: var(--white);
+      padding: 0.6rem 1.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: bold;
+      border-radius: 2px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      transition: all 0.25s ease;
+    }
+    .cookie-btn.accept-all {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+    .cookie-btn.accept-all:hover {
+      background: var(--cyan);
+      color: var(--black);
+      box-shadow: 0 0 15px rgba(0, 255, 209, 0.4);
+    }
+    .cookie-btn:hover {
+      border-color: var(--white);
+      background: rgba(255,255,255,0.05);
+    }
+
+    /* Settings Modal */
+    #cookieSettingsModal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.85);
+      z-index: 10001;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+      padding: 1.5rem;
+    }
+    #cookieSettingsModal.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .cookie-modal-content {
+      background: rgba(10, 11, 14, 0.98);
+      border: 1px solid var(--purple);
+      border-radius: 4px;
+      max-width: 500px;
+      width: 100%;
+      padding: 2.5rem;
+      box-shadow: 0 0 35px rgba(123, 47, 255, 0.25);
+      text-align: left;
+      position: relative;
+    }
+    .cookie-modal-content::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0;
+      width: 12px; height: 12px;
+      border-top: 2px solid var(--purple);
+      border-left: 2px solid var(--purple);
+    }
+    .cookie-modal-content::after {
+      content: "";
+      position: absolute;
+      bottom: 0; right: 0;
+      width: 12px; height: 12px;
+      border-bottom: 2px solid var(--purple);
+      border-right: 2px solid var(--purple);
+    }
+    .cookie-modal-title {
+      font-family: var(--font-display);
+      font-size: 1.25rem;
+      color: var(--purple);
+      margin-bottom: 1.5rem;
+      letter-spacing: 1px;
+      border-bottom: 1px dashed rgba(123, 47, 255, 0.2);
+      padding-bottom: 0.5rem;
+    }
+    .cookie-option {
+      margin-bottom: 1.5rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+      padding-bottom: 1rem;
+    }
+    .cookie-option-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.4rem;
+    }
+    .cookie-option-name {
+      font-size: 0.9rem;
+      font-weight: bold;
+      color: var(--white);
+    }
+    .cookie-option-desc {
+      font-size: 0.75rem;
+      color: #888888;
+      line-height: 1.4;
+    }
+    .cookie-toggle {
+      position: relative;
+      display: inline-block;
+      width: 40px;
+      height: 20px;
+    }
+    .cookie-toggle input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .toggle-slider {
+      position: absolute;
+      cursor: none;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: #333;
+      transition: .4s;
+      border-radius: 10px;
+      border: 1px solid #444;
+    }
+    .toggle-slider:before {
+      position: absolute;
+      content: "";
+      height: 12px; width: 12px;
+      left: 3px; bottom: 3px;
+      background-color: white;
+      transition: .4s;
+      border-radius: 50%;
+    }
+    .cookie-toggle input:checked + .toggle-slider {
+      background-color: var(--purple);
+      border-color: var(--purple);
+    }
+    .cookie-toggle input:checked + .toggle-slider:before {
+      transform: translateX(20px);
+    }
+    .cookie-toggle input:disabled + .toggle-slider {
+      background-color: rgba(123, 47, 255, 0.25);
+      border-color: rgba(123, 47, 255, 0.15);
+      cursor: not-allowed;
+    }
+    .cookie-modal-buttons {
+      display: flex;
+      justify-content: flex-end;
+      gap: 1rem;
+      margin-top: 2rem;
+    }
+
+    @media (max-width: 768px) {
+      #cookieConsentBanner {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 1.25rem;
+        bottom: 1rem;
+        width: calc(100% - 2rem);
+        padding: 1.2rem;
+      }
+      .cookie-buttons {
+        justify-content: flex-end;
+      }
+    }
   </style>
 </head>
 <body>
@@ -907,7 +1113,18 @@
           </div>
           <div class="input-group">
             <label for="regPassword">ENCRYPTION KEY (PASSWORD)</label>
-            <input type="password" id="regPassword" placeholder="Minimum 8 characters" required />
+            <input type="password" id="regPassword" placeholder="Min 10 chars, mixed case, number, symbol" required />
+          </div>
+          <div class="password-security-checker" style="margin-top: -0.5rem; margin-bottom: 1rem; text-align: left; padding: 0.8rem; background: rgba(255,45,120,0.05); border: 1px solid rgba(255,45,120,0.15); border-radius: 4px;">
+            <div style="font-size: 0.65rem; color: #888888; font-family: var(--font-mono); margin-bottom: 0.4rem; letter-spacing: 0.5px;">PASSWORD SECURITY SPECIFICATION:</div>
+            <ul id="passwordRequirements" style="list-style: none; font-family: var(--font-mono); font-size: 0.7rem; color: var(--magenta); padding-left: 0.1rem; line-height: 1.5;">
+              <li id="reqLength">✖ Minimum 10 characters</li>
+              <li id="reqUpper">✖ Uppercase letter</li>
+              <li id="reqLower">✖ Lowercase letter</li>
+              <li id="reqNumber">✖ Number (0-9)</li>
+              <li id="reqSpecial">✖ Special character</li>
+              <li id="reqBreach" style="color: #888888; border-top: 1px dashed rgba(255,255,255,0.1); margin-top: 0.4rem; padding-top: 0.4rem;">○ Check breach status: idle</li>
+            </ul>
           </div>
           <div id="registerMessage" style="font-size:0.75rem; min-height:1.2em;"></div>
           <button type="submit" class="auth-submit-btn interactive">REGISTER AGENT</button>
@@ -1165,6 +1382,65 @@
           </div>
         </div>
 
+      </div>
+    </div>
+  </div>
+
+  <!-- Cookie Consent Banner -->
+  <div id="cookieConsentBanner">
+    <div class="cookie-text">
+      <strong>COOKIE CONSENT PROTOCOL:</strong> We use cookies to enhance authentication, analyze secure grid telemetry, and personalize your experience. Customize your permissions below.
+    </div>
+    <div class="cookie-buttons">
+      <button class="cookie-btn interactive" id="btnDeclineCookies">Decline Optional</button>
+      <button class="cookie-btn interactive" id="btnSettingsCookies">Settings</button>
+      <button class="cookie-btn accept-all interactive" id="btnAcceptAllCookies">Accept All</button>
+    </div>
+  </div>
+
+  <!-- Cookie Settings Modal -->
+  <div id="cookieSettingsModal">
+    <div class="cookie-modal-content">
+      <div class="cookie-modal-title">COOKIE PREFERENCE CONFIGURATION</div>
+      
+      <!-- Option 1: Essential -->
+      <div class="cookie-option">
+        <div class="cookie-option-header">
+          <span class="cookie-option-name">Essential Cookies (Required)</span>
+          <label class="cookie-toggle">
+            <input type="checkbox" id="cookieOptEssential" checked disabled />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="cookie-option-desc">Necessary for core functions, security, CSRF protection, and session persistence (e.g. JWT token validation). Cannot be disabled.</div>
+      </div>
+
+      <!-- Option 2: Analytics -->
+      <div class="cookie-option">
+        <div class="cookie-option-header">
+          <span class="cookie-option-name">Analytics & Telemetry</span>
+          <label class="cookie-toggle">
+            <input type="checkbox" id="cookieOptAnalytics" />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="cookie-option-desc">Enables tracking of usage patterns, response latencies, and server load diagnostics to optimize network routing and overall interface speed.</div>
+      </div>
+
+      <!-- Option 3: Personalization -->
+      <div class="cookie-option">
+        <div class="cookie-option-header">
+          <span class="cookie-option-name">Marketing & Preferences</span>
+          <label class="cookie-toggle">
+            <input type="checkbox" id="cookieOptMarketing" />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="cookie-option-desc">Used to save dashboard customization settings, custom theme selections, terminal sound preference levels, and specific user console filters.</div>
+      </div>
+
+      <div class="cookie-modal-buttons">
+        <button class="cookie-btn interactive" id="btnSaveCookieSettings" style="border-color: var(--purple); color: var(--purple);">Save Configuration</button>
       </div>
     </div>
   </div>
@@ -1721,6 +1997,100 @@
       }
     });
 
+    // Password Strength & HIBP Breach Checker Real-time UI
+    (function() {
+      const regPassword = document.getElementById('regPassword');
+      const reqLength = document.getElementById('reqLength');
+      const reqUpper = document.getElementById('reqUpper');
+      const reqLower = document.getElementById('reqLower');
+      const reqNumber = document.getElementById('reqNumber');
+      const reqSpecial = document.getElementById('reqSpecial');
+      const reqBreach = document.getElementById('reqBreach');
+      const checkerBox = document.querySelector('.password-security-checker');
+
+      let breachTimeout = null;
+
+      function updateReqUI(el, isOk, text) {
+        if (isOk) {
+          el.style.color = 'var(--cyan)';
+          el.textContent = `✔ ${text}`;
+        } else {
+          el.style.color = 'var(--magenta)';
+          el.textContent = `✖ ${text}`;
+        }
+      }
+
+      regPassword.addEventListener('input', () => {
+        const val = regPassword.value;
+        if (!val) {
+          checkerBox.style.background = 'rgba(255,45,120,0.05)';
+          checkerBox.style.borderColor = 'rgba(255,45,120,0.15)';
+          updateReqUI(reqLength, false, 'Minimum 10 characters');
+          updateReqUI(reqUpper, false, 'Uppercase letter');
+          updateReqUI(reqLower, false, 'Lowercase letter');
+          updateReqUI(reqNumber, false, 'Number (0-9)');
+          updateReqUI(reqSpecial, false, 'Special character');
+          reqBreach.style.color = '#888888';
+          reqBreach.textContent = '○ Check breach status: idle';
+          clearTimeout(breachTimeout);
+          return;
+        }
+
+        const lenOk = val.length >= 10;
+        const upperOk = /[A-Z]/.test(val);
+        const lowerOk = /[a-z]/.test(val);
+        const numOk = /[0-9]/.test(val);
+        const specOk = /[^A-Za-z0-9]/.test(val);
+
+        updateReqUI(reqLength, lenOk, 'Minimum 10 characters');
+        updateReqUI(reqUpper, upperOk, 'Uppercase letter');
+        updateReqUI(reqLower, lowerOk, 'Lowercase letter');
+        updateReqUI(reqNumber, numOk, 'Number (0-9)');
+        updateReqUI(reqSpecial, specOk, 'Special character');
+
+        const allOk = lenOk && upperOk && lowerOk && numOk && specOk;
+        if (allOk) {
+          checkerBox.style.background = 'rgba(0,255,209,0.02)';
+          checkerBox.style.borderColor = 'rgba(0,255,209,0.15)';
+        } else {
+          checkerBox.style.background = 'rgba(255,45,120,0.05)';
+          checkerBox.style.borderColor = 'rgba(255,45,120,0.15)';
+        }
+
+        // Debounce breach checking to avoid hammering HIBP endpoint
+        reqBreach.style.color = '#888888';
+        reqBreach.textContent = '○ Check breach status: typing...';
+        clearTimeout(breachTimeout);
+
+        breachTimeout = setTimeout(async () => {
+          reqBreach.textContent = '○ Check breach status: verifying...';
+          try {
+            const res = await fetch('/api/auth/password-check', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ password: val })
+            });
+            if (res.ok) {
+              const data = await res.json();
+              if (data.breached) {
+                reqBreach.style.color = 'var(--magenta)';
+                reqBreach.textContent = `✖ Breached: Found in ${data.breachCount.toLocaleString()} breaches!`;
+                checkerBox.style.background = 'rgba(255,45,120,0.1)';
+                checkerBox.style.borderColor = 'rgba(255,45,120,0.3)';
+              } else {
+                reqBreach.style.color = 'var(--cyan)';
+                reqBreach.textContent = '✔ Secure: Password not found in known breaches!';
+              }
+            } else {
+              reqBreach.textContent = '○ Check breach status: query limit reached';
+            }
+          } catch (err) {
+            reqBreach.textContent = '○ Check breach status: checking offline';
+          }
+        }, 500);
+      });
+    })();
+
     // Email Verification Verify
     document.getElementById('emailVerifyForm').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -2167,11 +2537,119 @@
     }
 
     /* ═══════════════════════════════════════
+       COOKIE CONSENT PROTOCOL MANAGEMENT
+       ═══════════════════════════════════════ */
+    const cookieConsentBanner = document.getElementById('cookieConsentBanner');
+    const cookieSettingsModal = document.getElementById('cookieSettingsModal');
+    const btnAcceptAll = document.getElementById('btnAcceptAllCookies');
+    const btnDeclineAll = document.getElementById('btnDeclineCookies');
+    const btnSettings = document.getElementById('btnSettingsCookies');
+    const btnSaveSettings = document.getElementById('btnSaveCookieSettings');
+
+    const optAnalytics = document.getElementById('cookieOptAnalytics');
+    const optMarketing = document.getElementById('cookieOptMarketing');
+
+    function getCookie(name) {
+      const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
+      if (match) return decodeURIComponent(match[2]);
+      return null;
+    }
+
+    function setCookie(name, value, days) {
+      let expires = "";
+      if (days) {
+        const date = new Date();
+        date.setTime(date.getTime() + (days * 24 * 60 * 60 * 1000));
+        expires = "; expires=" + date.toUTCString();
+      }
+      let domain = "";
+      if (window.location.hostname.includes('qw3rty.ai')) {
+        domain = "; domain=.qw3rty.ai";
+      }
+      document.cookie = name + "=" + encodeURIComponent(value || "") + expires + "; path=/" + domain + "; SameSite=Lax";
+    }
+
+    function getCookiePreferences() {
+      try {
+        const cookieVal = getCookie('cookie_consent');
+        if (cookieVal) return JSON.parse(cookieVal);
+        const localVal = localStorage.getItem('cookie_consent');
+        if (localVal) return JSON.parse(localVal);
+      } catch (e) {}
+      return null;
+    }
+
+    function saveCookiePreferences(preferences) {
+      try {
+        const valStr = JSON.stringify(preferences);
+        setCookie('cookie_consent', valStr, 365);
+        localStorage.setItem('cookie_consent', valStr);
+      } catch (e) {}
+      
+      cookieConsentBanner.classList.remove('visible');
+      cookieSettingsModal.classList.remove('open');
+      
+      if (!preferences.analytics) {
+        console.log('[Telemetry] Analytics cookies disabled by user.');
+      }
+      if (!preferences.marketing) {
+        console.log('[Preferences] Personalization cookies disabled by user.');
+      }
+    }
+
+    function initCookieConsent() {
+      const prefs = getCookiePreferences();
+      if (!prefs) {
+        setTimeout(() => {
+          cookieConsentBanner.classList.add('visible');
+        }, 2000);
+      } else {
+        optAnalytics.checked = !!prefs.analytics;
+        optMarketing.checked = !!prefs.marketing;
+      }
+    }
+
+    btnAcceptAll.addEventListener('click', () => {
+      saveCookiePreferences({ essential: true, analytics: true, marketing: true });
+    });
+
+    btnDeclineAll.addEventListener('click', () => {
+      saveCookiePreferences({ essential: true, analytics: false, marketing: false });
+    });
+
+    btnSettings.addEventListener('click', () => {
+      const prefs = getCookiePreferences();
+      if (prefs) {
+        optAnalytics.checked = !!prefs.analytics;
+        optMarketing.checked = !!prefs.marketing;
+      } else {
+        optAnalytics.checked = true;
+        optMarketing.checked = true;
+      }
+      cookieSettingsModal.classList.add('open');
+    });
+
+    btnSaveSettings.addEventListener('click', () => {
+      saveCookiePreferences({
+        essential: true,
+        analytics: optAnalytics.checked,
+        marketing: optMarketing.checked
+      });
+    });
+
+    cookieSettingsModal.addEventListener('click', (e) => {
+      if (e.target === cookieSettingsModal) {
+        cookieSettingsModal.classList.remove('open');
+      }
+    });
+
+    /* ═══════════════════════════════════════
        BOOT
        ═══════════════════════════════════════ */
     initThree();
     initCursor();
     runLoader();
+    initCookieConsent();
   </script>
 </body>
 </html>

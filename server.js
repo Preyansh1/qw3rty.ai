@@ -13,6 +13,91 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const JWT_SECRET = process.env.JWT_SECRET || 'super_jwt_secret_key_2026';
 
+// ─── RATE LIMITER & PASSWORD SECURITY HELPERS ───
+class SimpleRateLimiter {
+  constructor(limit, windowMs) {
+    this.limit = limit;
+    this.windowMs = windowMs;
+    this.hits = new Map();
+  }
+
+  middleware() {
+    return (req, res, next) => {
+      const ip = req.headers['x-forwarded-for'] || req.socket.remoteAddress;
+      const now = Date.now();
+      
+      if (!this.hits.has(ip)) {
+        this.hits.set(ip, []);
+      }
+      
+      // Filter out hits outside the window
+      let userHits = this.hits.get(ip).filter(timestamp => now - timestamp < this.windowMs);
+      
+      if (userHits.length >= this.limit) {
+        return res.status(429).json({ error: 'Too many requests. Please try again later.' });
+      }
+      
+      userHits.push(now);
+      this.hits.set(ip, userHits);
+      next();
+    };
+  }
+}
+
+// Instantiate rate limiters:
+// - Auth limiter: max 30 requests per 15 minutes per IP for login/register/recovery
+const authLimiter = new SimpleRateLimiter(30, 15 * 60 * 1000).middleware();
+// - Password check limiter: max 60 requests per 15 minutes per IP
+const pwdCheckLimiter = new SimpleRateLimiter(60, 15 * 60 * 1000).middleware();
+
+// Password complexity rules
+function validatePasswordStrength(password) {
+  if (!password || password.length < 10) {
+    return 'Password must be at least 10 characters long.';
+  }
+  if (!/[A-Z]/.test(password)) {
+    return 'Password must contain at least one uppercase letter.';
+  }
+  if (!/[a-z]/.test(password)) {
+    return 'Password must contain at least one lowercase letter.';
+  }
+  if (!/[0-9]/.test(password)) {
+    return 'Password must contain at least one number.';
+  }
+  if (!/[^A-Za-z0-9]/.test(password)) {
+    return 'Password must contain at least one special character.';
+  }
+  return null;
+}
+
+// HaveIBeenPwned API check using k-Anonymity
+async function isPasswordBreached(password) {
+  if (!password) return { breached: false, count: 0 };
+  try {
+    const sha1 = crypto.createHash('sha1').update(password).digest('hex').toUpperCase();
+    const prefix = sha1.substring(0, 5);
+    const suffix = sha1.substring(5);
+    
+    const response = await fetch(`https://api.pwnedpasswords.com/range/${prefix}`);
+    if (!response.ok) {
+      console.warn(`[HIBP WARN] Failed to check breach status: ${response.statusText}`);
+      return { breached: false, count: 0 };
+    }
+    
+    const text = await response.text();
+    const lines = text.split('\n');
+    for (const line of lines) {
+      const [lineSuffix, countStr] = line.split(':');
+      if (lineSuffix.trim() === suffix) {
+        return { breached: true, count: parseInt(countStr.trim() || '0', 10) };
+      }
+    }
+  } catch (err) {
+    console.error('[HIBP ERROR] Error fetching pwned passwords range:', err);
+  }
+  return { breached: false, count: 0 };
+}
+
 // ─── SMTP CONFIGURATION & MAIL HELPERS ───
 const smtpPort = parseInt(process.env.SMTP_PORT || '587');
 const smtpConfig = {
@@ -337,12 +422,40 @@ app.get('/agent', requireAuth, (req, res) => {
 
 // ─── API AUTH ROUTES ───
 
+// POST /api/auth/password-check
+app.post('/api/auth/password-check', pwdCheckLimiter, async (req, res) => {
+  const { password } = req.body;
+  if (!password) {
+    return res.status(400).json({ error: 'Missing password' });
+  }
+  const strengthError = validatePasswordStrength(password);
+  const breachResult = await isPasswordBreached(password);
+  res.json({
+    strengthError,
+    breached: breachResult.breached,
+    breachCount: breachResult.count
+  });
+});
+
 // POST /api/auth/register
-app.post('/api/auth/register', async (req, res) => {
+app.post('/api/auth/register', authLimiter, async (req, res) => {
   const { email, username, password, name } = req.body;
   if (!email || !username || !password) {
     return res.status(400).json({ error: 'Missing credentials fields' });
   }
+
+  const strengthError = validatePasswordStrength(password);
+  if (strengthError) {
+    return res.status(400).json({ error: strengthError });
+  }
+
+  const breachCheck = await isPasswordBreached(password);
+  if (breachCheck.breached) {
+    return res.status(400).json({ 
+      error: `Security Warning: This password was found in a public data breach (seen ${breachCheck.count.toLocaleString()} times). Please choose a more secure password.` 
+    });
+  }
+
   try {
     const userId = await runInUserContext(null, async (client) => {
       const r = await client.query(
@@ -390,7 +503,7 @@ app.post('/api/auth/register', async (req, res) => {
 });
 
 // POST /api/auth/login
-app.post('/api/auth/login', async (req, res) => {
+app.post('/api/auth/login', authLimiter, async (req, res) => {
   const { identifier, password } = req.body;
   if (!identifier || !password) {
     return res.status(400).json({ error: 'Missing login credentials' });
@@ -647,7 +760,7 @@ app.post('/api/auth/mfa/disable', requireAuth, async (req, res) => {
 });
 
 // POST /api/auth/recovery/request (Generate reset token)
-app.post('/api/auth/recovery/request', async (req, res) => {
+app.post('/api/auth/recovery/request', authLimiter, async (req, res) => {
   const { identifier } = req.body;
   if (!identifier) {
     return res.status(400).json({ error: 'Missing email or username' });
