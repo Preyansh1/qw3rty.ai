@@ -696,32 +696,61 @@
       font-size: 0.7rem;
     }
 
-    /* Forms */
-    .settings-tabs {
+    /* Forms & Sidebar Layout */
+    .settings-layout {
       display: flex;
-      gap: 1rem;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-      margin-bottom: 2rem;
-      padding-bottom: 0.5rem;
+      gap: 2rem;
+      min-height: 250px;
+    }
+    @media (max-width: 600px) {
+      .settings-layout {
+        flex-direction: column;
+        gap: 1.5rem;
+      }
+      .settings-sidebar {
+        width: 100% !important;
+        border-right: none !important;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        padding-right: 0 !important;
+        padding-bottom: 1rem;
+        flex-direction: row !important;
+        overflow-x: auto;
+      }
+    }
+    .settings-sidebar {
+      width: 180px;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      border-right: 1px solid rgba(255, 255, 255, 0.05);
+      padding-right: 1.5rem;
+      flex-shrink: 0;
     }
     .settings-tab {
       background: transparent;
-      border: none;
+      border: 1px solid transparent;
       color: var(--muted);
       font-family: var(--font-mono);
-      font-size: 0.8rem;
+      font-size: 0.85rem;
       cursor: pointer;
-      padding: 0.4rem 0.8rem;
+      padding: 0.75rem 1rem;
       border-radius: 4px;
       transition: all 0.25s ease;
+      text-align: left;
+      width: 100%;
     }
     .settings-tab.active {
       color: var(--purple);
       background: rgba(123, 47, 255, 0.08);
+      border-color: rgba(123, 47, 255, 0.2);
       box-shadow: 0 0 10px rgba(123, 47, 255, 0.05);
     }
     .settings-tab:hover:not(.active) {
       color: var(--white);
+      background: rgba(255, 255, 255, 0.02);
+    }
+    .settings-content {
+      flex: 1;
     }
 
     .settings-panel {
@@ -729,6 +758,10 @@
     }
     .settings-panel.active {
       display: block;
+    }
+
+    #settingsModal .modal-container {
+      max-width: 700px;
     }
 
     .form-group {
@@ -1084,16 +1117,16 @@
     initCookieConsent();
 
     // Modal open / close logic
-    window.openModal = function(modalId) {
+    function openModal(modalId) {
       document.getElementById(modalId).classList.add('open');
       if (modalId === 'profileModal') {
         loadProfileData();
       } else if (modalId === 'settingsModal') {
         loadSettingsData();
       }
-    };
+    }
 
-    window.closeModal = function(modalId) {
+    function closeModal(modalId) {
       document.getElementById(modalId).classList.remove('open');
       // Clear status messages
       const msgs = document.querySelectorAll('.status-msg');
@@ -1105,7 +1138,7 @@
       // Clear form fields
       const forms = document.querySelectorAll('#settingsModal form');
       forms.forEach(f => f.reset());
-    };
+    }
 
     // Close modals on click outside
     document.addEventListener('click', (e) => {
@@ -1128,7 +1161,7 @@
     });
 
     // Settings tabs switcher
-    window.switchSettingsTab = function(panelId, btn) {
+    function switchSettingsTab(panelId, btn) {
       // Hide all panels
       document.querySelectorAll('.settings-panel').forEach(p => p.classList.remove('active'));
       // Deactivate all tabs
@@ -1137,7 +1170,7 @@
       // Activate target
       document.getElementById(panelId).classList.add('active');
       btn.classList.add('active');
-    };
+    }
 
     // Fetch and populate Profile data
     async function loadProfileData() {
@@ -1147,7 +1180,6 @@
       const emailEl = document.getElementById('profEmail');
       const statusEl = document.getElementById('profStatus');
       const createdEl = document.getElementById('profCreated');
-      const auditBox = document.getElementById('profAuditLogs');
 
       try {
         const response = await fetch('/api/auth/profile');
@@ -1169,42 +1201,6 @@
         } else {
           createdEl.textContent = 'N/A';
         }
-
-        // Render audit logs
-        if (data.auditLogs && data.auditLogs.length > 0) {
-          auditBox.innerHTML = '';
-          data.auditLogs.slice(0, 5).forEach(log => {
-            const row = document.createElement('div');
-            row.className = 'audit-row';
-            
-            const actionSpan = document.createElement('span');
-            actionSpan.className = 'audit-action';
-            actionSpan.textContent = `[${log.action}]`;
-
-            const detailSpan = document.createElement('span');
-            let desc = '';
-            if (typeof log.details === 'object' && log.details !== null) {
-              desc = log.details.message || JSON.stringify(log.details);
-            } else {
-              desc = log.details || '';
-            }
-            // limit detail length
-            if (desc.length > 35) desc = desc.substring(0, 35) + '...';
-            detailSpan.textContent = desc;
-
-            const timeSpan = document.createElement('span');
-            timeSpan.className = 'audit-time';
-            const logDate = new Date(log.created_at);
-            timeSpan.textContent = logDate.toLocaleTimeString();
-
-            row.appendChild(actionSpan);
-            row.appendChild(detailSpan);
-            row.appendChild(timeSpan);
-            auditBox.appendChild(row);
-          });
-        } else {
-          auditBox.innerHTML = '<div>No audit logs detected in this session.</div>';
-        }
       } catch (err) {
         console.error(err);
         usernameEl.textContent = 'Error';
@@ -1213,7 +1209,6 @@
         emailEl.textContent = 'Error';
         statusEl.textContent = 'Error';
         createdEl.textContent = 'Error';
-        auditBox.innerHTML = '<div style="color: var(--magenta)">Failed to establish secure log link.</div>';
       }
     }
 
@@ -1245,7 +1240,7 @@
     }
 
     // Handle password change form submission
-    window.handlePasswordChange = async function(e) {
+    async function handlePasswordChange(e) {
       e.preventDefault();
       const currentPassword = document.getElementById('currPwd').value;
       const newPassword = document.getElementById('newPwd').value;
@@ -1282,10 +1277,10 @@
         statusEl.textContent = 'Network communication failure.';
         statusEl.classList.add('error');
       }
-    };
+    }
 
     // Handle email change form submission
-    window.handleEmailChange = async function(e) {
+    async function handleEmailChange(e) {
       e.preventDefault();
       const newEmail = document.getElementById('newEmail').value;
       const statusEl = document.getElementById('emailStatus');
@@ -1302,9 +1297,12 @@
         const result = await response.json();
 
         if (response.ok) {
-          statusEl.textContent = 'Verification email sent. Please check your inbox.';
+          statusEl.textContent = 'Email updated successfully to: ' + newEmail;
           statusEl.classList.add('success');
           document.getElementById('emailChangeForm').reset();
+          // Update profile display immediately if modal is open
+          const profEmail = document.getElementById('profEmail');
+          if (profEmail) profEmail.textContent = newEmail;
         } else {
           statusEl.textContent = result.error || 'Failed to process email change.';
           statusEl.classList.add('error');
@@ -1314,10 +1312,10 @@
         statusEl.textContent = 'Network communication failure.';
         statusEl.classList.add('error');
       }
-    };
+    }
 
     // Handle MFA disable
-    window.handleMfaDisable = async function() {
+    async function handleMfaDisable() {
       const statusEl = document.getElementById('mfaStatus');
       statusEl.style.display = 'none';
       statusEl.className = 'status-msg';
@@ -1346,7 +1344,36 @@
         statusEl.textContent = 'Network communication failure.';
         statusEl.classList.add('error');
       }
-    };
+    }
+
+    // Bind event listeners dynamically on load
+    document.addEventListener('DOMContentLoaded', () => {
+      // Bind modal close buttons
+      document.querySelectorAll('.modal-close').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const modalId = btn.getAttribute('data-modal');
+          closeModal(modalId);
+        });
+      });
+
+      // Bind settings tabs click
+      document.querySelectorAll('.settings-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          const panelId = tab.getAttribute('data-panel');
+          switchSettingsTab(panelId, tab);
+        });
+      });
+
+      // Bind forms submit
+      const pwdForm = document.getElementById('pwdChangeForm');
+      if (pwdForm) pwdForm.addEventListener('submit', handlePasswordChange);
+
+      const emailForm = document.getElementById('emailChangeForm');
+      if (emailForm) emailForm.addEventListener('submit', handleEmailChange);
+
+      const mfaBtn = document.getElementById('mfaToggleBtn');
+      if (mfaBtn) mfaBtn.addEventListener('click', handleMfaDisable);
+    });
   </script>
 
   <!-- Operator Profile Modal -->
@@ -1354,9 +1381,9 @@
     <div class="modal-container">
       <div class="modal-header">
         <div class="modal-title"><span>👤</span> // OPERATOR PROFILE</div>
-        <button class="modal-close" onclick="closeModal('profileModal')">[x] close_module</button>
+        <button class="modal-close" data-modal="profileModal">[x] close_module</button>
       </div>
-      <div class="profile-grid">
+      <div class="profile-grid" style="margin-bottom: 0;">
         <div class="profile-field">
           <div class="field-label">Operator Handle</div>
           <div id="profUsername" class="field-value highlight">Loading...</div>
@@ -1382,12 +1409,6 @@
           <div id="profCreated" class="field-value">Loading...</div>
         </div>
       </div>
-      <div class="audit-section">
-        <div class="audit-title"><span>⚡</span> Security Audit Logs</div>
-        <div id="profAuditLogs" class="audit-box">
-          <div>Initializing terminal telemetry stream...</div>
-        </div>
-      </div>
     </div>
   </div>
 
@@ -1396,59 +1417,63 @@
     <div class="modal-container">
       <div class="modal-header">
         <div class="modal-title"><span>⚙</span> // SETTINGS CONSOLE</div>
-        <button class="modal-close" onclick="closeModal('settingsModal')">[x] close_module</button>
+        <button class="modal-close" data-modal="settingsModal">[x] close_module</button>
       </div>
       
-      <div class="settings-tabs">
-        <button class="settings-tab active" onclick="switchSettingsTab('passwordPanel', this)">Password</button>
-        <button class="settings-tab" onclick="switchSettingsTab('emailPanel', this)">Email Update</button>
-        <button class="settings-tab" onclick="switchSettingsTab('mfaPanel', this)">MFA Settings</button>
-      </div>
+      <div class="settings-layout">
+        <div class="settings-sidebar">
+          <button class="settings-tab active" data-panel="passwordPanel">Password</button>
+          <button class="settings-tab" data-panel="emailPanel">Email Update</button>
+          <button class="settings-tab" data-panel="mfaPanel">MFA Settings</button>
+        </div>
 
-      <!-- Password Panel -->
-      <div id="passwordPanel" class="settings-panel active">
-        <form id="pwdChangeForm" onsubmit="handlePasswordChange(event)">
-          <div class="form-group">
-            <label class="form-label" for="currPwd">Current Password</label>
-            <input type="password" id="currPwd" class="form-input" required placeholder="••••••••••••" />
+        <div class="settings-content">
+          <!-- Password Panel -->
+          <div id="passwordPanel" class="settings-panel active">
+            <form id="pwdChangeForm">
+              <div class="form-group">
+                <label class="form-label" for="currPwd">Current Password</label>
+                <input type="password" id="currPwd" class="form-input" required placeholder="••••••••••••" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="newPwd">New Password</label>
+                <input type="password" id="newPwd" class="form-input" required placeholder="••••••••••••" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="confNewPwd">Confirm New Password</label>
+                <input type="password" id="confNewPwd" class="form-input" required placeholder="••••••••••••" />
+              </div>
+              <button type="submit" class="form-btn">Commit Changes</button>
+              <div id="pwdStatus" class="status-msg"></div>
+            </form>
           </div>
-          <div class="form-group">
-            <label class="form-label" for="newPwd">New Password</label>
-            <input type="password" id="newPwd" class="form-input" required placeholder="••••••••••••" />
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="confNewPwd">Confirm New Password</label>
-            <input type="password" id="confNewPwd" class="form-input" required placeholder="••••••••••••" />
-          </div>
-          <button type="submit" class="form-btn">Commit Changes</button>
-          <div id="pwdStatus" class="status-msg"></div>
-        </form>
-      </div>
 
-      <!-- Email Panel -->
-      <div id="emailPanel" class="settings-panel">
-        <form id="emailChangeForm" onsubmit="handleEmailChange(event)">
-          <div class="form-group">
-            <label class="form-label" for="newEmail">New Email Address</label>
-            <input type="email" id="newEmail" class="form-input" required placeholder="operator@qw3rty.ai" />
+          <!-- Email Panel -->
+          <div id="emailPanel" class="settings-panel">
+            <form id="emailChangeForm">
+              <div class="form-group">
+                <label class="form-label" for="newEmail">New Email Address</label>
+                <input type="email" id="newEmail" class="form-input" required placeholder="operator@qw3rty.ai" />
+              </div>
+              <button type="submit" class="form-btn">Request Change</button>
+              <div id="emailStatus" class="status-msg"></div>
+            </form>
           </div>
-          <button type="submit" class="form-btn">Request Change</button>
-          <div id="emailStatus" class="status-msg"></div>
-        </form>
-      </div>
 
-      <!-- MFA Panel -->
-      <div id="mfaPanel" class="settings-panel">
-        <div class="mfa-status-card">
-          <div class="mfa-info">
-            <span style="font-weight: bold;">Multi-Factor Authentication</span>
-            <span id="mfaBadge" class="mfa-badge disabled">DISABLED</span>
+          <!-- MFA Panel -->
+          <div id="mfaPanel" class="settings-panel">
+            <div class="mfa-status-card">
+              <div class="mfa-info">
+                <span style="font-weight: bold;">Multi-Factor Authentication</span>
+                <span id="mfaBadge" class="mfa-badge disabled">DISABLED</span>
+              </div>
+              <p class="mfa-desc">
+                MFA verification adds an additional cryptographic challenge layer to your Operator credentials during authorization sequences.
+              </p>
+              <button id="mfaToggleBtn" class="form-btn mfa-btn">Disable MFA</button>
+              <div id="mfaStatus" class="status-msg"></div>
+            </div>
           </div>
-          <p class="mfa-desc">
-            MFA verification adds an additional cryptographic challenge layer to your Operator credentials during authorization sequences.
-          </p>
-          <button id="mfaToggleBtn" class="form-btn mfa-btn" onclick="handleMfaDisable()">Disable MFA</button>
-          <div id="mfaStatus" class="status-msg"></div>
         </div>
       </div>
     </div>
