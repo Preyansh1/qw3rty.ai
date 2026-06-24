@@ -1343,6 +1343,7 @@
     let mfaSecretTotp = '';
     let mfaPhoneSms = '';
     let currentBackupCodes = [];
+    let currentUserHasPassword = true;
 
     function hideAllMfaSetups() {
       document.querySelectorAll('.mfa-setup-section').forEach(s => {
@@ -1398,6 +1399,21 @@
         const response = await fetch('/api/auth/profile');
         if (!response.ok) throw new Error('Failed to retrieve profile config');
         const data = await response.json();
+        currentUserHasPassword = data.hasPassword;
+
+        const deleteConfirmLabel = document.querySelector('label[for="deleteConfirmPwd"]');
+        const deleteConfirmInput = document.getElementById('deleteConfirmPwd');
+        if (deleteConfirmLabel && deleteConfirmInput) {
+          if (currentUserHasPassword) {
+            deleteConfirmLabel.textContent = 'Enter Password to Confirm Deletion';
+            deleteConfirmInput.type = 'password';
+            deleteConfirmInput.placeholder = '••••••••••••';
+          } else {
+            deleteConfirmLabel.textContent = 'Type "DELETE" to Confirm Deletion';
+            deleteConfirmInput.type = 'text';
+            deleteConfirmInput.placeholder = 'DELETE';
+          }
+        }
 
         // Check active methods
         const mfaList = data.mfa || [];
@@ -1568,18 +1584,25 @@
     // Handle Delete Account
     async function handleDeleteAccount(e) {
       e.preventDefault();
-      const password = document.getElementById('deleteConfirmPwd').value;
+      const confirmVal = document.getElementById('deleteConfirmPwd').value;
       const statusEl = document.getElementById('deleteStatus');
       
       statusEl.style.display = 'none';
       statusEl.className = 'status-msg';
+
+      const payload = {};
+      if (currentUserHasPassword) {
+        payload.password = confirmVal;
+      } else {
+        payload.oauthConfirm = confirmVal;
+      }
       
       showConfirm('CRITICAL ACTION WARNING: Are you absolutely certain you want to permanently erase your profile? All session locks, security policies, and credential maps will be hard-deleted.', async () => {
         try {
           const response = await fetch('/api/auth/account/delete', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ password })
+            body: JSON.stringify(payload)
           });
           const result = await response.json();
           
@@ -1597,7 +1620,7 @@
               }
             }, 2000);
           } else {
-            statusEl.textContent = result.error || 'Incorrect password.';
+            statusEl.textContent = result.error || 'Verification failed.';
             statusEl.classList.add('error');
             statusEl.style.display = 'block';
           }

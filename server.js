@@ -1441,19 +1441,35 @@ app.post('/api/auth/email/revert', async (req, res) => {
 
 // POST /api/auth/account/delete (Hard Delete - Requires Auth)
 app.post('/api/auth/account/delete', requireAuth, async (req, res) => {
-  const { password } = req.body;
-  if (!password) {
-    return res.status(400).json({ error: 'Missing verification password' });
-  }
+  const { password, oauthConfirm } = req.body;
   try {
     const result = await runInUserContext(req.userId, async (client) => {
-      // 1. Verify current password
-      const verifyRes = await client.query(
-        'SELECT (password_hash = crypt($1, password_hash)) AS matches FROM users WHERE id = $2',
-        [password, req.userId]
-      );
-      if (!verifyRes.rows[0] || !verifyRes.rows[0].matches) {
-        return { success: false, error: 'Incorrect password' };
+      // Check if user has a password
+      const userRes = await client.query('SELECT password_hash FROM users WHERE id = $1', [req.userId]);
+      const user = userRes.rows[0];
+      if (!user) {
+        return { success: false, error: 'User not found' };
+      }
+
+      const hasPassword = user.password_hash !== null;
+
+      if (hasPassword) {
+        if (!password) {
+          return { success: false, error: 'Missing verification password' };
+        }
+        // Verify current password
+        const verifyRes = await client.query(
+          'SELECT (password_hash = crypt($1, password_hash)) AS matches FROM users WHERE id = $2',
+          [password, req.userId]
+        );
+        if (!verifyRes.rows[0] || !verifyRes.rows[0].matches) {
+          return { success: false, error: 'Incorrect password' };
+        }
+      } else {
+        // OAuth-only user confirmation validation
+        if (!oauthConfirm || oauthConfirm.trim().toUpperCase() !== 'DELETE') {
+          return { success: false, error: "Verification failed. Please type 'DELETE' to confirm." };
+        }
       }
 
       // 2. Perform hard delete of all user-associated data that does not cascade automatically
@@ -1526,7 +1542,7 @@ app.get('/api/auth/profile', requireAuth, async (req, res) => {
     const result = await runInUserContext(req.userId, async (client) => {
       // Fetch user profile info
       const profileRes = await client.query(
-        'SELECT id, email, username, name, role, is_active, created_at FROM users WHERE id = $1',
+        'SELECT id, email, username, name, role, is_active, created_at, (password_hash IS NOT NULL) AS "hasPassword" FROM users WHERE id = $1',
         [req.userId]
       );
       const user = profileRes.rows[0];
