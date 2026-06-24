@@ -229,6 +229,18 @@ function generateNumericCode(length = 6) {
   return code;
 }
 
+function generateSecureBackupCodes() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // Base32 excluding 0, 1, I, O
+  return Array.from({ length: 6 }, () => {
+    let code = '';
+    const bytes = crypto.randomBytes(12);
+    for (let i = 0; i < 12; i++) {
+      code += chars[bytes[i] % chars.length];
+    }
+    return code.match(/.{1,4}/g).join('-');
+  });
+}
+
 async function sendSMS(phoneNumber, code, emailBackup = null) {
   console.log(`\n========================================\n[SMS GATEWAY] Sending SMS OTP code to ${phoneNumber}\nCode: ${code}\n========================================\n`);
   
@@ -489,7 +501,7 @@ app.use(helmet({
       scriptSrc: ["'self'", "'unsafe-inline'", 'https://cdnjs.cloudflare.com'],
       styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
       fontSrc: ["'self'", 'https://fonts.gstatic.com'],
-      imgSrc: ["'self'", 'data:', 'https://lh3.googleusercontent.com', 'https://avatars.githubusercontent.com'],
+      imgSrc: ["'self'", 'data:', 'https://lh3.googleusercontent.com', 'https://avatars.githubusercontent.com', 'https://api.qrserver.com'],
       connectSrc: ["'self'"],
       frameSrc: ["'none'"],
       objectSrc: ["'none'"],
@@ -1014,9 +1026,7 @@ app.post('/api/auth/mfa/setup', requireAuth, async (req, res) => {
   try {
     if (type === 'totp') {
       const secret = generateBase32Secret();
-      const backupCodes = Array.from({ length: 6 }, () => 
-        'backup_' + crypto.randomBytes(4).toString('hex')
-      );
+      const backupCodes = generateSecureBackupCodes();
       return res.json({ secret, backupCodes });
     } else if (type === 'sms') {
       if (!phoneNumber) {
@@ -1135,9 +1145,7 @@ app.post('/api/auth/mfa/confirm', requireAuth, async (req, res) => {
       return res.status(400).json({ error: 'Invalid or expired verification code' });
     }
 
-    const backupCodes = Array.from({ length: 6 }, () => 
-      'backup_' + crypto.randomBytes(4).toString('hex')
-    );
+    const backupCodes = generateSecureBackupCodes();
 
     // Save MFA in DB
     await runInUserContext(req.userId, async (client) => {

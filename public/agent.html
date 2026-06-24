@@ -1320,6 +1320,7 @@
 
     let mfaSecretTotp = '';
     let mfaPhoneSms = '';
+    let currentBackupCodes = [];
 
     function hideAllMfaSetups() {
       document.querySelectorAll('.mfa-setup-section').forEach(s => {
@@ -1582,6 +1583,7 @@
     }
 
     function showBackupCodes(codes) {
+      currentBackupCodes = codes;
       hideAllMfaSetups();
       const grid = document.getElementById('mfaBackupCodesGrid');
       if (grid) {
@@ -1868,6 +1870,47 @@
           closeModal('mfaSetupModal');
         });
       }
+
+      // Copy backup codes to clipboard
+      const copyBackupBtn = document.getElementById('btnCopyMfaBackup');
+      if (copyBackupBtn) {
+        copyBackupBtn.addEventListener('click', async () => {
+          if (!currentBackupCodes || currentBackupCodes.length === 0) return;
+          const text = currentBackupCodes.join('\n');
+          try {
+            await navigator.clipboard.writeText(text);
+            const originalText = copyBackupBtn.innerText;
+            copyBackupBtn.innerText = '✅ Copied!';
+            copyBackupBtn.style.color = 'var(--cyan)';
+            copyBackupBtn.style.borderColor = 'var(--cyan)';
+            setTimeout(() => {
+              copyBackupBtn.innerText = originalText;
+              copyBackupBtn.style.color = '';
+              copyBackupBtn.style.borderColor = '';
+            }, 2000);
+          } catch (err) {
+            console.error('Clipboard copy failed:', err);
+          }
+        });
+      }
+
+      // Download backup codes as TXT file
+      const downloadBackupBtn = document.getElementById('btnDownloadMfaBackup');
+      if (downloadBackupBtn) {
+        downloadBackupBtn.addEventListener('click', () => {
+          if (!currentBackupCodes || currentBackupCodes.length === 0) return;
+          const text = `========================================\nQW3RTY.AI // EMERGENCY BACKUP CODES\n========================================\n\nSave these backup codes in a secure place. Each code can be used once to access your account in case you lose your MFA device.\n\nBackup Codes:\n${currentBackupCodes.map((c, idx) => `${idx + 1}. ${c}`).join('\n')}\n\nGenerated: ${new Date().toISOString()}\n========================================\n`;
+          const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = 'qw3rty_backup_codes.txt';
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          URL.revokeObjectURL(url);
+        });
+      }
     }
 
     // Bind event listeners dynamically on load
@@ -2130,11 +2173,22 @@
 
         <!-- Backup Codes Display Box -->
         <div id="mfaBackupCodesBox" class="backup-codes-box" style="display: none;">
-          <strong style="color: var(--cyan);">⚠️ SAVE YOUR EMERGENCY BACKUP CODES:</strong>
+          <strong style="color: var(--cyan); display: block; margin-bottom: 0.5rem;">⚠️ SAVE YOUR EMERGENCY BACKUP CODES:</strong>
           <p style="font-size: 0.75rem; color: var(--muted); margin: 0.5rem 0 1rem 0; line-height: 1.4;">
             If you lose access to your authenticator, SMS, or email, you can use these backup codes to sign in. Each code can only be used once.
           </p>
           <div class="backup-codes-grid" id="mfaBackupCodesGrid"></div>
+          
+          <!-- Actions: Copy & Download -->
+          <div style="display: flex; gap: 1rem; margin-top: 1.25rem;">
+            <button type="button" class="form-btn" id="btnCopyMfaBackup" style="margin-top: 0; flex: 1; border-color: var(--purple); color: var(--purple);">
+              📋 Copy Codes
+            </button>
+            <button type="button" class="form-btn" id="btnDownloadMfaBackup" style="margin-top: 0; flex: 1; border-color: var(--purple); color: var(--purple);">
+              💾 Download TXT
+            </button>
+          </div>
+          
           <button type="button" class="form-btn" id="btnCloseMfaBackup" style="margin-top: 1.5rem; border-color: var(--cyan); color: var(--cyan); width: 100%;">Acknowledged</button>
         </div>
 
