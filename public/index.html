@@ -2277,20 +2277,7 @@
                     </button>
                   </div>
                 </div>
-                <div class="sidebar-tabs">
-                  <button class="sidebar-tab interactive" data-tab="chat">
-                    <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-                    Chat
-                  </button>
-                  <button class="sidebar-tab interactive" data-tab="cowork">
-                    <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-                    Cowork
-                  </button>
-                  <button class="sidebar-tab active interactive" data-tab="code">
-                    <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
-                    Code
-                  </button>
-                </div>
+
               </div>
               
               <div class="sidebar-content">
@@ -4327,16 +4314,7 @@
         });
       });
 
-      // 1b. Sidebar Navigation Tabs (Chat, Cowork, Code)
-      const sidebarTabs = document.querySelectorAll('.sidebar-tab');
-      sidebarTabs.forEach(tab => {
-        tab.addEventListener('click', (e) => {
-          e.stopPropagation();
-          sidebarTabs.forEach(t => t.classList.remove('active'));
-          tab.classList.add('active');
-          if (typeof playBeep === 'function') playBeep(900, 0.02, 0.03);
-        });
-      });
+
 
       // 2. Switch Session View and Content
       function switchMockupSession(newSessionId) {
