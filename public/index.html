@@ -2156,10 +2156,155 @@
       100% { transform: scale(1); opacity: 0.9; }
     }
 
+    /* ─── PREVIEW PANEL (PANEL 3) ─── */
+    .mockup-preview {
+      width: 340px;
+      background: #0b0b0b;
+      border-left: 1px solid rgba(0, 255, 209, 0.08);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      flex-shrink: 0;
+      font-family: var(--font-display);
+    }
+
+    .preview-browser-header {
+      padding: 0.5rem 0.75rem;
+      background: #141414;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .browser-address-bar {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      border-radius: 4px;
+      padding: 4px 8px;
+      font-size: 0.65rem;
+      color: rgba(255, 255, 255, 0.45);
+      font-family: var(--font-mono);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .browser-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: rgba(255, 255, 255, 0.35);
+    }
+
+    .preview-body {
+      flex: 1;
+      padding: 1rem;
+      overflow-y: auto;
+      background: #060606;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .hacker-panel-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--magenta);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hacker-panel-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .hacker-panel-card {
+      background: rgba(255, 255, 255, 0.01);
+      border: 1px solid rgba(255, 255, 255, 0.03);
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .card-label {
+      font-size: 0.55rem;
+      color: rgba(255, 255, 255, 0.3);
+      font-family: var(--font-mono);
+    }
+
+    .card-value {
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.8);
+      font-family: var(--font-display);
+    }
+
+    .preview-terminal-window {
+      background: #020202;
+      border: 1px solid rgba(0, 255, 209, 0.08);
+      border-radius: 6px;
+      padding: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.58rem;
+      color: var(--cyan);
+      height: 150px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      line-height: 1.4;
+      box-shadow: inset 0 0 10px rgba(0, 255, 209, 0.03);
+    }
+
+    .preview-action-btn {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      color: rgba(255, 255, 255, 0.75);
+      border-radius: 6px;
+      padding: 8px;
+      font-size: 0.65rem;
+      font-weight: 600;
+      text-align: center;
+      transition: all 0.2s ease;
+      cursor: none;
+    }
+
+    .preview-action-btn:hover {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.12);
+      color: var(--white);
+    }
+
+    .preview-action-btn.primary {
+      background: rgba(0, 255, 209, 0.04);
+      border-color: rgba(0, 255, 209, 0.15);
+      color: var(--cyan);
+    }
+
+    .preview-action-btn.primary:hover {
+      background: rgba(0, 255, 209, 0.08);
+      border-color: rgba(0, 255, 209, 0.3);
+      box-shadow: 0 0 8px rgba(0, 255, 209, 0.08);
+    }
+
     /* Responsiveness for Showcase */
     @media (max-width: 1024px) {
       .mockup-window {
         height: 540px;
+      }
+      .mockup-preview {
+        display: none !important;
       }
     }
 
@@ -2302,7 +2447,13 @@
                 <div class="sidebar-group">
                   <div class="sidebar-group-title">Pinned</div>
                   <ul class="sidebar-list" id="mockupPinnedList">
-                    <!-- Pinned sessions go here -->
+                    <li class="sidebar-item active interactive" data-session-id="pinned-exploit-recon">
+                      <span class="sidebar-item-bullet"></span>
+                      Bypass target proxy load-balancer
+                      <div class="sidebar-item-actions">
+                        <button class="sidebar-action-btn context-menu-trigger interactive" aria-label="Actions">⋮</button>
+                      </div>
+                    </li>
                   </ul>
                 </div>
 
@@ -2499,6 +2650,67 @@
 
               </div>
             </main>
+
+            <!-- PANEL 3: Preview Panel -->
+            <aside class="mockup-preview" id="mockupPreviewPanel">
+              <div class="preview-browser-header">
+                <div class="browser-address-bar">
+                  <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--cyan);"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+                  <span id="mockupPreviewUrl">http://192.168.1.155:9999/control-panel</span>
+                </div>
+                <div class="browser-actions">
+                  <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M23 4v6h-6"></path><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+                </div>
+              </div>
+
+              <!-- State A: Waiting for payload -->
+              <div class="preview-no-payload" id="mockupPreviewNoPayload" style="display: none; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: rgba(255, 255, 255, 0.25); text-align: center; padding: 2rem; background: #090909;">
+                <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5" style="opacity: 0.35; color: var(--cyan);"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                <div style="font-size: 0.65rem; font-family: var(--font-mono); letter-spacing: 0.05em; color: rgba(255, 255, 255, 0.35);">WAITING FOR SESSION PAYLOAD</div>
+              </div>
+
+              <!-- State B: Active Backdoor Dashboard -->
+              <div class="preview-body" id="mockupPreviewBody" style="display: flex;">
+                <div class="hacker-panel-title">
+                  <span style="display: inline-block; width: 6px; height: 6px; background: var(--magenta); border-radius: 50%; animation: pulse-magenta 1.5s infinite;"></span>
+                  Session Compromised
+                </div>
+
+                <div class="hacker-panel-grid">
+                  <div class="hacker-panel-card">
+                    <span class="card-label">VICTIM HOST</span>
+                    <span class="card-value" style="color: var(--white);">192.168.1.155</span>
+                  </div>
+                  <div class="hacker-panel-card">
+                    <span class="card-label">PRIVILEGE</span>
+                    <span class="card-value" style="color: var(--cyan); text-shadow: 0 0 6px rgba(0, 255, 209, 0.2);">ROOT (uid: 0)</span>
+                  </div>
+                  <div class="hacker-panel-card">
+                    <span class="card-label">OS VERSION</span>
+                    <span class="card-value">Ubuntu 22.04 LTS</span>
+                  </div>
+                  <div class="hacker-panel-card">
+                    <span class="card-label">BACKDOOR PORT</span>
+                    <span class="card-value">TCP 4444 (Shell)</span>
+                  </div>
+                </div>
+
+                <div class="preview-terminal-window">root@target-recon:~# id
+uid=0(root) gid=0(root) groups=0(root)
+root@target-recon:~# dump_secrets --all
+[+] Exfiltrating system credentials...
+[+] Dumped 12 NT/bcrypt hash records.
+[+] Saved payload src/payload/lsass_bypass.rs.
+root@target-recon:~# netstat -antp | grep 4444
+tcp  0  0 0.0.0.0:4444  0.0.0.0:*  LISTEN  1094/backdoor
+root@target-recon:~# _</div>
+
+                <div style="display: flex; flex-direction: column; gap: 8px; margin-top: auto;">
+                  <button class="preview-action-btn primary interactive" onclick="if(typeof playBeep==='function')playBeep(980,0.03,0.035)">Execute Remote Exploit</button>
+                  <button class="preview-action-btn interactive" onclick="if(typeof playBeep==='function')playBeep(850,0.02,0.03)">Download Exfiltrated Hashes</button>
+                </div>
+              </div>
+            </aside>
             
           </div>
         </div>
@@ -4298,16 +4510,34 @@
         const customChatLog = document.getElementById('mockupCustomChatLog');
         const exploitLog = document.getElementById('mockupExploitLog');
         
-        if (mockupActiveSessionId && customChatLog) {
+        if (mockupActiveSessionId && customChatLog && mockupActiveSessionId !== 'pinned-exploit-recon') {
           mockupSessionsHistory[mockupActiveSessionId] = customChatLog.innerHTML;
         }
         
         mockupActiveSessionId = newSessionId;
         
-        if (exploitLog) exploitLog.style.display = 'none';
-        if (customChatLog) {
-          customChatLog.style.display = 'flex';
-          customChatLog.innerHTML = mockupSessionsHistory[newSessionId] || '';
+        const previewNoPayload = document.getElementById('mockupPreviewNoPayload');
+        const previewBody = document.getElementById('mockupPreviewBody');
+        const previewUrl = document.getElementById('mockupPreviewUrl');
+
+        if (newSessionId === 'pinned-exploit-recon') {
+          if (exploitLog) exploitLog.style.display = 'flex';
+          if (customChatLog) {
+            customChatLog.style.display = 'none';
+            customChatLog.innerHTML = '';
+          }
+          if (previewNoPayload) previewNoPayload.style.display = 'none';
+          if (previewBody) previewBody.style.display = 'flex';
+          if (previewUrl) previewUrl.textContent = 'http://192.168.1.155:9999/control-panel';
+        } else {
+          if (exploitLog) exploitLog.style.display = 'none';
+          if (customChatLog) {
+            customChatLog.style.display = 'flex';
+            customChatLog.innerHTML = mockupSessionsHistory[newSessionId] || '';
+          }
+          if (previewNoPayload) previewNoPayload.style.display = 'flex';
+          if (previewBody) previewBody.style.display = 'none';
+          if (previewUrl) previewUrl.textContent = 'localhost:3000';
         }
       }
 
@@ -4357,21 +4587,21 @@
         }
       }
 
-      // Initialize completely blank workspace on script load
-      mockupActiveSessionId = '';
+      // Initialize pre-selected pinned session on script load
+      mockupActiveSessionId = 'pinned-exploit-recon';
       
       const customChatLog = document.getElementById('mockupCustomChatLog');
       const exploitLog = document.getElementById('mockupExploitLog');
       if (customChatLog) {
-        customChatLog.style.display = 'flex';
+        customChatLog.style.display = 'none';
         customChatLog.innerHTML = '';
       }
       if (exploitLog) {
-        exploitLog.style.display = 'none';
+        exploitLog.style.display = 'flex';
       }
       const sessionTitle = document.getElementById('mockupSessionTitle');
       if (sessionTitle) {
-        sessionTitle.textContent = "New session";
+        sessionTitle.textContent = "Bypass target proxy load-balancer";
       }
 
       // 3. Sidebar Session Item Click Selection
