@@ -2288,60 +2288,21 @@
                 <div class="sidebar-group">
                   <div class="sidebar-group-title">Pinned</div>
                   <ul class="sidebar-list" id="mockupPinnedList">
-                    <li class="sidebar-item interactive" data-session-id="pinned-darkmode">
-                      <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5" style="color:#4285F4; flex-shrink: 0;"><line x1="6" y1="3" x2="6" y2="15"></line><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M18 9a9 9 0 0 1-9 9"></path></svg>
-                      Add a dark mode toggle to settings
-                      <div class="sidebar-item-actions">
-                        <button class="sidebar-action-btn context-menu-trigger interactive" aria-label="Actions">⋮</button>
-                      </div>
-                    </li>
+                    <!-- Pinned sessions go here -->
                   </ul>
                 </div>
 
                 <div class="sidebar-group">
                   <div class="sidebar-group-title">Scheduled</div>
                   <ul class="sidebar-list" id="mockupScheduledList">
-                    <li class="sidebar-item interactive" data-session-id="scheduled-audit">
-                      <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5" style="opacity:0.6; flex-shrink: 0;"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-                      Weekly dependency audit
-                      <div class="sidebar-item-actions">
-                        <button class="sidebar-action-btn context-menu-trigger interactive" aria-label="Actions">⋮</button>
-                      </div>
-                    </li>
+                    <!-- Scheduled sessions go here -->
                   </ul>
                 </div>
                 
                 <div class="sidebar-group">
                   <div class="sidebar-group-title">Recents</div>
                   <ul class="sidebar-list" id="mockupRecentsList">
-                    <li class="sidebar-item active interactive" data-session-id="session-exploit">
-                      <span class="sidebar-item-bullet"></span>
-                      qw3rty-exploit-recon
-                      <div class="sidebar-item-actions">
-                        <button class="sidebar-action-btn context-menu-trigger interactive" aria-label="Actions">⋮</button>
-                      </div>
-                    </li>
-                    <li class="sidebar-item interactive" data-session-id="session-init">
-                      <span class="sidebar-item-bullet"></span>
-                      New session
-                      <div class="sidebar-item-actions">
-                        <button class="sidebar-action-btn context-menu-trigger interactive" aria-label="Actions">⋮</button>
-                      </div>
-                    </li>
-                    <li class="sidebar-item interactive" data-session-id="recent-checkout">
-                      <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5" style="opacity:0.4;"><line x1="6" y1="3" x2="6" y2="15"></line><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M18 9a9 9 0 0 1-9 9"></path></svg>
-                      Fix the double-charge bug...
-                      <div class="sidebar-item-actions">
-                        <button class="sidebar-action-btn context-menu-trigger interactive" aria-label="Actions">⋮</button>
-                      </div>
-                    </li>
-                    <li class="sidebar-item interactive" data-session-id="recent-tests">
-                      <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5" style="opacity:0.4;"><line x1="6" y1="3" x2="6" y2="15"></line><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M18 9a9 9 0 0 1-9 9"></path></svg>
-                      Write tests for payments
-                      <div class="sidebar-item-actions">
-                        <button class="sidebar-action-btn context-menu-trigger interactive" aria-label="Actions">⋮</button>
-                      </div>
-                    </li>
+                    <!-- Recents sessions go here -->
                   </ul>
                 </div>
               </div>
@@ -2385,7 +2346,7 @@
               <div class="terminal-content" id="mockupWorkspaceBody">
                 
                 <!-- Inner Chat Area for Exploit Log -->
-                <div id="mockupExploitLog" style="display: flex; flex-direction: column; gap: 1.25rem; width: 100%;">
+                <div id="mockupExploitLog" style="display: none; flex-direction: column; gap: 1.25rem; width: 100%;">
                   <div class="chat-bubble operator-command">
                     <div class="bubble-tag">OPERATOR COMMAND</div>
                     <div class="bubble-text">qw3rty target://192.168.1.155 --exploit --escalate</div>
@@ -4278,27 +4239,6 @@
         }
       });
 
-      // Smooth scroll for INSTALL nav link
-      const installNavBtn = document.getElementById('installNavBtn');
-      if (installNavBtn) {
-        installNavBtn.addEventListener('click', (e) => {
-          e.preventDefault();
-          const target = document.getElementById('installSection');
-          if (target) {
-            target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            // Highlight it briefly
-            target.style.transform = 'scale(1.02)';
-            setTimeout(() => {
-              target.style.transform = 'scale(1)';
-            }, 300);
-          }
-        });
-      }
-    }
-
-    /* ═══════════════════════════════════════
-       SHOWCASE MOCKUP — Scroll reveal & interactive triggers
-       ═══════════════════════════════════════ */
     function initShowcaseReveal() {
       const showcase = document.getElementById('showcaseSection');
       if (!showcase) return;
@@ -4318,6 +4258,12 @@
     }
 
     function initShowcaseInteractive() {
+      // Handled by top-level interactive bindings
+    }
+
+      const mockupSessionsHistory = {};
+      let mockupActiveSessionId = '';
+
       // 1. Sidebar Collapse Toggles
       const mockupWindow = document.getElementById('mockupWindow');
       const toggleButtons = document.querySelectorAll('.mockup-sidebar-toggle');
@@ -4328,7 +4274,6 @@
           if (typeof playBeep === 'function') {
             playBeep(isCollapsed ? 750 : 850, 0.03, 0.035);
           }
-          // Update visual highlights/active state on toggles
           toggleButtons.forEach(b => {
             if (isCollapsed) {
               b.classList.add('active');
@@ -4339,6 +4284,87 @@
         });
       });
 
+      // 2. Switch Session View and Content
+      function switchMockupSession(newSessionId) {
+        const customChatLog = document.getElementById('mockupCustomChatLog');
+        const exploitLog = document.getElementById('mockupExploitLog');
+        
+        if (mockupActiveSessionId && customChatLog) {
+          mockupSessionsHistory[mockupActiveSessionId] = customChatLog.innerHTML;
+        }
+        
+        mockupActiveSessionId = newSessionId;
+        
+        if (exploitLog) exploitLog.style.display = 'none';
+        if (customChatLog) {
+          customChatLog.style.display = 'flex';
+          customChatLog.innerHTML = mockupSessionsHistory[newSessionId] || '';
+        }
+      }
+
+      // Helper to dynamically create new session
+      function createNewSession() {
+        const recentsList = document.getElementById('mockupRecentsList');
+        const customChatLog = document.getElementById('mockupCustomChatLog');
+        if (!recentsList) return;
+        
+        if (typeof playBeep === 'function') playBeep(880, 0.03, 0.03);
+        
+        const newSessionId = `session-${Date.now()}`;
+        
+        if (mockupActiveSessionId && customChatLog) {
+          mockupSessionsHistory[mockupActiveSessionId] = customChatLog.innerHTML;
+        }
+        
+        mockupActiveSessionId = newSessionId;
+        
+        const newItem = document.createElement('li');
+        newItem.className = 'sidebar-item active interactive';
+        newItem.setAttribute('data-session-id', newSessionId);
+        newItem.innerHTML = `
+          <span class="sidebar-item-bullet"></span>
+          New session
+          <div class="sidebar-item-actions">
+            <button class="sidebar-action-btn context-menu-trigger interactive" aria-label="Actions">⋮</button>
+          </div>
+        `;
+        
+        document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+        recentsList.insertBefore(newItem, recentsList.firstChild);
+        
+        const sessionTitle = document.getElementById('mockupSessionTitle');
+        if (sessionTitle) {
+          sessionTitle.textContent = "New session";
+        }
+        
+        if (customChatLog) {
+          customChatLog.innerHTML = '';
+        }
+        
+        const chatInput = document.getElementById('mockupChatInput');
+        if (chatInput) {
+          chatInput.value = '';
+          chatInput.focus();
+        }
+      }
+
+      // Initialize completely blank workspace on script load
+      mockupActiveSessionId = '';
+      
+      const customChatLog = document.getElementById('mockupCustomChatLog');
+      const exploitLog = document.getElementById('mockupExploitLog');
+      if (customChatLog) {
+        customChatLog.style.display = 'flex';
+        customChatLog.innerHTML = '';
+      }
+      if (exploitLog) {
+        exploitLog.style.display = 'none';
+      }
+      const sessionTitle = document.getElementById('mockupSessionTitle');
+      if (sessionTitle) {
+        sessionTitle.textContent = "New session";
+      }
+
       // 3. Sidebar Session Item Click Selection
       const sidebarContent = document.querySelector('.sidebar-content');
       if (sidebarContent) {
@@ -4347,6 +4373,9 @@
           if (!item || e.target.closest('.sidebar-item-actions') || e.target.closest('.mockup-rename-input')) {
             return;
           }
+          
+          const newSessionId = item.getAttribute('data-session-id');
+          if (!newSessionId) return;
           
           document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
           item.classList.add('active');
@@ -4359,35 +4388,11 @@
           
           if (typeof playBeep === 'function') playBeep(950, 0.02, 0.03);
           
-          const sessionId = item.getAttribute('data-session-id');
-          const exploitLog = document.getElementById('mockupExploitLog');
-          const customChatLog = document.getElementById('mockupCustomChatLog');
-          const sessionTitle = document.getElementById('mockupSessionTitle');
+          switchMockupSession(newSessionId);
           
+          const sessionTitle = document.getElementById('mockupSessionTitle');
           let titleText = item.textContent.replace('⋮', '').trim();
           if (sessionTitle) sessionTitle.textContent = titleText;
-          
-          if (sessionId === 'session-exploit') {
-            if (exploitLog) exploitLog.style.display = 'flex';
-            if (customChatLog) customChatLog.style.display = 'none';
-          } else {
-            if (exploitLog) exploitLog.style.display = 'none';
-            if (customChatLog) {
-              customChatLog.style.display = 'flex';
-              if (sessionId === 'session-init') {
-                customChatLog.innerHTML = '';
-              } else {
-                customChatLog.innerHTML = `
-                  <div class="workspace-message user">
-                    <div class="msg-bubble">Help me with ${titleText}</div>
-                  </div>
-                  <div class="workspace-message agent">
-                    <div class="msg-text">Analyzing request for <strong>${titleText}</strong>. Let me query the qw3rty subsystem.</div>
-                  </div>
-                `;
-              }
-            }
-          }
         });
       }
 
@@ -4631,6 +4636,17 @@
             target.style.opacity = '0';
             target.style.transform = 'translateX(-20px)';
             setTimeout(() => {
+              if (target.classList.contains('active')) {
+                const siblings = Array.from(document.querySelectorAll('.sidebar-item')).filter(i => i !== target);
+                if (siblings.length > 0) {
+                  siblings[0].click();
+                } else {
+                  const customChatLog = document.getElementById('mockupCustomChatLog');
+                  if (customChatLog) customChatLog.innerHTML = '';
+                  const sessionTitle = document.getElementById('mockupSessionTitle');
+                  if (sessionTitle) sessionTitle.textContent = 'New session';
+                }
+              }
               target.remove();
             }, 200);
           }
@@ -4703,6 +4719,12 @@
         const text = chatInput.value.trim();
         if (!text) return;
         
+        let activeItem = document.querySelector('.sidebar-item.active');
+        if (!activeItem) {
+          createNewSession();
+          activeItem = document.querySelector('.sidebar-item.active');
+        }
+
         isWaitingForResponse = true;
         chatInput.value = '';
         if (typeof playBeep === 'function') playBeep(1100, 0.05, 0.05);
@@ -4710,8 +4732,6 @@
         if (exploitLog) exploitLog.style.display = 'none';
         if (customChatLog) {
           customChatLog.style.display = 'flex';
-          const welcome = customChatLog.querySelector('.new-session-welcome');
-          if (welcome) welcome.remove();
           
           const userBubble = document.createElement('div');
           userBubble.className = 'workspace-message user';
@@ -4791,32 +4811,7 @@
       // 9. New Session Button click handling
       const newSessionBtn = document.getElementById('mockupNewSessionBtn');
       if (newSessionBtn) {
-        newSessionBtn.addEventListener('click', () => {
-          if (typeof playBeep === 'function') playBeep(880, 0.03, 0.03);
-          
-          document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
-          
-          const initItem = document.querySelector('[data-session-id="session-init"]');
-          if (initItem) {
-            initItem.classList.add('active');
-          }
-          
-          const sessionTitle = document.getElementById('mockupSessionTitle');
-          if (sessionTitle) {
-            sessionTitle.textContent = "New session";
-          }
-          
-          if (exploitLog) exploitLog.style.display = 'none';
-          if (customChatLog) {
-            customChatLog.style.display = 'flex';
-            customChatLog.innerHTML = '';
-          }
-          
-          if (chatInput) {
-            chatInput.value = '';
-            chatInput.focus();
-          }
-        });
+        newSessionBtn.addEventListener('click', createNewSession);
       }
 
       // 10. Existing Code diff headers & switches
