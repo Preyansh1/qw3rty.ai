@@ -1997,6 +1997,23 @@
 
         if (data.status === 'mfa_required') {
           mfaTempToken = data.tempToken;
+          
+          // Dynamically update instructions and labels based on the active MFA method
+          const mfaLabel = document.querySelector('label[for="mfaCode"]');
+          const mfaSubtitle = document.querySelector('#mfaPanel .auth-subtitle');
+          if (mfaLabel && mfaSubtitle) {
+            if (data.mfaType === 'sms') {
+              mfaSubtitle.innerText = 'SMS OTP code transmitted to your registered phone number.';
+              mfaLabel.innerText = 'ENTER SMS OTP CODE (SENT TO YOUR MOBILE)';
+            } else if (data.mfaType === 'email') {
+              mfaSubtitle.innerText = 'Email OTP code transmitted to your registered email address.';
+              mfaLabel.innerText = 'ENTER EMAIL OTP CODE (SENT TO YOUR EMAIL)';
+            } else {
+              mfaSubtitle.innerText = 'A multi-factor auth challenge is required to access core.';
+              mfaLabel.innerText = '6-DIGIT OTP OR BACKUP CODE';
+            }
+          }
+          
           showPanel('mfaPanel');
         } else if (data.status === 'email_unverified') {
           emailVerifyTempToken = data.tempToken;

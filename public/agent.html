@@ -745,10 +745,92 @@
       border-color: rgba(123, 47, 255, 0.2);
       box-shadow: 0 0 10px rgba(123, 47, 255, 0.05);
     }
+    .settings-tab.delete-tab:hover {
+      background: rgba(255, 0, 127, 0.08) !important;
+      color: var(--white) !important;
+    }
+    .settings-tab.delete-tab.active {
+      color: var(--magenta) !important;
+      background: rgba(255, 0, 127, 0.08) !important;
+      border-color: rgba(255, 0, 127, 0.2) !important;
+      box-shadow: 0 0 10px rgba(255, 0, 127, 0.05) !important;
+    }
     .settings-tab:hover:not(.active) {
       color: var(--white);
       background: rgba(255, 255, 255, 0.02);
     }
+    
+    /* MFA sub-layout styling */
+    .mfa-method-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1rem 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    .mfa-method-info {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+    .mfa-method-title {
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      font-weight: bold;
+      color: var(--white);
+    }
+    .mfa-method-desc {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    .mfa-method-status {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      font-weight: bold;
+    }
+    .mfa-method-status.active {
+      background: rgba(0, 255, 209, 0.1);
+      color: var(--cyan);
+      border: 1px solid rgba(0, 255, 209, 0.2);
+    }
+    .mfa-method-status.inactive {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--muted);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .mfa-setup-section {
+      margin-top: 1.5rem;
+      padding: 1.25rem;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.01);
+      display: none;
+    }
+    .backup-codes-box {
+      margin-top: 1rem;
+      padding: 1rem;
+      background: rgba(0, 255, 209, 0.05);
+      border: 1px dashed var(--cyan);
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--cyan);
+    }
+    .backup-codes-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+      margin-top: 0.5rem;
+    }
+    .backup-code-item {
+      background: rgba(0, 0, 0, 0.3);
+      padding: 0.25rem 0.5rem;
+      border-radius: 2px;
+      text-align: center;
+    }
+
     .settings-content {
       flex: 1;
     }
@@ -1138,6 +1220,9 @@
       // Clear form fields
       const forms = document.querySelectorAll('#settingsModal form');
       forms.forEach(f => f.reset());
+      if (modalId === 'settingsModal') {
+        hideAllMfaSetups();
+      }
     }
 
     // Close modals on click outside
@@ -1212,27 +1297,100 @@
       }
     }
 
+    let mfaSecretTotp = '';
+    let mfaPhoneSms = '';
+
+    function hideAllMfaSetups() {
+      document.querySelectorAll('.mfa-setup-section').forEach(s => {
+        s.style.display = 'none';
+      });
+      const backupBox = document.getElementById('mfaBackupCodesBox');
+      if (backupBox) backupBox.style.display = 'none';
+      const mfaStatus = document.getElementById('mfaStatus');
+      if (mfaStatus) mfaStatus.style.display = 'none';
+    }
+
+    function showMfaStatus(msg, type) {
+      const statusEl = document.getElementById('mfaStatus');
+      if (statusEl) {
+        statusEl.style.display = 'block';
+        statusEl.className = 'status-msg ' + type;
+        statusEl.textContent = msg;
+      }
+    }
+
     // Load Settings data (like MFA status)
     async function loadSettingsData() {
-      const mfaBadge = document.getElementById('mfaBadge');
-      const mfaToggleBtn = document.getElementById('mfaToggleBtn');
+      hideAllMfaSetups();
+      
+      const badgeTotp = document.getElementById('mfaStatusTotp');
+      const actionTotp = document.getElementById('mfaActionTotp');
+      const badgeSms = document.getElementById('mfaStatusSms');
+      const actionSms = document.getElementById('mfaActionSms');
+      const badgeEmail = document.getElementById('mfaStatusEmail');
+      const actionEmail = document.getElementById('mfaActionEmail');
+
+      if (!badgeTotp || !actionTotp || !badgeSms || !actionSms || !badgeEmail || !actionEmail) return;
 
       try {
         const response = await fetch('/api/auth/profile');
         if (!response.ok) throw new Error('Failed to retrieve profile config');
         const data = await response.json();
 
-        // Check if MFA is enabled
-        const isMfaEnabled = data.mfa && data.mfa.some(m => m.enabled);
-        if (isMfaEnabled) {
-          mfaBadge.textContent = 'ENABLED';
-          mfaBadge.className = 'mfa-badge enabled';
-          mfaToggleBtn.style.display = 'block';
-          mfaToggleBtn.textContent = 'Disable MFA';
-        } else {
-          mfaBadge.textContent = 'DISABLED';
-          mfaBadge.className = 'mfa-badge disabled';
-          mfaToggleBtn.style.display = 'none';
+        // Check if any MFA is enabled and which one
+        const activeMfa = data.mfa && data.mfa.find(m => m.enabled);
+        
+        // Reset states
+        badgeTotp.textContent = 'INACTIVE';
+        badgeTotp.className = 'mfa-method-status inactive';
+        actionTotp.textContent = 'Enable';
+        actionTotp.style.display = 'block';
+        actionTotp.style.borderColor = 'var(--purple)';
+        actionTotp.style.color = 'var(--purple)';
+        
+        badgeSms.textContent = 'INACTIVE';
+        badgeSms.className = 'mfa-method-status inactive';
+        actionSms.textContent = 'Enable';
+        actionSms.style.display = 'block';
+        actionSms.style.borderColor = 'var(--purple)';
+        actionSms.style.color = 'var(--purple)';
+        
+        badgeEmail.textContent = 'INACTIVE';
+        badgeEmail.className = 'mfa-method-status inactive';
+        actionEmail.textContent = 'Enable';
+        actionEmail.style.display = 'block';
+        actionEmail.style.borderColor = 'var(--purple)';
+        actionEmail.style.color = 'var(--purple)';
+
+        if (activeMfa) {
+          if (activeMfa.type === 'totp') {
+            badgeTotp.textContent = 'ACTIVE';
+            badgeTotp.className = 'mfa-method-status active';
+            actionTotp.textContent = 'Disable';
+            actionTotp.style.borderColor = 'var(--magenta)';
+            actionTotp.style.color = 'var(--magenta)';
+            
+            actionSms.style.display = 'none';
+            actionEmail.style.display = 'none';
+          } else if (activeMfa.type === 'sms') {
+            badgeSms.textContent = 'ACTIVE';
+            badgeSms.className = 'mfa-method-status active';
+            actionSms.textContent = 'Disable';
+            actionSms.style.borderColor = 'var(--magenta)';
+            actionSms.style.color = 'var(--magenta)';
+            
+            actionTotp.style.display = 'none';
+            actionEmail.style.display = 'none';
+          } else if (activeMfa.type === 'email') {
+            badgeEmail.textContent = 'ACTIVE';
+            badgeEmail.className = 'mfa-method-status active';
+            actionEmail.textContent = 'Disable';
+            actionEmail.style.borderColor = 'var(--magenta)';
+            actionEmail.style.color = 'var(--magenta)';
+            
+            actionTotp.style.display = 'none';
+            actionSms.style.display = 'none';
+          }
         }
       } catch (err) {
         console.error(err);
@@ -1253,6 +1411,7 @@
       if (newPassword !== confNewPassword) {
         statusEl.textContent = 'New password confirmation does not match.';
         statusEl.classList.add('error');
+        statusEl.style.display = 'block';
         return;
       }
 
@@ -1267,15 +1426,18 @@
         if (response.ok) {
           statusEl.textContent = 'Password changed successfully.';
           statusEl.classList.add('success');
+          statusEl.style.display = 'block';
           document.getElementById('pwdChangeForm').reset();
         } else {
           statusEl.textContent = result.error || 'Failed to update password.';
           statusEl.classList.add('error');
+          statusEl.style.display = 'block';
         }
       } catch (err) {
         console.error(err);
         statusEl.textContent = 'Network communication failure.';
         statusEl.classList.add('error');
+        statusEl.style.display = 'block';
       }
     }
 
@@ -1299,27 +1461,25 @@
         if (response.ok) {
           statusEl.textContent = 'Email updated successfully to: ' + newEmail;
           statusEl.classList.add('success');
+          statusEl.style.display = 'block';
           document.getElementById('emailChangeForm').reset();
-          // Update profile display immediately if modal is open
           const profEmail = document.getElementById('profEmail');
           if (profEmail) profEmail.textContent = newEmail;
         } else {
           statusEl.textContent = result.error || 'Failed to process email change.';
           statusEl.classList.add('error');
+          statusEl.style.display = 'block';
         }
       } catch (err) {
         console.error(err);
         statusEl.textContent = 'Network communication failure.';
         statusEl.classList.add('error');
+        statusEl.style.display = 'block';
       }
     }
 
     // Handle MFA disable
     async function handleMfaDisable() {
-      const statusEl = document.getElementById('mfaStatus');
-      statusEl.style.display = 'none';
-      statusEl.className = 'status-msg';
-
       if (!confirm('Are you sure you want to disable Multi-Factor Authentication?')) {
         return;
       }
@@ -1332,22 +1492,82 @@
         const result = await response.json();
 
         if (response.ok) {
-          statusEl.textContent = 'MFA disabled successfully.';
-          statusEl.classList.add('success');
+          showMfaStatus('MFA disabled successfully.', 'success');
           loadSettingsData();
         } else {
-          statusEl.textContent = result.error || 'Failed to disable MFA.';
+          showMfaStatus(result.error || 'Failed to disable MFA.', 'error');
+        }
+      } catch (err) {
+        console.error(err);
+        showMfaStatus('Network communication failure.', 'error');
+      }
+    }
+
+    // Handle Delete Account
+    async function handleDeleteAccount(e) {
+      e.preventDefault();
+      const password = document.getElementById('deleteConfirmPwd').value;
+      const statusEl = document.getElementById('deleteStatus');
+      
+      statusEl.style.display = 'none';
+      statusEl.className = 'status-msg';
+      
+      if (!confirm('CRITICAL ACTION WARNING: Are you absolutely certain you want to permanently erase your profile? All session locks, security policies, and credential maps will be hard-deleted.')) {
+        return;
+      }
+      
+      try {
+        const response = await fetch('/api/auth/account/delete', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password })
+        });
+        const result = await response.json();
+        
+        if (response.ok) {
+          statusEl.textContent = 'Account successfully erased. Redirecting...';
+          statusEl.classList.add('success');
+          statusEl.style.display = 'block';
+          
+          setTimeout(() => {
+            if (window.location.hostname.includes('qw3rty.ai')) {
+              const apexHost = window.location.hostname.replace(/^agent\./, '');
+              window.location.href = window.location.protocol + '//' + apexHost + '/';
+            } else {
+              window.location.href = '/';
+            }
+          }, 2000);
+        } else {
+          statusEl.textContent = result.error || 'Incorrect password.';
           statusEl.classList.add('error');
+          statusEl.style.display = 'block';
         }
       } catch (err) {
         console.error(err);
         statusEl.textContent = 'Network communication failure.';
         statusEl.classList.add('error');
+        statusEl.style.display = 'block';
       }
     }
 
-    // Bind event listeners dynamically on load
-    document.addEventListener('DOMContentLoaded', () => {
+    function showBackupCodes(codes) {
+      hideAllMfaSetups();
+      const grid = document.getElementById('mfaBackupCodesGrid');
+      if (grid) {
+        grid.innerHTML = '';
+        codes.forEach(c => {
+          const item = document.createElement('div');
+          item.className = 'backup-code-item';
+          item.textContent = c;
+          grid.appendChild(item);
+        });
+      }
+      const box = document.getElementById('mfaBackupCodesBox');
+      if (box) box.style.display = 'block';
+    }
+
+    // App Initializer
+    function initApp() {
       // Bind modal close buttons
       document.querySelectorAll('.modal-close').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -1371,9 +1591,212 @@
       const emailForm = document.getElementById('emailChangeForm');
       if (emailForm) emailForm.addEventListener('submit', handleEmailChange);
 
-      const mfaBtn = document.getElementById('mfaToggleBtn');
-      if (mfaBtn) mfaBtn.addEventListener('click', handleMfaDisable);
-    });
+      const deleteForm = document.getElementById('deleteAccountForm');
+      if (deleteForm) deleteForm.addEventListener('submit', handleDeleteAccount);
+
+      // MFA Action Triggers
+      const actionTotp = document.getElementById('mfaActionTotp');
+      if (actionTotp) {
+        actionTotp.addEventListener('click', async () => {
+          const isDisable = actionTotp.textContent === 'Disable';
+          if (isDisable) {
+            await handleMfaDisable();
+            return;
+          }
+          hideAllMfaSetups();
+          try {
+            const response = await fetch('/api/auth/mfa/setup', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ mfaType: 'totp' })
+            });
+            if (!response.ok) throw new Error('Failed to initiate TOTP setup');
+            const data = await response.json();
+            mfaSecretTotp = data.secret;
+            document.getElementById('totpSecretKey').textContent = data.secret;
+            document.getElementById('mfaSetupTotp').style.display = 'block';
+          } catch (err) {
+            showMfaStatus(err.message, 'error');
+          }
+        });
+      }
+
+      const actionSms = document.getElementById('mfaActionSms');
+      if (actionSms) {
+        actionSms.addEventListener('click', async () => {
+          const isDisable = actionSms.textContent === 'Disable';
+          if (isDisable) {
+            await handleMfaDisable();
+            return;
+          }
+          hideAllMfaSetups();
+          document.getElementById('mfaSetupSms').style.display = 'block';
+          document.getElementById('mfaPhoneSubmitForm').style.display = 'block';
+          document.getElementById('mfaConfirmSmsForm').style.display = 'none';
+        });
+      }
+
+      const actionEmail = document.getElementById('mfaActionEmail');
+      if (actionEmail) {
+        actionEmail.addEventListener('click', async () => {
+          const isDisable = actionEmail.textContent === 'Disable';
+          if (isDisable) {
+            await handleMfaDisable();
+            return;
+          }
+          hideAllMfaSetups();
+          document.getElementById('mfaSetupEmail').style.display = 'block';
+          document.getElementById('btnSendEmailMfaCode').style.display = 'block';
+          document.getElementById('mfaConfirmEmailForm').style.display = 'none';
+        });
+      }
+
+      // Cancel buttons inside setups
+      document.querySelectorAll('.cancel-setup-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          hideAllMfaSetups();
+        });
+      });
+
+      // Confirm forms submit
+      const confirmTotpForm = document.getElementById('mfaConfirmTotpForm');
+      if (confirmTotpForm) {
+        confirmTotpForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const code = document.getElementById('totpVerifyCode').value;
+          try {
+            const response = await fetch('/api/auth/mfa/confirm', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ mfaType: 'totp', secret: mfaSecretTotp, code })
+            });
+            const result = await response.json();
+            if (response.ok) {
+              showBackupCodes(result.backupCodes);
+              loadSettingsData();
+              confirmTotpForm.reset();
+            } else {
+              showMfaStatus(result.error || 'Failed to verify TOTP code', 'error');
+            }
+          } catch (err) {
+            showMfaStatus('Network communication failure.', 'error');
+          }
+        });
+      }
+
+      const phoneSubmitForm = document.getElementById('mfaPhoneSubmitForm');
+      if (phoneSubmitForm) {
+        phoneSubmitForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const phoneNumber = document.getElementById('mfaPhoneNumber').value;
+          mfaPhoneSms = phoneNumber;
+          try {
+            const response = await fetch('/api/auth/mfa/setup', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ mfaType: 'sms', phoneNumber })
+            });
+            const result = await response.json();
+            if (response.ok) {
+              phoneSubmitForm.style.display = 'none';
+              document.getElementById('mfaConfirmSmsForm').style.display = 'block';
+              showMfaStatus('Verification code transmitted.', 'success');
+            } else {
+              showMfaStatus(result.error || 'Failed to request SMS code', 'error');
+            }
+          } catch (err) {
+            showMfaStatus('Network communication failure.', 'error');
+          }
+        });
+      }
+
+      const confirmSmsForm = document.getElementById('mfaConfirmSmsForm');
+      if (confirmSmsForm) {
+        confirmSmsForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const code = document.getElementById('smsVerifyCode').value;
+          try {
+            const response = await fetch('/api/auth/mfa/confirm', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ mfaType: 'sms', phoneNumber: mfaPhoneSms, code })
+            });
+            const result = await response.json();
+            if (response.ok) {
+              showBackupCodes(result.backupCodes);
+              loadSettingsData();
+              confirmSmsForm.reset();
+            } else {
+              showMfaStatus(result.error || 'Failed to verify SMS code', 'error');
+            }
+          } catch (err) {
+            showMfaStatus('Network communication failure.', 'error');
+          }
+        });
+      }
+
+      const sendEmailCodeBtn = document.getElementById('btnSendEmailMfaCode');
+      if (sendEmailCodeBtn) {
+        sendEmailCodeBtn.addEventListener('click', async () => {
+          try {
+            const response = await fetch('/api/auth/mfa/setup', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ mfaType: 'email' })
+            });
+            const result = await response.json();
+            if (response.ok) {
+              sendEmailCodeBtn.style.display = 'none';
+              document.getElementById('mfaConfirmEmailForm').style.display = 'block';
+              showMfaStatus('Verification code transmitted to your email.', 'success');
+            } else {
+              showMfaStatus(result.error || 'Failed to request Email code', 'error');
+            }
+          } catch (err) {
+            showMfaStatus('Network communication failure.', 'error');
+          }
+        });
+      }
+
+      const confirmEmailForm = document.getElementById('mfaConfirmEmailForm');
+      if (confirmEmailForm) {
+        confirmEmailForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const code = document.getElementById('emailVerifyCode').value;
+          try {
+            const response = await fetch('/api/auth/mfa/confirm', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ mfaType: 'email', code })
+            });
+            const result = await response.json();
+            if (response.ok) {
+              showBackupCodes(result.backupCodes);
+              loadSettingsData();
+              confirmEmailForm.reset();
+            } else {
+              showMfaStatus(result.error || 'Failed to verify Email code', 'error');
+            }
+          } catch (err) {
+            showMfaStatus('Network communication failure.', 'error');
+          }
+        });
+      }
+
+      const closeMfaBackupBtn = document.getElementById('btnCloseMfaBackup');
+      if (closeMfaBackupBtn) {
+        closeMfaBackupBtn.addEventListener('click', () => {
+          document.getElementById('mfaBackupCodesBox').style.display = 'none';
+        });
+      }
+    }
+
+    // Bind event listeners dynamically on load
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
   </script>
 
   <!-- Operator Profile Modal -->
@@ -1425,6 +1848,7 @@
           <button class="settings-tab active" data-panel="passwordPanel">Password</button>
           <button class="settings-tab" data-panel="emailPanel">Email Update</button>
           <button class="settings-tab" data-panel="mfaPanel">MFA Settings</button>
+          <button class="settings-tab delete-tab" data-panel="deletePanel" style="color: var(--magenta);">Delete Account</button>
         </div>
 
         <div class="settings-content">
@@ -1462,17 +1886,137 @@
 
           <!-- MFA Panel -->
           <div id="mfaPanel" class="settings-panel">
-            <div class="mfa-status-card">
-              <div class="mfa-info">
-                <span style="font-weight: bold;">Multi-Factor Authentication</span>
-                <span id="mfaBadge" class="mfa-badge disabled">DISABLED</span>
-              </div>
-              <p class="mfa-desc">
-                MFA verification adds an additional cryptographic challenge layer to your Operator credentials during authorization sequences.
+            <div class="mfa-status-card" style="margin-bottom: 1.5rem;">
+              <h3 style="margin-top: 0; font-family: var(--font-mono); font-size: 1rem; color: var(--purple);">SECURE MULTI-FACTOR AUTHENTICATION</h3>
+              <p class="mfa-desc" style="margin-bottom: 0;">
+                Configure cryptography challenge layers to authenticate Operator session credentials. Only one MFA method may be active at any given time.
               </p>
-              <button id="mfaToggleBtn" class="form-btn mfa-btn">Disable MFA</button>
-              <div id="mfaStatus" class="status-msg"></div>
             </div>
+
+            <!-- Method 1: Authenticator App (TOTP) -->
+            <div class="mfa-method-row">
+              <div class="mfa-method-info">
+                <div class="mfa-method-title">Authenticator App (TOTP)</div>
+                <div class="mfa-method-desc">Generate one-time codes using Google Authenticator, Authy, or compatible apps.</div>
+              </div>
+              <div style="display: flex; align-items: center; gap: 1rem;">
+                <span id="mfaStatusTotp" class="mfa-method-status inactive">INACTIVE</span>
+                <button id="mfaActionTotp" class="form-btn" style="margin-top: 0; padding: 0.4rem 1rem;">Enable</button>
+              </div>
+            </div>
+
+            <!-- Method 2: Mobile (SMS OTP) -->
+            <div class="mfa-method-row">
+              <div class="mfa-method-info">
+                <div class="mfa-method-title">Mobile SMS OTP</div>
+                <div class="mfa-method-desc">Receive a 6-digit authentication token via text message.</div>
+              </div>
+              <div style="display: flex; align-items: center; gap: 1rem;">
+                <span id="mfaStatusSms" class="mfa-method-status inactive">INACTIVE</span>
+                <button id="mfaActionSms" class="form-btn" style="margin-top: 0; padding: 0.4rem 1rem;">Enable</button>
+              </div>
+            </div>
+
+            <!-- Method 3: Email OTP -->
+            <div class="mfa-method-row">
+              <div class="mfa-method-info">
+                <div class="mfa-method-title">Email OTP</div>
+                <div class="mfa-method-desc">Receive a 6-digit authentication token via email inbox.</div>
+              </div>
+              <div style="display: flex; align-items: center; gap: 1rem;">
+                <span id="mfaStatusEmail" class="mfa-method-status inactive">INACTIVE</span>
+                <button id="mfaActionEmail" class="form-btn" style="margin-top: 0; padding: 0.4rem 1rem;">Enable</button>
+              </div>
+            </div>
+
+            <!-- Setup Section for Authenticator App -->
+            <div id="mfaSetupTotp" class="mfa-setup-section">
+              <h4 style="margin-top: 0; font-family: var(--font-mono); color: var(--cyan);">SETUP AUTHENTICATOR APP</h4>
+              <p style="font-size: 0.75rem; color: var(--muted); margin-bottom: 1rem;">
+                Step 1: Scan the QR code or enter this secret key manually in your Authenticator app:<br/>
+                <strong id="totpSecretKey" class="highlight" style="font-size: 0.9rem; letter-spacing: 1px; display: block; margin-top: 0.5rem; word-break: break-all;">Loading...</strong>
+              </p>
+              <form id="mfaConfirmTotpForm">
+                <div class="form-group">
+                  <label class="form-label" for="totpVerifyCode">Step 2: Enter 6-digit Code from Authenticator</label>
+                  <input type="text" id="totpVerifyCode" class="form-input" required placeholder="000000" maxlength="6" pattern="\d{6}" autocomplete="off" />
+                </div>
+                <button type="submit" class="form-btn" style="margin-top: 0;">Confirm and Enable</button>
+                <button type="button" class="form-btn cancel-setup-btn" style="margin-top: 0; border-color: var(--muted); color: var(--muted);">Cancel</button>
+              </form>
+            </div>
+
+            <!-- Setup Section for SMS OTP -->
+            <div id="mfaSetupSms" class="mfa-setup-section">
+              <h4 style="margin-top: 0; font-family: var(--font-mono); color: var(--cyan);">SETUP MOBILE SMS OTP</h4>
+              <form id="mfaPhoneSubmitForm">
+                <div class="form-group">
+                  <label class="form-label" for="mfaPhoneNumber">Phone Number (with Country Code)</label>
+                  <input type="text" id="mfaPhoneNumber" class="form-input" required placeholder="+1234567890" autocomplete="off" />
+                </div>
+                <button type="submit" class="form-btn" style="margin-top: 0;" id="btnSendSmsCode">Send Verification Code</button>
+              </form>
+              
+              <form id="mfaConfirmSmsForm" style="display:none; margin-top: 1rem;">
+                <p style="font-size: 0.75rem; color: var(--muted); margin-bottom: 0.5rem;">
+                  A 6-digit SMS code was dispatched. Since Twilio carriers are simulated, the code is printed to the console and also dispatched to your profile email.
+                </p>
+                <div class="form-group">
+                  <label class="form-label" for="smsVerifyCode">Enter 6-digit SMS OTP</label>
+                  <input type="text" id="smsVerifyCode" class="form-input" required placeholder="000000" maxlength="6" pattern="\d{6}" autocomplete="off" />
+                </div>
+                <button type="submit" class="form-btn" style="margin-top: 0;">Confirm and Enable</button>
+                <button type="button" class="form-btn cancel-setup-btn" style="margin-top: 0; border-color: var(--muted); color: var(--muted);">Cancel</button>
+              </form>
+            </div>
+
+            <!-- Setup Section for Email OTP -->
+            <div id="mfaSetupEmail" class="mfa-setup-section">
+              <h4 style="margin-top: 0; font-family: var(--font-mono); color: var(--cyan);">SETUP EMAIL OTP</h4>
+              <p style="font-size: 0.75rem; color: var(--muted); margin-bottom: 1rem;">
+                An email containing a 6-digit verification code will be sent to your registered address.
+              </p>
+              <button type="button" class="form-btn" id="btnSendEmailMfaCode" style="margin-top: 0; margin-bottom: 1rem;">Send Verification Code</button>
+              
+              <form id="mfaConfirmEmailForm" style="display:none;">
+                <div class="form-group">
+                  <label class="form-label" for="emailVerifyCode">Enter 6-digit Email OTP</label>
+                  <input type="text" id="emailVerifyCode" class="form-input" required placeholder="000000" maxlength="6" pattern="\d{6}" autocomplete="off" />
+                </div>
+                <button type="submit" class="form-btn" style="margin-top: 0;">Confirm and Enable</button>
+                <button type="button" class="form-btn cancel-setup-btn" style="margin-top: 0; border-color: var(--muted); color: var(--muted);">Cancel</button>
+              </form>
+            </div>
+
+            <!-- Backup Codes Display Box -->
+            <div id="mfaBackupCodesBox" class="backup-codes-box" style="display: none;">
+              <strong>⚠️ SAVE YOUR EMERGENCY BACKUP CODES:</strong>
+              <p style="font-size: 0.75rem; color: var(--cyan); margin: 0.25rem 0 0.5rem 0;">
+                If you lose access to your authenticator, SMS, or email, you can use these backup codes to sign in. Each code can only be used once.
+              </p>
+              <div class="backup-codes-grid" id="mfaBackupCodesGrid"></div>
+              <button type="button" class="form-btn" id="btnCloseMfaBackup" style="margin-top: 1rem; border-color: var(--cyan); color: var(--cyan);">Acknowledged</button>
+            </div>
+
+            <div id="mfaStatus" class="status-msg"></div>
+          </div>
+
+          <!-- Delete Account Panel -->
+          <div id="deletePanel" class="settings-panel">
+            <form id="deleteAccountForm">
+              <div style="border: 1px solid var(--magenta); padding: 1rem; border-radius: 4px; margin-bottom: 1.25rem; background: rgba(255, 0, 127, 0.05);">
+                <h3 style="color: var(--magenta); margin-top: 0; font-family: var(--font-mono); font-size: 0.9rem;">⚠️ WARNING: PERMANENT DELETION</h3>
+                <p style="font-size: 0.8rem; margin: 0; color: #94a3b8; line-height: 1.4;">
+                  This action is permanent and cannot be undone. All user data, sessions, MFA configurations, and logs will be completely and permanently removed from the database.
+                </p>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="deleteConfirmPwd">Enter Password to Confirm Deletion</label>
+                <input type="password" id="deleteConfirmPwd" class="form-input" required placeholder="••••••••••••" />
+              </div>
+              <button type="submit" class="form-btn delete-btn" style="margin-top: 0;" id="btnDeleteAccountSubmit">DESTROY ACCOUNT PERMANENTLY</button>
+              <div id="deleteStatus" class="status-msg"></div>
+            </form>
           </div>
         </div>
       </div>

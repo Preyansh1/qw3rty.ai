@@ -218,6 +218,58 @@ async function sendWelcomeVerifiedEmail(email, baseUrl) {
   await sendEmail({ to: email, subject, text, html });
 }
 
+function generateNumericCode(length = 6) {
+  const chars = '0123456789';
+  let code = '';
+  const bytes = crypto.randomBytes(length);
+  for (let i = 0; i < length; i++) {
+    code += chars[bytes[i] % chars.length];
+  }
+  return code;
+}
+
+async function sendSMS(phoneNumber, code, emailBackup = null) {
+  console.log(`\n========================================\n[SMS GATEWAY] Sending SMS OTP code to ${phoneNumber}\nCode: ${code}\n========================================\n`);
+  if (emailBackup) {
+    const subject = `qw3rty.ai // SMS Verification Code Fallback`;
+    const html = `
+      <div style="background-color: #050608; color: #ffffff; font-family: monospace; padding: 2rem; border: 1px solid #7b2fff; border-radius: 4px; max-width: 600px; margin: 0 auto; box-shadow: 0 0 20px rgba(123, 47, 255, 0.15);">
+        <h2 style="color: #7b2fff; border-bottom: 1px dashed rgba(123, 47, 255, 0.2); padding-bottom: 0.5rem;">[SMS GATEWAY FALLBACK]</h2>
+        <p style="color: #a0aec0;">We attempted to send a verification code to your mobile number <strong>${phoneNumber}</strong>.</p>
+        <p style="color: #a0aec0;">Because no Twilio credentials are configured on this server console, the code has been routed to your registered email:</p>
+        <div style="background: rgba(0, 255, 209, 0.05); border: 1px solid #00ffd1; padding: 1.5rem; text-align: center; font-size: 2rem; font-weight: bold; color: #00ffd1; letter-spacing: 5px; margin: 2rem 0;">
+          ${code}
+        </div>
+        <p style="color: #64748b; font-size: 0.8rem;">---\nqw3rty.ai Security Grid</p>
+      </div>
+    `;
+    const text = `SMS verification code fallback for ${phoneNumber}: ${code}`;
+    await sendEmail({ to: emailBackup, subject, text, html });
+  }
+}
+
+async function sendMfaCodeEmail(email, code) {
+  const subject = '[qw3rty.ai] Multi-Factor Authentication Verification Code';
+  const text = `Greetings Operator,\n\nYour security MFA verification code is: ${code}\n\nPlease enter this code on the verification grid to complete your login sequence.\n\nThis code will expire in 5 minutes.\n\n---\nqw3rty.ai Security Grid`;
+  
+  const html = `
+    <div style="background-color: #0d0e12; color: #e2e8f0; font-family: 'Courier New', Courier, monospace; padding: 2rem; border: 1px solid #7b2fff; max-width: 600px; margin: 0 auto; box-shadow: 0 0 20px rgba(123, 47, 255, 0.15);">
+      <h2 style="color: #7b2fff; border-bottom: 2px solid #7b2fff; padding-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 2px; margin-top: 0;">[MFA CHALLENGE SEQUENCE]</h2>
+      <p style="font-size: 1rem; line-height: 1.5; color: #a0aec0;">Greetings Operator,</p>
+      <p style="font-size: 1rem; line-height: 1.5; color: #a0aec0;">A Multi-Factor Authentication challenge has been initiated. Please enter the following OTP code to finalize login authorization:</p>
+      
+      <div style="background-color: rgba(123, 47, 255, 0.05); border: 1px solid #7b2fff; color: #ffffff; padding: 1.5rem; font-size: 2rem; font-weight: bold; text-align: center; letter-spacing: 5px; margin: 2rem 0; box-shadow: 0 0 10px rgba(123, 47, 255, 0.2);">
+        ${code}
+      </div>
+      
+      <p style="font-size: 0.85rem; color: #a0aec0;">This code is valid for 5 minutes. If you did not initiate this sequence, please change your credentials immediately.</p>
+      <hr style="border: 0; border-top: 1px solid rgba(123, 47, 255, 0.2); margin: 2rem 0;" />
+      <p style="font-size: 0.75rem; color: #4a5568; text-align: center; margin-bottom: 0;">qw3rty.ai // Automated Security Dispatch</p>
+    </div>
+  `;
+  await sendEmail({ to: email, subject, text, html });
+}
+
 // ─── POSTGRESQL POOL CONFIG ───
 const pool = new Pool({
   host: process.env.DB_HOST || '127.0.0.1',
@@ -756,11 +808,55 @@ app.post('/api/auth/login', authLimiter, async (req, res) => {
 
     if (result.status === 'success') {
       if (result.is_mfa_enabled) {
-        // Issue 5-minute temp token to pass MFA challenge
+        // Fetch active MFA details
+        const mfaDetails = await runInUserContext(result.user_id, async (client) => {
+          const r = await client.query(
+            "SELECT mfa_type, get_user_mfa_secret($1, mfa_type, 'system_master_secret_2026') AS secret FROM user_mfa WHERE user_id = $1 AND is_enabled = TRUE",
+            [result.user_id]
+          );
+          return r.rows[0];
+        });
+
+        const mfaType = mfaDetails ? mfaDetails.mfa_type : 'totp';
         const tempToken = jwt.sign({ tempUserId: result.user_id }, JWT_SECRET, { expiresIn: '5m' });
+
+        if (mfaType === 'sms' || mfaType === 'email') {
+          // Generate 6-digit numeric OTP
+          const otp = generateNumericCode(6);
+          const otpHash = crypto.createHash('sha256').update(otp).digest('hex');
+
+          await runInUserContext(result.user_id, async (client) => {
+            // Invalidate existing MFA verification codes
+            await client.query(
+              "UPDATE verification_codes SET is_used = TRUE WHERE user_id = $1 AND purpose = 'mfa_verification' AND is_used = FALSE",
+              [result.user_id]
+            );
+            // Insert new code
+            await client.query(
+              "INSERT INTO verification_codes (user_id, code_hash, purpose, expires_at) VALUES ($1, $2, 'mfa_verification', now() + INTERVAL '5 minutes')",
+              [result.user_id, otpHash]
+            );
+            // Log audit
+            await client.query(
+              "INSERT INTO audit_logs (user_id, action, target_resource, details) VALUES ($1, 'verification_code.created', 'verification_codes', '{\"purpose\": \"mfa_verification\"}'::jsonb)",
+              [result.user_id]
+            );
+          });
+
+          if (mfaType === 'sms') {
+            const phoneNumber = mfaDetails.secret;
+            // Send SMS via mock/email fallback
+            await sendSMS(phoneNumber, otp, result.email);
+          } else {
+            // Send Email OTP
+            await sendMfaCodeEmail(result.email, otp);
+          }
+        }
+
         return res.json({ 
           status: 'mfa_required', 
-          tempToken 
+          tempToken,
+          mfaType
         });
       } else {
         // Sign final session and send login detection email
@@ -849,15 +945,25 @@ app.post('/api/auth/mfa/verify', async (req, res) => {
         return true;
       }
 
-      // 2. Otherwise verify TOTP code
-      const secretRes = await client.query(
-        'SELECT get_user_mfa_secret($1, $2, $3) AS secret',
-        [userId, 'totp', 'system_master_secret_2026']
+      // 2. Otherwise verify by active mfa type
+      const activeRes = await client.query(
+        "SELECT mfa_type, get_user_mfa_secret(user_id, mfa_type, 'system_master_secret_2026') AS secret FROM user_mfa WHERE user_id = $1 AND is_enabled = TRUE",
+        [userId]
       );
-      const secret = secretRes.rows[0].secret;
-      if (!secret) return false;
+      if (activeRes.rows.length === 0) return false;
+      const { mfa_type, secret } = activeRes.rows[0];
 
-      return verifyTOTP(secret, code);
+      if (mfa_type === 'totp') {
+        return verifyTOTP(secret, code);
+      } else if (mfa_type === 'sms' || mfa_type === 'email') {
+        // Verify code via verification_codes DB table
+        const verifyRes = await client.query(
+          "SELECT verify_verification_code($1, 'mfa_verification', $2) AS is_valid",
+          [userId, code]
+        );
+        return verifyRes.rows[0].is_valid;
+      }
+      return false;
     });
 
     if (isValid) {
@@ -873,39 +979,156 @@ app.post('/api/auth/mfa/verify', async (req, res) => {
 
 // POST /api/auth/mfa/setup (Requires Auth)
 app.post('/api/auth/mfa/setup', requireAuth, async (req, res) => {
+  const { mfaType, phoneNumber } = req.body;
+  const type = mfaType || 'totp';
+  
   try {
-    const secret = generateBase32Secret();
-    const backupCodes = Array.from({ length: 6 }, () => 
-      'backup_' + crypto.randomBytes(4).toString('hex')
-    );
-    res.json({ secret, backupCodes });
+    if (type === 'totp') {
+      const secret = generateBase32Secret();
+      const backupCodes = Array.from({ length: 6 }, () => 
+        'backup_' + crypto.randomBytes(4).toString('hex')
+      );
+      return res.json({ secret, backupCodes });
+    } else if (type === 'sms') {
+      if (!phoneNumber) {
+        return res.status(400).json({ error: 'Missing phone number for SMS setup' });
+      }
+      // Generate 6-digit verification code
+      const otp = generateNumericCode(6);
+      const otpHash = crypto.createHash('sha256').update(otp).digest('hex');
+
+      await runInUserContext(req.userId, async (client) => {
+        // Invalidate existing setup codes
+        await client.query(
+          "UPDATE verification_codes SET is_used = TRUE WHERE user_id = $1 AND purpose = 'mfa_setup_sms' AND is_used = FALSE",
+          [req.userId]
+        );
+        // Insert new code
+        await client.query(
+          "INSERT INTO verification_codes (user_id, code_hash, purpose, expires_at) VALUES ($1, $2, 'mfa_setup_sms', now() + INTERVAL '10 minutes')",
+          [req.userId, otpHash]
+        );
+      });
+
+      // Get user email to send fallback email
+      const userEmail = await runInUserContext(req.userId, async (client) => {
+        const r = await client.query("SELECT email FROM users WHERE id = $1", [req.userId]);
+        return r.rows[0].email;
+      });
+
+      // Send SMS (printed to console & emailed to the user as backup)
+      await sendSMS(phoneNumber, otp, userEmail);
+      return res.json({ success: true });
+    } else if (type === 'email') {
+      // Get user email
+      const userEmail = await runInUserContext(req.userId, async (client) => {
+        const r = await client.query("SELECT email FROM users WHERE id = $1", [req.userId]);
+        return r.rows[0].email;
+      });
+
+      // Generate 6-digit code
+      const otp = generateNumericCode(6);
+      const otpHash = crypto.createHash('sha256').update(otp).digest('hex');
+
+      await runInUserContext(req.userId, async (client) => {
+        await client.query(
+          "UPDATE verification_codes SET is_used = TRUE WHERE user_id = $1 AND purpose = 'mfa_setup_email' AND is_used = FALSE",
+          [req.userId]
+        );
+        await client.query(
+          "INSERT INTO verification_codes (user_id, code_hash, purpose, expires_at) VALUES ($1, $2, 'mfa_setup_email', now() + INTERVAL '10 minutes')",
+          [req.userId, otpHash]
+        );
+      });
+
+      // Send OTP to email
+      await sendMfaCodeEmail(userEmail, otp);
+      return res.json({ success: true });
+    } else {
+      return res.status(400).json({ error: 'Unsupported MFA setup type' });
+    }
   } catch (err) {
-    res.status(500).json({ error: 'MFA setup error' });
+    console.error('MFA setup error:', err);
+    res.status(500).json({ error: 'Failed to initiate MFA setup' });
   }
 });
 
 // POST /api/auth/mfa/confirm (Requires Auth)
 app.post('/api/auth/mfa/confirm', requireAuth, async (req, res) => {
-  const { secret, code, backupCodes } = req.body;
-  if (!secret || !code || !backupCodes) {
-    return res.status(400).json({ error: 'Missing confirmation inputs' });
+  const { mfaType, secret, code, phoneNumber } = req.body;
+  const type = mfaType || 'totp';
+
+  if (!code) {
+    return res.status(400).json({ error: 'Missing verification code' });
   }
+
   try {
-    if (!verifyTOTP(secret, code)) {
-      return res.status(400).json({ error: 'Invalid verification code' });
+    let isValid = false;
+    let secretKeyToSave = secret;
+
+    if (type === 'totp') {
+      if (!secret) {
+        return res.status(400).json({ error: 'Missing TOTP secret key' });
+      }
+      isValid = verifyTOTP(secret, code);
+      secretKeyToSave = secret;
+    } else if (type === 'sms') {
+      if (!phoneNumber) {
+        return res.status(400).json({ error: 'Missing phone number' });
+      }
+      // Check code
+      isValid = await runInUserContext(req.userId, async (client) => {
+        const r = await client.query(
+          "SELECT verify_verification_code($1, 'mfa_setup_sms', $2) AS is_valid",
+          [req.userId, code]
+        );
+        return r.rows[0].is_valid;
+      });
+      secretKeyToSave = phoneNumber;
+    } else if (type === 'email') {
+      // Get user email
+      const userEmail = await runInUserContext(req.userId, async (client) => {
+        const r = await client.query("SELECT email FROM users WHERE id = $1", [req.userId]);
+        return r.rows[0].email;
+      });
+      // Check code
+      isValid = await runInUserContext(req.userId, async (client) => {
+        const r = await client.query(
+          "SELECT verify_verification_code($1, 'mfa_setup_email', $2) AS is_valid",
+          [req.userId, code]
+        );
+        return r.rows[0].is_valid;
+      });
+      secretKeyToSave = userEmail;
     }
 
+    if (!isValid) {
+      return res.status(400).json({ error: 'Invalid or expired verification code' });
+    }
+
+    const backupCodes = Array.from({ length: 6 }, () => 
+      'backup_' + crypto.randomBytes(4).toString('hex')
+    );
+
+    // Save MFA in DB
     await runInUserContext(req.userId, async (client) => {
+      // First, disable any existing MFA configurations for this user to make sure only one is active at a time
+      await client.query(
+        "UPDATE user_mfa SET is_enabled = FALSE, updated_at = now() WHERE user_id = $1",
+        [req.userId]
+      );
+
+      // Register new configuration
       await client.query(
         'SELECT register_user_mfa($1, $2, $3, $4, $5)',
-        [req.userId, 'totp', secret, backupCodes, 'system_master_secret_2026']
+        [req.userId, type, secretKeyToSave, backupCodes, 'system_master_secret_2026']
       );
     });
 
-    res.json({ success: true });
+    res.json({ success: true, backupCodes });
   } catch (err) {
-    console.error('Confirm MFA error:', err);
-    res.status(500).json({ error: 'Failed to confirm and save MFA settings' });
+    console.error('Confirm mfa error:', err);
+    res.status(500).json({ error: err.message || 'Failed to link MFA configuration' });
   }
 });
 
@@ -914,7 +1137,7 @@ app.post('/api/auth/mfa/disable', requireAuth, async (req, res) => {
   try {
     await runInUserContext(req.userId, async (client) => {
       await client.query(
-        "UPDATE user_mfa SET is_enabled = FALSE, updated_at = now() WHERE user_id = $1 AND mfa_type = 'totp'",
+        "UPDATE user_mfa SET is_enabled = FALSE, updated_at = now() WHERE user_id = $1",
         [req.userId]
       );
       // Log audit
@@ -1110,24 +1333,41 @@ app.post('/api/auth/email/revert', async (req, res) => {
   }
 });
 
-// POST /api/auth/account/delete (Soft Delete - Requires Auth)
+// POST /api/auth/account/delete (Hard Delete - Requires Auth)
 app.post('/api/auth/account/delete', requireAuth, async (req, res) => {
+  const { password } = req.body;
+  if (!password) {
+    return res.status(400).json({ error: 'Missing verification password' });
+  }
   try {
-    const success = await runInUserContext(req.userId, async (client) => {
-      const r = await client.query(
-        'SELECT soft_delete_user($1) AS success',
-        [req.userId]
+    const result = await runInUserContext(req.userId, async (client) => {
+      // 1. Verify current password
+      const verifyRes = await client.query(
+        'SELECT (password_hash = crypt($1, password_hash)) AS matches FROM users WHERE id = $2',
+        [password, req.userId]
       );
-      return r.rows[0].success;
+      if (!verifyRes.rows[0] || !verifyRes.rows[0].matches) {
+        return { success: false, error: 'Incorrect password' };
+      }
+
+      // 2. Perform hard delete of all user-associated data that does not cascade automatically
+      await client.query('DELETE FROM audit_logs WHERE user_id = $1', [req.userId]);
+      await client.query('DELETE FROM remediation_comments WHERE user_id = $1', [req.userId]);
+      await client.query('DELETE FROM agent_interaction_history WHERE user_id = $1', [req.userId]);
+      
+      // 3. Delete the user (this cascades to user_sessions, user_mfa, verification_codes, etc.)
+      await client.query('DELETE FROM users WHERE id = $1', [req.userId]);
+      return { success: true };
     });
 
-    if (success) {
+    if (result.success) {
       clearSessionCookie(res);
       res.json({ success: true });
     } else {
-      res.status(400).json({ error: 'Failed to delete account' });
+      res.status(400).json({ error: result.error || 'Failed to delete account' });
     }
   } catch (err) {
+    console.error('Account hard delete error:', err);
     res.status(500).json({ error: 'Failed to delete account' });
   }
 });
