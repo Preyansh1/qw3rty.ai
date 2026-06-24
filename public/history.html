@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>qw3rty.ai // Incident History</title>
+  <meta name="description" content="Chronological history of service incidents, latency spikes, and system updates for qw3rty.ai." />
+  
+  <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+  <link rel="apple-touch-icon" sizes="256x256" href="/favicon-256x256.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-primary: #000000;
+      --bg-secondary: #050508;
+      --bg-tertiary: #08080c;
+      --card-bg: rgba(8, 8, 12, 0.7);
+      
+      --cyan: #00FFD1;
+      --magenta: #FF2D78;
+      --purple: #7B2FFF;
+      --white: #FFFFFF;
+      --muted: #4b5563;
+      
+      --green-status: #00FF87;
+      --yellow-status: #FFB200;
+      --red-status: #FF2D78;
+      
+      --border-color: rgba(255, 255, 255, 0.04);
+      --border-accent: rgba(0, 255, 209, 0.12);
+      
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #57657a;
+      
+      --font-display: 'Outfit', sans-serif;
+      --font-mono: 'Space Mono', monospace;
+      
+      --glow-cyan: 0 0 20px rgba(0, 255, 209, 0.15);
+      --glow-purple: 0 0 20px rgba(123, 47, 255, 0.15);
+      --glow-green: 0 0 20px rgba(0, 255, 135, 0.15);
+    }
+
+    /* Base Reset */
+    *, *::before, *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--font-display);
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      overflow-x: hidden;
+      line-height: 1.6;
+      font-size: 15px;
+      -webkit-font-smoothing: antialiased;
+      
+      background-image: 
+        radial-gradient(circle at 10% 20%, rgba(123, 47, 255, 0.04) 0%, transparent 40%),
+        radial-gradient(circle at 90% 80%, rgba(0, 255, 209, 0.03) 0%, transparent 45%);
+      background-size: 100% 100%, 100% 100%;
+      background-attachment: fixed;
+    }
+
+    /* Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--bg-primary);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--cyan);
+    }
+
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 5rem 1.5rem;
+    }
+
+    /* Header styling */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2.5rem;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 1.5rem;
+    }
+
+    .logo-container {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .logo-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--white);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .logo-title a {
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .logo-title span {
+      background: linear-gradient(135deg, var(--cyan) 0%, var(--purple) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .logo-sub {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      letter-spacing: 0.1em;
+      margin-top: 0.2rem;
+    }
+
+    .logo-sub a {
+      text-decoration: none;
+      color: var(--text-secondary);
+      transition: color 0.2s;
+    }
+    .logo-sub a:hover {
+      color: var(--cyan);
+    }
+
+    .btn-subscribe {
+      background: rgba(123, 47, 255, 0.1);
+      border: 1px solid var(--purple);
+      color: var(--white);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      padding: 0.6rem 1.2rem;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      text-transform: uppercase;
+    }
+
+    .btn-subscribe:hover {
+      background: var(--purple);
+      box-shadow: var(--glow-purple);
+      transform: translateY(-1px);
+    }
+
+    /* History Navigator */
+    .history-navigator {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2rem;
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 0.8rem 1.2rem;
+    }
+
+    .nav-title {
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      color: var(--text-primary);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-weight: 700;
+    }
+
+    .nav-controls {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+    }
+
+    .nav-range {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.2s;
+      padding: 0.2rem;
+    }
+
+    .nav-btn:hover:not(:disabled) {
+      color: var(--cyan);
+    }
+
+    .nav-btn:disabled {
+      color: var(--text-muted);
+      cursor: not-allowed;
+    }
+
+    .nav-btn svg {
+      width: 20px;
+      height: 20px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2.5;
+    }
+
+    /* History Content Grouping */
+    .month-section {
+      margin-bottom: 3.5rem;
+    }
+
+    .month-header {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--white);
+      margin-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 0.5rem;
+      letter-spacing: -0.01em;
+    }
+
+    .no-incidents-month {
+      background: var(--card-bg);
+      border: 1px dashed var(--border-color);
+      color: var(--text-secondary);
+      border-radius: 8px;
+      padding: 2rem;
+      text-align: center;
+      font-size: 0.9rem;
+    }
+
+    /* Incident Item */
+    .history-item {
+      display: flex;
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    .history-date {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      width: 70px;
+      min-width: 70px;
+      padding-top: 0.2rem;
+    }
+
+    .day-number {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1;
+    }
+
+    .day-name {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .history-indicator {
+      width: 4px;
+      border-radius: 2px;
+      min-height: 50px;
+    }
+
+    .history-indicator.degraded {
+      background-color: var(--yellow-status);
+      box-shadow: 0 0 10px rgba(255, 178, 0, 0.3);
+    }
+
+    .history-indicator.outage {
+      background-color: var(--red-status);
+      box-shadow: 0 0 10px rgba(255, 45, 120, 0.3);
+    }
+
+    .history-content {
+      flex-grow: 1;
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 1.2rem;
+    }
+
+    .history-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 0.8rem;
+      gap: 1rem;
+    }
+
+    .history-title {
+      font-size: 1.05rem;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+
+    .history-title.degraded {
+      color: var(--yellow-status);
+    }
+
+    .history-title.outage {
+      color: var(--red-status);
+    }
+
+    .history-time {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      padding-top: 0.2rem;
+    }
+
+    /* Update timeline */
+    .history-update-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+      border-left: 1px solid rgba(255, 255, 255, 0.05);
+      padding-left: 1rem;
+      margin-left: 0.2rem;
+      margin-top: 0.8rem;
+    }
+
+    .update-item {
+      font-size: 0.88rem;
+    }
+
+    .update-badge {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-right: 0.4rem;
+    }
+
+    .update-badge.investigating {
+      color: var(--magenta);
+    }
+
+    .update-badge.monitoring {
+      color: var(--cyan);
+    }
+
+    .update-badge.resolved {
+      color: var(--green-status);
+    }
+
+    .update-text {
+      color: var(--text-secondary);
+    }
+
+    /* Modal Backdrop */
+    .modal-backdrop {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(8px);
+      z-index: 1000;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    .modal-backdrop.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border-accent);
+      width: 90%;
+      max-width: 480px;
+      border-radius: 12px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.8), var(--glow-cyan);
+      overflow: hidden;
+      transform: scale(0.95);
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .modal-backdrop.active .modal-card {
+      transform: scale(1);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1.2rem 1.5rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .modal-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--white);
+      font-family: var(--font-mono);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .modal-close {
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.2s;
+    }
+
+    .modal-close:hover {
+      color: var(--magenta);
+    }
+
+    .modal-close svg {
+      width: 20px;
+      height: 20px;
+      stroke: currentColor;
+      stroke-width: 2.5;
+      fill: none;
+    }
+
+    .modal-body {
+      padding: 1.5rem;
+    }
+
+    .form-group {
+      margin-bottom: 1.2rem;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      margin-bottom: 0.5rem;
+      font-weight: 500;
+    }
+
+    .form-input {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 0.75rem 1rem;
+      color: var(--white);
+      font-family: var(--font-sans);
+      font-size: 0.9rem;
+      transition: all 0.2s;
+    }
+
+    .form-input:focus {
+      outline: none;
+      border-color: var(--cyan);
+      background: rgba(0, 255, 209, 0.02);
+      box-shadow: 0 0 10px rgba(0, 255, 209, 0.1);
+    }
+
+    .components-checkbox-list {
+      max-height: 160px;
+      overflow-y: auto;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 0.5rem;
+      background: rgba(255, 255, 255, 0.01);
+    }
+
+    .checkbox-item {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.4rem 0.5rem;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      cursor: pointer;
+      border-radius: 4px;
+    }
+
+    .checkbox-item:hover {
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--white);
+    }
+
+    .checkbox-item input {
+      accent-color: var(--purple);
+      cursor: pointer;
+    }
+
+    .btn-submit {
+      background: var(--purple);
+      border: 1px solid var(--purple);
+      color: var(--white);
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      padding: 0.8rem;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-transform: uppercase;
+    }
+
+    .btn-submit:hover:not(:disabled) {
+      box-shadow: var(--glow-purple);
+      filter: brightness(1.1);
+    }
+
+    .btn-submit:disabled {
+      background: var(--muted);
+      border-color: var(--muted);
+      color: var(--text-secondary);
+      cursor: not-allowed;
+    }
+
+    .success-panel {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 1.5rem 0;
+    }
+
+    .success-icon-container {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: rgba(0, 255, 135, 0.1);
+      border: 2px solid var(--green-status);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 1.2rem;
+      color: var(--green-status);
+      box-shadow: var(--glow-green);
+    }
+
+    .success-icon-container svg {
+      width: 28px;
+      height: 28px;
+      stroke: currentColor;
+      stroke-width: 3;
+      fill: none;
+    }
+
+    .success-panel h3 {
+      font-size: 1.2rem;
+      margin-bottom: 0.5rem;
+      color: var(--white);
+    }
+
+    .success-panel p {
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      margin-bottom: 1.5rem;
+      line-height: 1.5;
+    }
+
+    /* Footer */
+    footer {
+      text-align: center;
+      padding-top: 3rem;
+      border-top: 1px solid var(--border-color);
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      font-family: var(--font-mono);
+      letter-spacing: 0.02em;
+    }
+
+    footer a {
+      color: var(--text-secondary);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+
+    footer a:hover {
+      color: var(--cyan);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header>
+      <div class="logo-container">
+        <div class="logo-title">
+          <a href="/">qw3rty.ai</a> <span>/ History</span>
+        </div>
+        <div class="logo-sub">
+          <a href="/status" id="logo-status-link">&larr; System Status Dashboard</a>
+        </div>
+      </div>
+      <button class="btn-subscribe" id="subscribe-trigger-btn">
+        <svg style="width:14px; height:14px; stroke:currentColor; stroke-width:2.5; fill:none;" viewBox="0 0 24 24">
+          <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+          <polyline points="22,6 12,13 2,6"/>
+        </svg>
+        Subscribe to updates
+      </button>
+    </header>
+
+    <!-- Navigation Range Bar -->
+    <div class="history-navigator">
+      <div class="nav-title">Incident History</div>
+      <div class="nav-controls">
+        <button class="nav-btn" id="nav-prev-btn" title="Previous 3 Months">
+          <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <span class="nav-range" id="nav-range-display">Loading...</span>
+        <button class="nav-btn" id="nav-next-btn" title="Next 3 Months" disabled>
+          <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- History list container -->
+    <div id="history-list-container">
+      <div style="text-align: center; color: var(--text-secondary); padding: 3rem;">Loading incident records...</div>
+    </div>
+
+    <!-- Footer -->
+    <footer>
+      Powered by <a href="/">qw3rty.ai Status Engine</a> • Operational Telemetry v1.1.0
+    </footer>
+  </div>
+
+  <!-- Subscription Modal -->
+  <div class="modal-backdrop" id="subscribe-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title">Subscribe to status updates</div>
+        <button class="modal-close" id="modal-close-btn">
+          <svg viewBox="0 0 24 24">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div id="subscribe-form-panel">
+          <form id="email-subscribe-form" onsubmit="handleSubscribe(event)">
+            <div class="form-group">
+              <label for="subscriber-email">Enter your email address:</label>
+              <input type="email" id="subscriber-email" class="form-input" placeholder="you@example.com" required />
+            </div>
+            <div class="form-group" style="margin-top: 1.2rem;">
+              <label>Select services to monitor (optional):</label>
+              <div class="components-checkbox-list" id="modal-components-list">
+                <!-- Generated dynamically -->
+              </div>
+            </div>
+            <button type="submit" class="btn-submit" id="btn-subscribe-submit" style="width: 100%; margin-top: 1.2rem;">Subscribe via Email</button>
+          </form>
+        </div>
+
+        <div class="success-panel" id="subscribe-success-panel">
+          <div class="success-icon-container">
+            <svg viewBox="0 0 24 24">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+          </div>
+          <h3>Subscription Activated</h3>
+          <p id="success-message">You have successfully subscribed to status updates.</p>
+          <button class="btn-submit" style="width: 100%;" id="success-done-btn">Dismiss</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // State variables
+    let allIncidents = [];
+    let currentOffsetMonths = 0; // 0 is current 3-month window
+
+    // Month names reference
+    const MONTHS = [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December'
+    ];
+
+    const DAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      resolveBackLink();
+      setupModalEvents();
+      await fetchServices();
+      await fetchIncidents();
+      renderHistory();
+      
+      // Wire navigator buttons
+      document.getElementById('nav-prev-btn').onclick = () => {
+        currentOffsetMonths += 3;
+        renderHistory();
+      };
+      
+      document.getElementById('nav-next-btn').onclick = () => {
+        if (currentOffsetMonths >= 3) {
+          currentOffsetMonths -= 3;
+          renderHistory();
+        }
+      };
+    });
+
+    // Back to status dynamic link
+    function resolveBackLink() {
+      const link = document.getElementById('logo-status-link');
+      if (link) {
+        if (window.location.hostname.startsWith('status.')) {
+          link.href = '/';
+        } else {
+          link.href = '/status';
+        }
+      }
+    }
+
+    // Fetch Qdrant/Postgres component list for subscriber checklist
+    async function fetchServices() {
+      try {
+        const res = await fetch('/api/status/health');
+        if (res.ok) {
+          const data = await res.json();
+          const modalCheckList = document.getElementById('modal-components-list');
+          if (modalCheckList && data.services) {
+            modalCheckList.innerHTML = '';
+            
+            // Re-map components
+            const serviceDefinitions = {
+              web_apex: 'Web App (qw3rty.ai)',
+              web_docs: 'Docs (docs.qw3rty.ai)',
+              web_agent: 'Agent (agent.qw3rty.ai)',
+              api_auth: 'Authentication API',
+              api_profile: 'Profile API',
+              api_session: 'Session Management',
+              service_db: 'PostgreSQL Database',
+              service_pooler: 'PgBouncer Pooler',
+              service_qdrant: 'Qdrant Vector DB',
+              service_smtp: 'SMTP Email Service',
+              service_twilio: 'Twilio SMS Gateway'
+            };
+
+            for (const [id, name] of Object.entries(serviceDefinitions)) {
+              const item = document.createElement('label');
+              item.className = 'checkbox-item';
+              item.innerHTML = `<input type="checkbox" value="${id}" checked> ${name}`;
+              modalCheckList.appendChild(item);
+            }
+          }
+        }
+      } catch (err) {
+        console.error('Failed to fetch services list:', err);
+      }
+    }
+
+    // Fetch chronological incident database logs
+    async function fetchIncidents() {
+      try {
+        const res = await fetch('/api/status/incidents');
+        if (res.ok) {
+          allIncidents = await res.json();
+        }
+      } catch (err) {
+        console.error('Failed to fetch incident database logs:', err);
+      }
+    }
+
+    // Render historical month incident logs
+    function renderHistory() {
+      const container = document.getElementById('history-list-container');
+      container.innerHTML = '';
+
+      // Calculate the start & end dates of the 3-month window
+      const today = new Date();
+      
+      // End Date: Last day of the current offset window
+      const endDate = new Date(today.getFullYear(), today.getMonth() - currentOffsetMonths + 1, 0, 23, 59, 59, 999);
+      
+      // Start Date: First day of the month 2 months prior to the end date
+      const startDate = new Date(today.getFullYear(), today.getMonth() - currentOffsetMonths - 2, 1, 0, 0, 0, 0);
+
+      // Update navigator header
+      const startMonthStr = MONTHS[startDate.getMonth()] + ' ' + startDate.getFullYear();
+      const endMonthStr = MONTHS[endDate.getMonth()] + ' ' + endDate.getFullYear();
+      document.getElementById('nav-range-display').textContent = `${startMonthStr} - ${endMonthStr}`;
+
+      // Enable/disable next button
+      document.getElementById('nav-next-btn').disabled = (currentOffsetMonths === 0);
+
+      // Generate the array of the 3 months in descending order
+      const targetMonths = [];
+      for (let i = 0; i < 3; i++) {
+        const d = new Date(endDate.getFullYear(), endDate.getMonth() - i, 1);
+        targetMonths.push({
+          year: d.getFullYear(),
+          month: d.getMonth(),
+          name: MONTHS[d.getMonth()]
+        });
+      }
+
+      // Group incidents by year-month
+      const monthGroups = {};
+      targetMonths.forEach(m => {
+        const key = `${m.year}-${String(m.month + 1).padStart(2, '0')}`;
+        monthGroups[key] = { monthDetails: m, incidents: [] };
+      });
+
+      allIncidents.forEach(inc => {
+        const incDate = new Date(inc.created_at);
+        if (incDate >= startDate && incDate <= endDate) {
+          const key = `${incDate.getFullYear()}-${String(incDate.getMonth() + 1).padStart(2, '0')}`;
+          if (monthGroups[key]) {
+            monthGroups[key].incidents.push(inc);
+          }
+        }
+      });
+
+      // Render month sections
+      targetMonths.forEach(m => {
+        const key = `${m.year}-${String(m.month + 1).padStart(2, '0')}`;
+        const group = monthGroups[key];
+        
+        const section = document.createElement('div');
+        section.className = 'month-section';
+        
+        const header = document.createElement('h2');
+        header.className = 'month-header';
+        header.textContent = `${group.monthDetails.name} ${group.monthDetails.year}`;
+        section.appendChild(header);
+
+        if (group.incidents.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'no-incidents-month';
+          empty.textContent = `No incidents reported in ${group.monthDetails.name}.`;
+          section.appendChild(empty);
+        } else {
+          // Sort incidents by date descending
+          group.incidents.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
+          group.incidents.forEach(inc => {
+            const incDate = new Date(inc.created_at);
+            const dayNum = incDate.getDate();
+            const dayName = DAYS_SHORT[incDate.getDay()];
+            
+            // Format start/resolved time
+            const lastUpdate = inc.updates[0]; // Descending array or regular?
+            let latestTimeStr = '';
+            if (lastUpdate) {
+              latestTimeStr = new Date(lastUpdate.time).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+            } else {
+              latestTimeStr = incDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+            }
+
+            const item = document.createElement('div');
+            item.className = 'history-item';
+            
+            // Date block
+            const dateBlock = `
+              <div class="history-date">
+                <span class="day-number">${dayNum}</span>
+                <span class="day-name">${dayName}</span>
+              </div>
+            `;
+
+            // Severity colored line
+            const indicatorBlock = `<div class="history-indicator ${inc.severity}"></div>`;
+
+            // Update items html
+            let updatesHTML = '';
+            inc.updates.forEach(up => {
+              const upTime = new Date(up.time).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+              updatesHTML += `
+                <div class="update-item">
+                  <span class="update-badge ${up.status.toLowerCase()}">${up.status}</span>
+                  <span style="font-family: var(--font-mono); font-size:0.75rem; color: var(--text-muted); margin-right: 0.5rem;">(${upTime})</span>
+                  <span class="update-text">${up.text}</span>
+                </div>
+              `;
+            });
+
+            // Content block
+            const contentBlock = `
+              <div class="history-content">
+                <div class="history-title-row">
+                  <div class="history-title ${inc.severity}">${inc.title}</div>
+                  <div class="history-time">${latestTimeStr}</div>
+                </div>
+                <div class="history-update-list">
+                  ${updatesHTML}
+                </div>
+              </div>
+            `;
+
+            item.innerHTML = dateBlock + indicatorBlock + contentBlock;
+            section.appendChild(item);
+          });
+        }
+
+        container.appendChild(section);
+      });
+    }
+
+    // Modal Control Handler functions
+    function setupModalEvents() {
+      const modal = document.getElementById('subscribe-modal');
+      const trigger = document.getElementById('subscribe-trigger-btn');
+      const close = document.getElementById('modal-close-btn');
+      const done = document.getElementById('success-done-btn');
+
+      trigger.onclick = () => {
+        modal.classList.add('active');
+        document.getElementById('subscribe-form-panel').style.display = 'block';
+        document.getElementById('subscribe-success-panel').style.display = 'none';
+        document.getElementById('subscriber-email').value = '';
+      };
+
+      close.onclick = () => modal.classList.remove('active');
+      done.onclick = () => modal.classList.remove('active');
+
+      modal.onclick = (e) => {
+        if (e.target === modal) modal.classList.remove('active');
+      };
+    }
+
+    // Handle subscribe submission
+    async function handleSubscribe(e) {
+      e.preventDefault();
+      
+      const email = document.getElementById('subscriber-email').value;
+      const submitBtn = document.getElementById('btn-subscribe-submit');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Registering...';
+
+      try {
+        const res = await fetch('/api/status/subscribe', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ email })
+        });
+        
+        const data = await res.json();
+        
+        if (res.ok) {
+          document.getElementById('subscribe-form-panel').style.display = 'none';
+          document.getElementById('subscribe-success-panel').style.display = 'flex';
+          document.getElementById('success-message').textContent = `Verification email sent to ${email}. You will receive automatic alerts on incident changes.`;
+        } else {
+          alert(data.error || 'Failed to subscribe. Please try again.');
+        }
+      } catch (err) {
+        console.error('Subscription error:', err);
+        alert('An network error occurred. Please try again.');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Subscribe via Email';
+      }
+    }
+  </script>
+</body>
+</html>

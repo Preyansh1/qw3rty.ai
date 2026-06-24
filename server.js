@@ -687,6 +687,9 @@ app.get('/', (req, res) => {
   }
 
   if (isStatusSubdomain) {
+    if (req.path === '/history') {
+      return res.sendFile(path.join(__dirname, 'public', 'history.html'));
+    }
     return res.sendFile(path.join(__dirname, 'public', 'status.html'));
   }
 
@@ -727,6 +730,11 @@ app.get('/agent', requireAuth, (req, res) => {
 // GET /status (Local/Public status page route)
 app.get('/status', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'status.html'));
+});
+
+// GET /status/history (Incident History Page)
+app.get('/status/history', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'history.html'));
 });
 
 // GET /api/status/health (Real-time telemetry and health diagnostics)
