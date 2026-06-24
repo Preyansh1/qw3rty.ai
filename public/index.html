@@ -2542,6 +2542,18 @@
         window.history.replaceState({}, document.title, window.location.pathname);
       };
 
+      if (params.get('recover') === 'true' && params.get('token')) {
+        const token = params.get('token');
+        cleanUrl();
+        authOverlay.classList.add('open');
+        showPanel('recoveryPanel');
+        document.getElementById('recoveryRequestForm').style.display = 'none';
+        document.getElementById('recoveryResetForm').style.display = 'block';
+        document.getElementById('recoveryToken').value = token;
+        showMsg('recoveryResetMessage', 'Security Link: Active recovery session initialized.', 'success');
+        return;
+      }
+
       if (params.get('login') === 'success') {
         cleanUrl();
         loadProfile();

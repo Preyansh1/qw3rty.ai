@@ -250,6 +250,166 @@ async function runInUserContext(userId, callback) {
   }
 }
 
+// ─── LOGIN DETECTION & SESSION HELPERS ───
+function parseUserAgent(ua) {
+  if (!ua) return { device: 'Unknown Device', os: 'Unknown OS', browser: 'Unknown Browser' };
+  
+  let browser = 'Unknown Browser';
+  let os = 'Unknown OS';
+  let device = 'Desktop';
+
+  // Browser detection
+  if (ua.includes('Firefox')) browser = 'Firefox';
+  else if (ua.includes('SamsungBrowser')) browser = 'Samsung Internet';
+  else if (ua.includes('Opera') || ua.includes('OPR')) browser = 'Opera';
+  else if (ua.includes('Edge') || ua.includes('Edg')) browser = 'Microsoft Edge';
+  else if (ua.includes('Chrome')) browser = 'Google Chrome';
+  else if (ua.includes('Safari')) browser = 'Apple Safari';
+
+  // OS detection
+  if (ua.includes('Windows NT')) os = 'Windows';
+  else if (ua.includes('Macintosh') || ua.includes('Mac OS X')) os = 'macOS';
+  else if (ua.includes('Linux')) os = 'Linux';
+  else if (ua.includes('iPhone') || ua.includes('iPad')) {
+    os = 'iOS';
+    device = ua.includes('iPad') ? 'iPad' : 'iPhone';
+  }
+  else if (ua.includes('Android')) {
+    os = 'Android';
+    device = 'Mobile Device';
+  }
+
+  return { device, os, browser };
+}
+
+async function getIpLocation(ip) {
+  // Handle local development IPs
+  if (!ip || ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1' || ip.startsWith('10.') || ip.startsWith('192.168.')) {
+    return { country: 'Local Network', city: 'Development Environment', region: 'Local' };
+  }
+  
+  try {
+    const res = await fetch(`http://ip-api.com/json/${ip}`);
+    if (res.ok) {
+      const data = await res.json();
+      if (data && data.status === 'success') {
+        return {
+          country: data.country || 'Unknown Country',
+          city: data.city || 'Unknown City',
+          region: data.regionName || 'Unknown Region'
+        };
+      }
+    }
+  } catch (err) {
+    console.error('IP Geolocation error:', err);
+  }
+  return { country: 'Unknown Country', city: 'Unknown Location', region: 'Unknown' };
+}
+
+async function sendLoginNotificationEmail(email, { ip, device, location, secureLink }) {
+  const subject = '[qw3rty.ai] Alert: New Login Detected';
+  const text = `Greetings Operator,\n\nA new login was detected on your account:\n\nDevice: ${device}\nLocation: ${location}\nIP Address: ${ip}\nTime: ${new Date().toUTCString()}\n\nIf this was not you, click the link below immediately to revoke all active sessions and reset your password:\n${secureLink}\n\n---\nqw3rty.ai Security Grid`;
+
+  const html = `
+    <div style="background-color: #0d0e12; color: #e2e8f0; font-family: 'Courier New', Courier, monospace; padding: 2rem; border: 1px solid #ff2d78; max-width: 600px; margin: 0 auto; box-shadow: 0 0 20px rgba(255, 45, 120, 0.15);">
+      <h2 style="color: #ff2d78; border-bottom: 2px solid #ff2d78; padding-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 2px; margin-top: 0;">[login_detected]</h2>
+      <p style="font-size: 1rem; line-height: 1.5; color: #a0aec0;">Greetings Operator,</p>
+      <p style="font-size: 1rem; line-height: 1.5; color: #a0aec0;">A new credentials login sequence has been authorized on the qw3rty.ai security grid:</p>
+      
+      <div style="background-color: rgba(255, 45, 120, 0.05); border: 1px dashed rgba(255, 45, 120, 0.3); padding: 1.5rem; margin: 2rem 0; color: #e2e8f0;">
+        <table style="width: 100%; border-collapse: collapse; font-size: 0.95rem;">
+          <tr>
+            <td style="padding: 0.4rem 0; color: #718096; font-weight: bold; width: 30%;">[DEVICE]:</td>
+            <td style="padding: 0.4rem 0; color: #00ffd1;">${device}</td>
+          </tr>
+          <tr>
+            <td style="padding: 0.4rem 0; color: #718096; font-weight: bold;">[LOCATION]:</td>
+            <td style="padding: 0.4rem 0; color: #00ffd1;">${location}</td>
+          </tr>
+          <tr>
+            <td style="padding: 0.4rem 0; color: #718096; font-weight: bold;">[IP_ADDR]:</td>
+            <td style="padding: 0.4rem 0; color: #00ffd1;">${ip}</td>
+          </tr>
+          <tr>
+            <td style="padding: 0.4rem 0; color: #718096; font-weight: bold;">[TIMESTAMP]:</td>
+            <td style="padding: 0.4rem 0; color: #00ffd1;">${new Date().toUTCString()}</td>
+          </tr>
+        </table>
+      </div>
+
+      <div style="background-color: rgba(255, 45, 120, 0.1); border: 1px solid #ff2d78; padding: 1.5rem; margin: 2rem 0; color: #ff2d78; font-size: 0.9rem; line-height: 1.5;">
+        <strong>[!] WARNING:</strong> If this access was NOT authorized by you, click the secure link below immediately. This will automatically lock your account, terminate all active browser sessions, and initialize key recovery to reset your password.
+      </div>
+      
+      <div style="text-align: center; margin: 2.5rem 0;">
+        <a href="${secureLink}" style="background-color: transparent; color: #ff2d78; border: 2px solid #ff2d78; padding: 0.8rem 2rem; font-size: 1rem; font-weight: bold; text-decoration: none; text-transform: uppercase; letter-spacing: 2px; display: inline-block; box-shadow: 0 0 10px rgba(255, 45, 120, 0.3); transition: all 0.3s ease;">
+          SECURE ACCOUNT & SIGN OUT
+        </a>
+      </div>
+      
+      <p style="font-size: 0.85rem; color: #718096; margin-top: 2rem;">Alternative recovery link:<br/><a href="${secureLink}" style="color: #00ffff; text-decoration: underline;">${secureLink}</a></p>
+      <hr style="border: 0; border-top: 1px solid rgba(255, 45, 120, 0.2); margin: 2rem 0;" />
+      <p style="font-size: 0.75rem; color: #4a5568; text-align: center; margin-bottom: 0;">qw3rty.ai // Automated Security Dispatch</p>
+    </div>
+  `;
+
+  await sendEmail({ to: email, subject, text, html });
+}
+
+async function handleUserLogin(req, res, userId, isOauth = false) {
+  const ip = req.headers['x-forwarded-for'] || req.ip || req.socket.remoteAddress;
+  const userAgent = req.headers['user-agent'] || 'Unknown';
+  const { device, os, browser } = parseUserAgent(userAgent);
+  const location = await getIpLocation(ip);
+  const locationStr = `${location.city}, ${location.region}, ${location.country}`;
+
+  const sessionId = await runInUserContext(userId, async (client) => {
+    const tokenHash = crypto.randomBytes(32).toString('hex');
+    const r = await client.query(
+      "INSERT INTO user_sessions (user_id, session_token_hash, ip_address, user_agent, expires_at) VALUES ($1, $2, $3, $4, now() + INTERVAL '1 day') RETURNING id",
+      [userId, tokenHash, ip, userAgent]
+    );
+    await client.query(
+      "INSERT INTO audit_logs (user_id, action, target_resource, details) VALUES ($1, 'user.login_detected', 'users', $2::jsonb)",
+      [userId, JSON.stringify({ ip, device, os, browser, location: locationStr })]
+    );
+    return r.rows[0].id;
+  });
+
+  const token = jwt.sign({ userId, sessionId }, JWT_SECRET, { expiresIn: '1d' });
+  setSessionCookie(res, token);
+
+  const userEmail = await runInUserContext(userId, async (client) => {
+    const r = await client.query("SELECT email FROM users WHERE id = $1", [userId]);
+    return r.rows[0].email;
+  });
+
+  const recoveryToken = await runInUserContext(null, async (client) => {
+    const r = await client.query(
+      "SELECT create_recovery_token($1, 'password_reset', 30) AS token",
+      [userId]
+    );
+    return r.rows[0].token;
+  });
+
+  const protocol = req.secure || req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
+  const host = req.headers.host;
+  const secureLink = `${protocol}://${host}/?recover=true&token=${recoveryToken}`;
+
+  await sendLoginNotificationEmail(userEmail, {
+    ip,
+    device: `${device} (${os}; ${browser})`,
+    location: locationStr,
+    secureLink
+  });
+
+  if (isOauth) {
+    res.redirect('/?login=success');
+  } else {
+    res.json({ status: 'success' });
+  }
+}
+
 // ─── HELMET SECURITY WITH CUSTOM CSP ───
 app.use(helmet({
   contentSecurityPolicy: {
@@ -304,7 +464,7 @@ const clearSessionCookie = (res) => {
 };
 
 // ─── AUTH MIDDLEWARE ───
-function requireAuth(req, res, next) {
+async function requireAuth(req, res, next) {
   const token = req.cookies.token;
   if (!token) {
     return res.status(401).json({ error: 'unauthorized_session' });
@@ -312,6 +472,22 @@ function requireAuth(req, res, next) {
   try {
     const decoded = jwt.verify(token, JWT_SECRET);
     req.userId = decoded.userId;
+    req.sessionId = decoded.sessionId;
+
+    if (req.sessionId) {
+      const isRevoked = await runInUserContext(req.userId, async (client) => {
+        const r = await client.query(
+          "SELECT is_revoked FROM user_sessions WHERE id = $1",
+          [req.sessionId]
+        );
+        return r.rows[0]?.is_revoked;
+      });
+
+      if (isRevoked) {
+        return res.status(401).json({ error: 'revoked_session' });
+      }
+    }
+
     next();
   } catch (err) {
     return res.status(401).json({ error: 'invalid_or_expired_session' });
@@ -587,10 +763,8 @@ app.post('/api/auth/login', authLimiter, async (req, res) => {
           tempToken 
         });
       } else {
-        // Sign final session JWT
-        const token = jwt.sign({ userId: result.user_id }, JWT_SECRET, { expiresIn: '1d' });
-        setSessionCookie(res, token);
-        return res.json({ status: 'success' });
+        // Sign final session and send login detection email
+        return await handleUserLogin(req, res, result.user_id);
       }
     }
   } catch (err) {
@@ -687,9 +861,7 @@ app.post('/api/auth/mfa/verify', async (req, res) => {
     });
 
     if (isValid) {
-      const token = jwt.sign({ userId }, JWT_SECRET, { expiresIn: '1d' });
-      setSessionCookie(res, token);
-      res.json({ success: true });
+      return await handleUserLogin(req, res, userId);
     } else {
       res.status(400).json({ error: 'Invalid MFA or backup code' });
     }
@@ -809,6 +981,11 @@ app.post('/api/auth/recovery/reset', async (req, res) => {
       await client.query(
         "UPDATE users SET password_hash = crypt($1, gen_salt('bf', 10)), failed_login_attempts = 0, locked_until = NULL, updated_at = now() WHERE id = $2",
         [newPassword, userId]
+      );
+      // Revoke all active sessions for the user
+      await client.query(
+        "UPDATE user_sessions SET is_revoked = TRUE WHERE user_id = $1",
+        [userId]
       );
       return true;
     });
@@ -1080,9 +1257,7 @@ app.get('/api/auth/oauth/google/callback', async (req, res) => {
       const tempToken = jwt.sign({ tempUserId: userId }, JWT_SECRET, { expiresIn: '5m' });
       res.redirect(`/?mfa_challenge=1&temp_token=${tempToken}`);
     } else {
-      const token = jwt.sign({ userId }, JWT_SECRET, { expiresIn: '1d' });
-      setSessionCookie(res, token);
-      res.redirect('/?login=success');
+      return await handleUserLogin(req, res, userId, true);
     }
   } catch (err) {
     console.error('Google OAuth callback error:', err);
@@ -1207,9 +1382,7 @@ app.get('/api/auth/oauth/github/callback', async (req, res) => {
       const tempToken = jwt.sign({ tempUserId: userId }, JWT_SECRET, { expiresIn: '5m' });
       res.redirect(`/?mfa_challenge=1&temp_token=${tempToken}`);
     } else {
-      const token = jwt.sign({ userId }, JWT_SECRET, { expiresIn: '1d' });
-      setSessionCookie(res, token);
-      res.redirect('/?login=success');
+      return await handleUserLogin(req, res, userId, true);
     }
   } catch (err) {
     console.error('GitHub OAuth callback error:', err);
