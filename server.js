@@ -641,9 +641,7 @@ app.post('/api/auth/email/verify', async (req, res) => {
       const baseUrl = `${protocol}://${req.headers.host}`;
       await sendWelcomeVerifiedEmail(isValid, baseUrl);
 
-      // Sign final session JWT and log the user in immediately
-      const token = jwt.sign({ userId }, JWT_SECRET, { expiresIn: '1d' });
-      setSessionCookie(res, token);
+      // Verification is complete, return success (user must sign in manually with credentials)
       res.json({ success: true });
     } else {
       res.status(400).json({ error: 'Invalid or expired verification code' });

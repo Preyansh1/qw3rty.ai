@@ -2105,11 +2105,12 @@
         });
         const data = await res.json();
         if (res.ok) {
-          showMsg('emailVerifyMessage', 'Verification complete. Session initialized.', 'success');
+          showMsg('emailVerifyMessage', 'Verification successful! You can now log in using your credentials.', 'success');
           setTimeout(() => {
-            authOverlay.classList.remove('open');
-            loadProfile();
-          }, 1000);
+            showPanel('loginPanel');
+            document.getElementById('emailVerifyCode').value = '';
+            showMsg('loginMessage', 'Account activated successfully. Log in below.', 'success');
+          }, 2000);
         } else {
           showMsg('emailVerifyMessage', data.error || 'Invalid verification code sequence.', 'error');
         }
