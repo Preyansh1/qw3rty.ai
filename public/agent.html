@@ -1544,7 +1544,7 @@
           </div>
           <div class="telemetry-stat">
             <span class="stat-label">OPERATORS</span>
-            <span class="stat-value glow" id="operatorCount">21/21 ONLINE</span>
+            <span class="stat-value glow" id="operatorCount">40/40 ONLINE</span>
           </div>
           <div class="telemetry-stat">
             <span class="stat-label">THREAT LEVEL</span>
@@ -1568,7 +1568,6 @@
           <button class="filter-tab" data-filter="bug_bounty">BUG BOUNTY</button>
           <button class="filter-tab" data-filter="red_team">RED TEAM</button>
           <button class="filter-tab" data-filter="blue_team">BLUE TEAM</button>
-          <button class="filter-tab" data-filter="soc">SOC</button>
         </div>
       </div>
 
@@ -2540,6 +2539,7 @@
 
     // --- OPERATORS DASHBOARD ENGINE ---
     const AGENTS_DATA = [
+      // === RED TEAM (10 Agents) ===
       {
         id: "OP-01",
         name: "PHANTOM",
@@ -2584,8 +2584,8 @@
         id: "OP-03",
         name: "RUPTURE",
         category: "red_team",
-        status: "deployed",
-        statusText: "ACTIVE",
+        status: "online",
+        statusText: "STANDBY",
         description: "Automated Active Directory infiltration and credential relay auditor. Maps trust relationships and attacks Kerberos.",
         difficulty: "HARD",
         primaryTool: "Impacket",
@@ -2621,6 +2621,119 @@
         ]
       },
       {
+        id: "OP-22",
+        name: "SHADOW_STRYKER",
+        category: "red_team",
+        status: "online",
+        statusText: "STANDBY",
+        description: "Adversary-in-the-Middle proxy deployer. Circumvents FIDO2/MFA layers via session token interception.",
+        difficulty: "EXPERT",
+        primaryTool: "Evilginx",
+        performance: "98.9%",
+        logs: [
+          "[SYS_INIT] Setting up Evilginx phishlet listener...",
+          "[DNS] Directing proxy traffic for login.microsoftonline.com...",
+          "[MITM] Intercepting HTTPS connection parameters...",
+          "[SESSION] Sniffing credentials and SAML response token...",
+          "[BYPASS] MFA session token successfully extracted from cookie JAR...",
+          "[SUCCESS] Harvested authentication token: MTZl... [Valid for 14 days]"
+        ]
+      },
+      {
+        id: "OP-23",
+        name: "GOLDEN_EYE",
+        category: "red_team",
+        status: "online",
+        statusText: "STANDBY",
+        description: "Kerberos authentication ticket forging auditor. Generates persistent Domain Admin backdoor access tickets.",
+        difficulty: "HARD",
+        primaryTool: "Mimikatz",
+        performance: "96.5%",
+        logs: [
+          "[SYS_INIT] Accessing Local Security Authority Subsystem (LSASS)...",
+          "[HASH] Extracting krbtgt account NT hash...",
+          "[FORGE] Constructing Golden Ticket for user 'adm_backdoor'...",
+          "[TICKET] Injecting forged Ticket Granting Ticket (TGT) into session memory...",
+          "[VERIFY] Accessing host Admin shares anonymously (C$)...",
+          "[SUCCESS] Golden Ticket successfully injected. Permanent AD backdoor open."
+        ]
+      },
+      {
+        id: "OP-24",
+        name: "CORSAIR",
+        category: "red_team",
+        status: "online",
+        statusText: "STANDBY",
+        description: "Active Directory domain path mapping auditor. Unveils hidden trust relationships and ACL path vulnerabilities.",
+        difficulty: "MEDIUM",
+        primaryTool: "BloodHound",
+        performance: "97.4%",
+        logs: [
+          "[SYS_INIT] Ingesting AD LDAP data dump...",
+          "[MAP] Graphing nodes, groups, ACLs, and trusts...",
+          "[COMPUTE] Analyzing shortest route to Domain Admins...",
+          "[PATH] Win-10 -> GenericWrite (Group) -> ForceChangePassword -> Domain Admin...",
+          "[SUCCESS] Corsair located 4 privilege escalation paths to enterprise admin."
+        ]
+      },
+      {
+        id: "OP-25",
+        name: "NIGHTSHADE",
+        category: "red_team",
+        status: "online",
+        statusText: "STANDBY",
+        description: "Adversary persistence installer. Injects registry runkeys, scheduled tasks, and backdoored WMI subscriptions.",
+        difficulty: "HARD",
+        primaryTool: "PowerShell Empire",
+        performance: "95.8%",
+        logs: [
+          "[SYS_INIT] Initiating Empire agent persistence module...",
+          "[REGISTRY] Creating HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run key...",
+          "[SCHED] Deploying hidden telemetry update task running hourly...",
+          "[WMI] Setting up WMI Event Subscription active on boot...",
+          "[TEST] Triggering system restart simulation...",
+          "[SUCCESS] Nightshade beacon successfully restarted and registered connection."
+        ]
+      },
+      {
+        id: "OP-26",
+        name: "WRAITH",
+        category: "red_team",
+        status: "online",
+        statusText: "STANDBY",
+        description: "In-memory beaconing and API unhooking loader. Executes binaries inside virtual space to bypass application controls.",
+        difficulty: "EXPERT",
+        primaryTool: "Donut",
+        performance: "99.0%",
+        logs: [
+          "[SYS_INIT] Loading Donut payload packaging utility...",
+          "[OBFUSCATE] Packaging executables into PIC shellcode...",
+          "[UNHOOK] Overwriting local ntdll.dll hook functions from raw disk copy...",
+          "[EXECUTE] Injecting in-memory beacon shellcode...",
+          "[SUCCESS] Shellcode successfully executed without disk-writing trace."
+        ]
+      },
+      {
+        id: "OP-27",
+        name: "VOID_WALKER",
+        category: "red_team",
+        status: "online",
+        statusText: "STANDBY",
+        description: "Zero-trust perimeter bypassing assessment tool. Maps network entrypoints and tests firewalls.",
+        difficulty: "HARD",
+        primaryTool: "SSH Tunneling / Frp",
+        performance: "96.2%",
+        logs: [
+          "[SYS_INIT] Initializing Void Walker tunnel client...",
+          "[TUNNEL] establishing outbound reverse SSH link on port 443...",
+          "[PORT_FWD] Mapping local 127.0.0.1:3389 to remote server port 8080...",
+          "[CONNECT] Awaiting connection from remote tunnel daemon...",
+          "[SUCCESS] Reverse proxy connection established. Target internal subnet exposed."
+        ]
+      },
+
+      // === BLUE TEAM (10 Agents) ===
+      {
         id: "OP-05",
         name: "GUARDIAN",
         category: "blue_team",
@@ -2644,8 +2757,8 @@
         id: "OP-06",
         name: "SENTINEL",
         category: "blue_team",
-        status: "deployed",
-        statusText: "ACTIVE",
+        status: "online",
+        statusText: "STANDBY",
         description: "Endpoint anomaly detection analyst. Correlates process trees, API calls, and system events to detect fileless malware.",
         difficulty: "HARD",
         primaryTool: "Sysmon / ETW",
@@ -2703,9 +2816,9 @@
       {
         id: "OP-09",
         name: "CYCLOPS",
-        category: "soc",
-        status: "deployed",
-        statusText: "ACTIVE",
+        category: "blue_team",
+        status: "online",
+        statusText: "STANDBY",
         description: "SIEM log correlation and threat hunting agent. Scans millions of event logs per second for threat actor patterns.",
         difficulty: "MEDIUM",
         primaryTool: "Splunk / Elastic",
@@ -2723,7 +2836,7 @@
       {
         id: "OP-10",
         name: "NEBULA",
-        category: "soc",
+        category: "blue_team",
         status: "online",
         statusText: "STANDBY",
         description: "Cloud infrastructure telemetry analyzer. Identifies unauthorized IAM role assumptions and suspicious S3 access.",
@@ -2743,7 +2856,7 @@
       {
         id: "OP-11",
         name: "TITAN",
-        category: "soc",
+        category: "blue_team",
         status: "online",
         statusText: "STANDBY",
         description: "Threat intelligence aggregator. Scrapes OSINT feeds, dark web forums, and paste sites for brand mention indicators.",
@@ -2763,7 +2876,7 @@
       {
         id: "OP-12",
         name: "FALCON",
-        category: "soc",
+        category: "blue_team",
         status: "online",
         statusText: "STANDBY",
         description: "Automated incident responder. Triages alerts, isolates infected hosts, and dumps volatile RAM for forensic analysis.",
@@ -2780,6 +2893,46 @@
           "[SUCCESS] Host isolated and secured. RAM dump saved to /forensics/."
         ]
       },
+      {
+        id: "OP-28",
+        name: "HELIOS",
+        category: "blue_team",
+        status: "online",
+        statusText: "STANDBY",
+        description: "IPS/IDS micro-segmentation manager. Enforces dynamic firewall rules based on real-time network attack detection.",
+        difficulty: "MEDIUM",
+        primaryTool: "iptables / pfSense",
+        performance: "97.1%",
+        logs: [
+          "[SYS_INIT] Helios micro-segmentation daemon starting...",
+          "[MONITOR] Inspecting ingress traffic streams...",
+          "[DETECT] SYN flood attack signature from IP 203.0.113.12...",
+          "[RULE] Deploying temporary drop rule for attacker subnet...",
+          "[REPORT] Blocking 203.0.113.0/24 on port 80/443...",
+          "[SUCCESS] Traffic mitigated. Network health restored to nominal."
+        ]
+      },
+      {
+        id: "OP-29",
+        name: "CERBERUS",
+        category: "blue_team",
+        status: "online",
+        statusText: "STANDBY",
+        description: "Privileged Access Management validation engine. Audits root sessions and verifies access token integrity.",
+        difficulty: "HARD",
+        primaryTool: "CAPE Sandbox",
+        performance: "98.0%",
+        logs: [
+          "[SYS_INIT] Cerberus PAM token supervisor loaded...",
+          "[AUDIT] Scanning active SSH daemon connections...",
+          "[TOKEN] Verifying cryptographic JWT session token signature...",
+          "[SESSION] Active session ID 4920 verified for user 'root'...",
+          "[MONITOR] Monitoring user activity for anomalous sudo actions...",
+          "[SUCCESS] Cerberus token audit concluded. All sessions authenticated."
+        ]
+      },
+
+      // === BUG BOUNTY (10 Agents) ===
       {
         id: "OP-13",
         name: "RECON_MINER",
@@ -2855,11 +3008,126 @@
           "[PAYLOAD] Compiling non-destructive check payload (whoami test)...",
           "[EXECUTE] Triggering remote code execution vulnerability...",
           "[RESPONSE] Reading returned socket stdout string...",
-          "[VERIFY] Executed stdout contains 'nt authority\\system'...",
+          "[VERIFY] Executed stdout contains 'nt authority\\\\system'...",
           "[CLEAN] Removing temporary validation payloads from remote host...",
           "[SUCCESS] Vulnerability validated safely. POC confirmed."
         ]
       },
+      {
+        id: "OP-30",
+        name: "PORT_SENTRY",
+        category: "bug_bounty",
+        status: "online",
+        statusText: "STANDBY",
+        description: "Internet-scale high-speed port scanner. Maps massive IP ranges and detects open ports in seconds.",
+        difficulty: "EASY",
+        primaryTool: "Masscan",
+        performance: "97.5%",
+        logs: [
+          "[SYS_INIT] Masscan IP mapping engine initialized...",
+          "[CONFIG] Rate set to 100,000 packets/second...",
+          "[SCAN] Probing 10.0.0.0/8 on ports 22, 80, 443, 8080...",
+          "[RESPONSE] Received SYN-ACK from 124 distinct hosts...",
+          "[RESOLVE] Aggregating results into JSON format...",
+          "[SUCCESS] Port scan complete. 124 live nodes registered."
+        ]
+      },
+      {
+        id: "OP-31",
+        name: "SIDERIDER",
+        category: "bug_bounty",
+        status: "online",
+        statusText: "STANDBY",
+        description: "JS asset crawler and client-side secret miner. Parses front-end scripts for sensitive endpoint leaks.",
+        difficulty: "MEDIUM",
+        primaryTool: "LinkFinder",
+        performance: "94.2%",
+        logs: [
+          "[SYS_INIT] Siderider JS scraper running...",
+          "[CRAWL] Downloading client-side bundle app.min.js...",
+          "[PARSING] Mapping REST endpoints and API endpoints...",
+          "[DETECT] Found high-entropy API key inside JS source code...",
+          "[VERIFY] Testing key validity against target endpoint...",
+          "[SUCCESS] Discovered exposed Google API Key: AIzaSyD..."
+        ]
+      },
+      {
+        id: "OP-32",
+        name: "SOURCE_SPIDER",
+        category: "bug_bounty",
+        status: "online",
+        statusText: "STANDBY",
+        description: "Git history secret scanner. Identifies exposed passwords, private keys, and config parameters in version control.",
+        difficulty: "MEDIUM",
+        primaryTool: "GitLeaks / TruffleHog",
+        performance: "98.1%",
+        logs: [
+          "[SYS_INIT] Cloning target Git repository metadata...",
+          "[SCAN] Running entropy check through 12,000 historical commits...",
+          "[MATCH] Private SSH Key block matching regex pattern...",
+          "[COMMIT] Leak located in commit '4e12c01' by developer 'intern'...",
+          "[SUCCESS] Source Spider compiled audit logs detailing 2 credential leak files."
+        ]
+      },
+      {
+        id: "OP-33",
+        name: "TAKEOVER_BOT",
+        category: "bug_bounty",
+        status: "online",
+        statusText: "STANDBY",
+        description: "Subdomain takeover auditor. Inspects CNAME DNS configurations for orphan external domain bindings.",
+        difficulty: "EASY",
+        primaryTool: "SubOver",
+        performance: "96.9%",
+        logs: [
+          "[SYS_INIT] Subdomain takeover inspector starting...",
+          "[DNS] Extracting CNAME records for target subdomains...",
+          "[CNAME] Found target domain pointing to orphan github.io page...",
+          "[HTTP] Received HTTP 404 response on target endpoint...",
+          "[VERIFY] Confirming registration vacancy on service host...",
+          "[SUCCESS] Subdomain 'test.qw3rty.ai' is vulnerable to GitHub Pages takeover!"
+        ]
+      },
+      {
+        id: "OP-34",
+        name: "BUSTER_WEB",
+        category: "bug_bounty",
+        status: "online",
+        statusText: "STANDBY",
+        description: "Directory and file brute-forcer. Discovers hidden files, configurations, and administrative portals.",
+        difficulty: "MEDIUM",
+        primaryTool: "Gobuster",
+        performance: "95.0%",
+        logs: [
+          "[SYS_INIT] Loading Gobuster wordlist directory...",
+          "[FUZZ] Bruteforcing directories with 50 threads...",
+          "[DETECT] /backup/ returned HTTP 301 (Redirect)...",
+          "[DETECT] /admin-console/ config portal returned HTTP 200...",
+          "[VERIFY] Listing exposed directory file structures...",
+          "[SUCCESS] Located database backup file: backup_2026.sql"
+        ]
+      },
+      {
+        id: "OP-35",
+        name: "HEADER_SNIPER",
+        category: "bug_bounty",
+        status: "online",
+        statusText: "STANDBY",
+        description: "HTTP header vulnerabilities assessor. Checks for missing CSPs, CORS bypasses, and Request Smuggling.",
+        difficulty: "MEDIUM",
+        primaryTool: "HTTP Smuggler",
+        performance: "96.0%",
+        logs: [
+          "[SYS_INIT] Header Sniper auditing module started...",
+          "[CORS] Testing origin header reflections...",
+          "[SMUGGLE] sending CL.TE request smuggling payload...",
+          "[DETECT] Server responded with delayed HTTP 500 socket timeout...",
+          "[VERIFY] Exploiting request queue poisoning...",
+          "[SUCCESS] Request Smuggling vulnerability confirmed. Report generated."
+        ]
+      },
+
+      // === PENTESTING (10 Agents) ===
       {
         id: "OP-17",
         name: "WEB_CRUSADER",
@@ -2958,6 +3226,101 @@
           "[DETECT] Vulnerability! Server accepted JWT token with 'none' alg!",
           "[EXPLOIT] Accessing admin portal parameters anonymously...",
           "[SUCCESS] GraphQL schema enumeration complete. API vulnerability documented."
+        ]
+      },
+      {
+        id: "OP-36",
+        name: "SHELL_SHIFTER",
+        category: "pentesting",
+        status: "online",
+        statusText: "STANDBY",
+        description: "Interactive shell controller. Spawns stable pseudo-terminal listeners and handles privilege upgrading.",
+        difficulty: "MEDIUM",
+        primaryTool: "Netcat / Metasploit",
+        performance: "95.9%",
+        logs: [
+          "[SYS_INIT] Starting netcat reverse shell listener on port 4444...",
+          "[CONNECT] Connection received from target IP 192.168.1.15...",
+          "[SHELL] Spawning basic shell context...",
+          "[UPGRADE] Upgrading shell using python3 pty module...",
+          "[TTY] Spawning stable /bin/bash terminal shell...",
+          "[SUCCESS] Shell established. Interactive access console open."
+        ]
+      },
+      {
+        id: "OP-37",
+        name: "DATABASE_DIGGER",
+        category: "pentesting",
+        status: "online",
+        statusText: "STANDBY",
+        description: "SQL database auditor. Extracts credentials, maps tables, and identifies SQL injection vulnerability vectors.",
+        difficulty: "MEDIUM",
+        primaryTool: "SQLMap",
+        performance: "97.8%",
+        logs: [
+          "[SYS_INIT] DB Digger checking SQL connection...",
+          "[SQLI] Validating SQL Injection vulnerability on parameter 'user_id'...",
+          "[ENUM] Enumerating DBMS database names...",
+          "[DUMP] Extracting database tables from qw3rty_users...",
+          "[CRACK] Running NTLM hash cracking dictionary audit...",
+          "[SUCCESS] Extracted 3 admin credential accounts. Database fully audit completed."
+        ]
+      },
+      {
+        id: "OP-38",
+        name: "MOBILE_MAVEN",
+        category: "pentesting",
+        status: "online",
+        statusText: "STANDBY",
+        description: "Mobile application static and dynamic security reviewer. Evaluates APK/IPA files for binary weaknesses.",
+        difficulty: "HARD",
+        primaryTool: "MobSF / Frida",
+        performance: "96.2%",
+        logs: [
+          "[SYS_INIT] MobSF static analyzer scanning APK file...",
+          "[MANIFEST] Checking android:allowBackup flags...",
+          "[FRIDA] Launching runtime dynamic hook tests...",
+          "[SSL_PIN] Hooking SSL TrustManager to bypass certificate pinning...",
+          "[TRAFFIC] Sniffing API request payloads during runtime...",
+          "[SUCCESS] SSL pinning bypassed. Cleartext traffic successfully inspected."
+        ]
+      },
+      {
+        id: "OP-39",
+        name: "CLOUD_CRACKER",
+        category: "pentesting",
+        status: "online",
+        statusText: "STANDBY",
+        description: "Public cloud configuration pentesting assistant. Reviews IAM roles and identifies cloud escalation paths.",
+        difficulty: "HARD",
+        primaryTool: "Pacu",
+        performance: "95.5%",
+        logs: [
+          "[SYS_INIT] Connecting to AWS/Azure IAM interfaces...",
+          "[ENUM] Listing local permissions for current session...",
+          "[DETECT] Vulnerability! Session has iam:CreateNewPolicy privileges!",
+          "[ESCALATE] Attaching administrator-access inline policy to current user...",
+          "[VERIFY] Testing access to AWS S3, EC2, and IAM services...",
+          "[SUCCESS] Cloud Administrator privileges successfully obtained."
+        ]
+      },
+      {
+        id: "OP-40",
+        name: "INFRA_REAPER",
+        category: "pentesting",
+        status: "online",
+        statusText: "STANDBY",
+        description: "Corporate network vulnerability mapping assistant. Audits subnet security, LLMNR poisoning, and system patches.",
+        difficulty: "MEDIUM",
+        primaryTool: "Nessus / Responder",
+        performance: "96.8%",
+        logs: [
+          "[SYS_INIT] corporate network responder daemon started...",
+          "[LLMNR] Intercepting broadcast name resolution queries...",
+          "[SPOOF] Relaying spoofed response coordinates to targets...",
+          "[HARVEST] Capturing NetNTLMv2 password hashes from client...",
+          "[PATCH] Scanning host updates for missing security patches...",
+          "[SUCCESS] Captured 2 NetNTLMv2 hashes. Subnet security audit complete."
         ]
       }
     ];
