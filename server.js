@@ -8,6 +8,7 @@ const helmet = require('helmet');
 const jwt = require('jsonwebtoken');
 const { Pool } = require('pg');
 const nodemailer = require('nodemailer');
+const twilio = require('twilio');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -230,7 +231,25 @@ function generateNumericCode(length = 6) {
 
 async function sendSMS(phoneNumber, code, emailBackup = null) {
   console.log(`\n========================================\n[SMS GATEWAY] Sending SMS OTP code to ${phoneNumber}\nCode: ${code}\n========================================\n`);
-  if (emailBackup) {
+  
+  let twilioSuccess = false;
+  if (process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_PHONE_NUMBER) {
+    try {
+      const client = twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN);
+      await client.messages.create({
+        body: `[qw3rty.ai] Your security MFA verification code is: ${code}. Valid for 5 minutes.`,
+        from: process.env.TWILIO_PHONE_NUMBER,
+        to: phoneNumber
+      });
+      console.log(`[SMS GATEWAY] SMS successfully sent via Twilio to ${phoneNumber}`);
+      twilioSuccess = true;
+    } catch (err) {
+      console.error('[SMS GATEWAY] Twilio dispatch failed:', err);
+    }
+  }
+
+  // If Twilio failed or was not configured, and we have an email backup, send the fallback email
+  if (!twilioSuccess && emailBackup) {
     const subject = `qw3rty.ai // SMS Verification Code Fallback`;
     const html = `
       <div style="background-color: #050608; color: #ffffff; font-family: monospace; padding: 2rem; border: 1px solid #7b2fff; border-radius: 4px; max-width: 600px; margin: 0 auto; box-shadow: 0 0 20px rgba(123, 47, 255, 0.15);">
