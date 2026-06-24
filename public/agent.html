@@ -909,6 +909,28 @@
       color: var(--white);
       box-shadow: 0 0 15px rgba(123, 47, 255, 0.4);
     }
+
+    .mfa-btn-enable {
+      border: 1px solid var(--purple) !important;
+      color: var(--purple) !important;
+      background: transparent !important;
+    }
+    .mfa-btn-enable:hover {
+      background: var(--purple) !important;
+      color: var(--white) !important;
+      box-shadow: 0 0 15px rgba(123, 47, 255, 0.4) !important;
+    }
+
+    .mfa-btn-disable {
+      border: 1px solid var(--magenta) !important;
+      color: var(--magenta) !important;
+      background: transparent !important;
+    }
+    .mfa-btn-disable:hover {
+      background: var(--magenta) !important;
+      color: var(--white) !important;
+      box-shadow: 0 0 15px rgba(255, 45, 120, 0.4) !important;
+    }
     
     .status-msg {
       font-family: var(--font-mono);
@@ -1388,14 +1410,16 @@
           badgeTotp.textContent = 'ACTIVE';
           badgeTotp.className = 'mfa-method-status active';
           actionTotp.textContent = 'Disable';
-          actionTotp.style.borderColor = 'var(--magenta)';
-          actionTotp.style.color = 'var(--magenta)';
+          actionTotp.className = 'form-btn mfa-btn-disable';
+          actionTotp.style.borderColor = '';
+          actionTotp.style.color = '';
         } else {
           badgeTotp.textContent = 'INACTIVE';
           badgeTotp.className = 'mfa-method-status inactive';
           actionTotp.textContent = 'Enable';
-          actionTotp.style.borderColor = 'var(--purple)';
-          actionTotp.style.color = 'var(--purple)';
+          actionTotp.className = 'form-btn mfa-btn-enable';
+          actionTotp.style.borderColor = '';
+          actionTotp.style.color = '';
         }
 
         // SMS status
@@ -1403,14 +1427,16 @@
           badgeSms.textContent = 'ACTIVE';
           badgeSms.className = 'mfa-method-status active';
           actionSms.textContent = 'Disable';
-          actionSms.style.borderColor = 'var(--magenta)';
-          actionSms.style.color = 'var(--magenta)';
+          actionSms.className = 'form-btn mfa-btn-disable';
+          actionSms.style.borderColor = '';
+          actionSms.style.color = '';
         } else {
           badgeSms.textContent = 'INACTIVE';
           badgeSms.className = 'mfa-method-status inactive';
           actionSms.textContent = 'Enable';
-          actionSms.style.borderColor = 'var(--purple)';
-          actionSms.style.color = 'var(--purple)';
+          actionSms.className = 'form-btn mfa-btn-enable';
+          actionSms.style.borderColor = '';
+          actionSms.style.color = '';
         }
 
         // Email status
@@ -1418,14 +1444,16 @@
           badgeEmail.textContent = 'ACTIVE';
           badgeEmail.className = 'mfa-method-status active';
           actionEmail.textContent = 'Disable';
-          actionEmail.style.borderColor = 'var(--magenta)';
-          actionEmail.style.color = 'var(--magenta)';
+          actionEmail.className = 'form-btn mfa-btn-disable';
+          actionEmail.style.borderColor = '';
+          actionEmail.style.color = '';
         } else {
           badgeEmail.textContent = 'INACTIVE';
           badgeEmail.className = 'mfa-method-status inactive';
           actionEmail.textContent = 'Enable';
-          actionEmail.style.borderColor = 'var(--purple)';
-          actionEmail.style.color = 'var(--purple)';
+          actionEmail.className = 'form-btn mfa-btn-enable';
+          actionEmail.style.borderColor = '';
+          actionEmail.style.color = '';
         }
       } catch (err) {
         console.error(err);
