@@ -1410,7 +1410,7 @@
     .mockup-sidebar {
       width: 240px;
       background: rgba(8, 8, 8, 0.95);
-      border-right: 1px solid rgba(255, 255, 255, 0.03);
+      border-right: 1px solid rgba(0, 255, 209, 0.08);
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -1559,9 +1559,6 @@
       flex-direction: column;
       gap: 0.4rem;
     }
-    .sidebar-group:has(ul:not(:has(li))) {
-      display: none;
-    }
 
     .sidebar-group-title {
       font-family: var(--font-display);
@@ -1702,7 +1699,7 @@
       width: 26px;
       height: 26px;
       border-radius: 50%;
-      background: rgba(255, 255, 255, 0.06);
+      background: #111;
       border: 1px solid rgba(255, 255, 255, 0.08);
       position: relative;
     }
@@ -2372,7 +2369,7 @@
                     <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                   </button>
                 </div>
-                <span class="terminal-session" id="mockupSessionTitle">qw3rty-exploit-recon</span>
+                <span class="terminal-session" id="mockupSessionTitle">New session</span>
                 <span class="terminal-chevron interactive">&or;</span>
               </div>
               
