@@ -737,7 +737,6 @@ app.get('/status/history', (req, res) => {
 // GET /history (subdomain status.qw3rty.ai/history)
 app.get('/history', (req, res, next) => {
   const host = req.headers.host || '';
-  console.log(`[Diagnostic] /history hit. Host: "${host}". startsWith('status.'): ${host.startsWith('status.')}`);
   if (host.startsWith('status.')) {
     return res.sendFile(path.join(__dirname, 'public', 'history.html'));
   }
