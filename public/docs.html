@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>qw3rty.ai // Developer Documentation</title>
-  <meta name="description" content="Official documentation for qw3rty.ai. Learn how to configure autonomous offensive security agents, trigger penetration audits, and integrate security API endpoints." />
-  <meta name="keywords" content="qw3rty, qw3rty docs, documentation, api reference, cli, security agent, autonomous pentest, cybersecurity" />
+  <title>qw3rty.ai // API & Data Architecture Documentation</title>
+  <meta name="description" content="Official documentation for qw3rty.ai REST APIs, PostgreSQL schemas, and autonomous agent orchestration. Integrate authentication, MFA, and threat intelligence streams." />
+  <meta name="keywords" content="qw3rty, qw3rty api, documentation, database schema, mfa, cisa kev, epss, cybersecurity" />
   
   <link rel="icon" type="image/x-icon" href="/favicon.ico" />
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
@@ -13,35 +13,38 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
 
   <style>
     :root {
-      --bg-primary: #030303;
-      --bg-secondary: #08080a;
-      --bg-tertiary: #0d0d11;
+      --bg-primary: #060608;
+      --bg-secondary: #0c0d12;
+      --bg-tertiary: #12131a;
       
       --cyan: #00FFD1;
       --magenta: #FF2D78;
       --purple: #7B2FFF;
+      --purple-glow: rgba(123, 47, 255, 0.4);
       --white: #FFFFFF;
-      --muted: #4e5564;
-      --border: rgba(0, 255, 209, 0.12);
-      --border-purple: rgba(123, 47, 255, 0.18);
+      --muted: #4b5563;
       
-      --text-primary: #f8fafc;
+      --border-color: rgba(255, 255, 255, 0.04);
+      --border-accent: rgba(0, 255, 209, 0.15);
+      --border-purple: rgba(123, 47, 255, 0.2);
+      
+      --text-primary: #f1f5f9;
       --text-secondary: #94a3b8;
       --text-muted: #64748b;
       
-      --font-display: 'Space Grotesk', sans-serif;
+      --font-display: 'Outfit', sans-serif;
       --font-mono: 'Space Mono', monospace;
       
-      --header-height: 64px;
-      --sidebar-width: 280px;
-      --toc-width: 240px;
+      --header-height: 70px;
+      --sidebar-width: 290px;
+      --toc-width: 250px;
       
-      --glow-cyan: 0 0 10px rgba(0, 255, 209, 0.15);
-      --glow-purple: 0 0 10px rgba(123, 47, 255, 0.15);
+      --glow-cyan: 0 0 15px rgba(0, 255, 209, 0.2);
+      --glow-purple: 0 0 15px rgba(123, 47, 255, 0.25);
     }
 
     /* Base Reset */
@@ -56,15 +59,18 @@
       background-color: var(--bg-primary);
       color: var(--text-primary);
       overflow-x: hidden;
-      line-height: 1.6;
+      line-height: 1.75;
+      font-size: 16px;
       -webkit-font-smoothing: antialiased;
       
-      /* Subtle grid background */
+      /* Glowing background effect */
       background-image: 
-        linear-gradient(rgba(0, 255, 209, 0.012) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(0, 255, 209, 0.012) 1px, transparent 1px);
-      background-size: 40px 40px;
-      background-position: center top;
+        radial-gradient(circle at 10% 20%, rgba(123, 47, 255, 0.04) 0%, transparent 40%),
+        radial-gradient(circle at 90% 80%, rgba(0, 255, 209, 0.03) 0%, transparent 45%),
+        linear-gradient(rgba(0, 255, 209, 0.008) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 255, 209, 0.008) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px;
+      background-attachment: fixed;
     }
 
     /* Scrollbars */
@@ -77,14 +83,14 @@
     }
     ::-webkit-scrollbar-thumb {
       background: var(--bg-tertiary);
-      border: 1px solid var(--border);
-      border-radius: 3px;
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
     }
     ::-webkit-scrollbar-thumb:hover {
       background: rgba(0, 255, 209, 0.2);
     }
 
-    /* Layout Components */
+    /* App Layout */
     .app-container {
       display: flex;
       flex-direction: column;
@@ -98,20 +104,20 @@
       left: 0;
       right: 0;
       height: var(--header-height);
-      background: rgba(3, 3, 3, 0.85);
-      backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--border);
+      background: rgba(6, 6, 8, 0.8);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-color);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 1.5rem;
+      padding: 0 2rem;
       z-index: 100;
     }
 
     .nav-left {
       display: flex;
       align-items: center;
-      gap: 1rem;
+      gap: 1.25rem;
     }
 
     .brand-link {
@@ -121,80 +127,81 @@
     }
 
     .brand-title {
-      font-size: 1.2rem;
+      font-size: 1.35rem;
       font-weight: 700;
       color: var(--white);
-      letter-spacing: 0.15em;
-      text-shadow: 0 0 8px rgba(255,255,255,0.1);
+      letter-spacing: 0.18em;
+      text-shadow: 0 0 10px rgba(255,255,255,0.08);
+      line-height: 1.1;
     }
 
     .brand-subtitle {
-      font-size: 0.6rem;
+      font-size: 0.62rem;
       font-family: var(--font-mono);
       color: var(--cyan);
-      letter-spacing: 0.3em;
-      margin-top: -2px;
+      letter-spacing: 0.35em;
+      margin-top: 1px;
     }
 
     .version-tag {
       font-family: var(--font-mono);
-      font-size: 0.65rem;
+      font-size: 0.68rem;
       color: var(--text-muted);
-      border: 1px solid rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.05);
       background: rgba(255,255,255,0.02);
-      padding: 2px 6px;
+      padding: 3px 7px;
       border-radius: 4px;
     }
 
     .nav-center {
       flex: 1;
-      max-width: 540px;
-      margin: 0 2rem;
+      max-width: 500px;
+      margin: 0 3rem;
     }
 
     .search-trigger {
       width: 100%;
-      background: rgba(255, 255, 255, 0.02);
-      border: 1px solid rgba(0, 255, 209, 0.15);
+      background: rgba(255, 255, 255, 0.015);
+      border: 1px solid rgba(255, 255, 255, 0.06);
       border-radius: 8px;
       color: var(--text-secondary);
-      padding: 0.5rem 1rem;
+      padding: 0.55rem 1.1rem;
       font-family: inherit;
-      font-size: 0.85rem;
+      font-size: 0.88rem;
       text-align: left;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      transition: all 0.2s ease;
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .search-trigger:hover {
-      background: rgba(0, 255, 209, 0.03);
-      border-color: var(--cyan);
+      background: rgba(255, 255, 255, 0.03);
+      border-color: rgba(0, 255, 209, 0.4);
       color: var(--white);
-      box-shadow: var(--glow-cyan);
+      box-shadow: 0 0 15px rgba(0, 255, 209, 0.05);
     }
 
     .search-shortcut {
       font-family: var(--font-mono);
-      font-size: 0.7rem;
-      background: rgba(255,255,255,0.05);
+      font-size: 0.72rem;
+      background: rgba(255,255,255,0.04);
       color: var(--text-muted);
-      padding: 2px 6px;
+      padding: 2px 7px;
       border-radius: 4px;
-      border: 1px solid rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.08);
     }
 
     .nav-right {
       display: flex;
       align-items: center;
-      gap: 1.25rem;
+      gap: 1.5rem;
     }
 
     .nav-btn {
       color: var(--text-secondary);
-      font-size: 0.85rem;
+      font-size: 0.9rem;
       font-weight: 500;
       text-decoration: none;
       transition: color 0.2s ease, text-shadow 0.2s ease;
@@ -205,18 +212,19 @@
 
     .nav-btn:hover {
       color: var(--cyan);
-      text-shadow: 0 0 8px rgba(0, 255, 209, 0.4);
+      text-shadow: 0 0 10px rgba(0, 255, 209, 0.3);
     }
 
     .nav-btn.portal-btn {
-      background: rgba(0, 255, 209, 0.03);
-      border: 1px solid var(--border);
-      padding: 0.4rem 0.9rem;
+      background: rgba(0, 255, 209, 0.02);
+      border: 1px solid rgba(0, 255, 209, 0.2);
+      padding: 0.45rem 1.1rem;
       border-radius: 6px;
       color: var(--cyan);
       font-family: var(--font-mono);
-      font-size: 0.75rem;
+      font-size: 0.78rem;
       letter-spacing: 0.05em;
+      transition: all 0.25s ease;
     }
 
     .nav-btn.portal-btn:hover {
@@ -230,24 +238,24 @@
       background: none;
       border: none;
       color: var(--text-primary);
-      font-size: 1.5rem;
+      font-size: 1.6rem;
       cursor: pointer;
     }
 
-    /* main body setup */
+    /* Main body layout */
     .main-body {
       display: flex;
       margin-top: var(--header-height);
       height: calc(100vh - var(--header-height));
     }
 
-    /* Left Sidebar */
+    /* Left Sidebar Navigation */
     .sidebar {
       width: var(--sidebar-width);
       background: var(--bg-secondary);
-      border-right: 1px solid var(--border);
+      border-right: 1px solid var(--border-color);
       overflow-y: auto;
-      padding: 2rem 1rem;
+      padding: 2.5rem 1.5rem;
       flex-shrink: 0;
       height: 100%;
       position: sticky;
@@ -255,16 +263,16 @@
     }
 
     .sidebar-group {
-      margin-bottom: 2rem;
+      margin-bottom: 2.25rem;
     }
 
     .sidebar-group-title {
       font-family: var(--font-mono);
-      font-size: 0.7rem;
+      font-size: 0.72rem;
       font-weight: 700;
       color: var(--text-muted);
-      letter-spacing: 0.15em;
-      margin-bottom: 0.75rem;
+      letter-spacing: 0.18em;
+      margin-bottom: 1rem;
       text-transform: uppercase;
       padding-left: 0.5rem;
     }
@@ -274,41 +282,44 @@
     }
 
     .sidebar-item {
-      margin-bottom: 0.35rem;
+      margin-bottom: 0.5rem;
     }
 
     .sidebar-link {
       display: flex;
       align-items: center;
-      padding: 0.45rem 0.65rem;
+      padding: 0.55rem 0.85rem;
       color: var(--text-secondary);
-      font-size: 0.85rem;
+      font-size: 0.9rem;
       text-decoration: none;
       border-radius: 6px;
-      transition: all 0.15s ease;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
       font-weight: 500;
       position: relative;
     }
 
     .sidebar-link:hover {
-      background: rgba(255,255,255,0.02);
+      background: rgba(255, 255, 255, 0.02);
       color: var(--white);
+      padding-left: 1rem;
     }
 
     .sidebar-link.active {
       color: var(--cyan);
       background: rgba(0, 255, 209, 0.03);
       font-weight: 600;
+      padding-left: 1.1rem;
     }
 
     .sidebar-link.active::before {
       content: '';
       position: absolute;
       left: 0;
-      top: 25%;
-      bottom: 25%;
-      width: 2px;
+      top: 20%;
+      bottom: 20%;
+      width: 3px;
       background: var(--cyan);
+      border-radius: 0 4px 4px 0;
       box-shadow: var(--glow-cyan);
     }
 
@@ -316,74 +327,124 @@
     .content-container {
       flex: 1;
       overflow-y: auto;
-      padding: 3rem 2.5rem;
+      padding: 4rem 3.5rem;
       scroll-behavior: smooth;
       height: 100%;
     }
 
     .content-wrapper {
-      max-width: 820px;
+      max-width: 840px;
       margin: 0 auto;
     }
 
-    /* Documentation typography & spacing */
+    /* Doc Sections */
     .doc-section {
-      margin-bottom: 5rem;
-      border-bottom: 1px dashed rgba(255,255,255,0.04);
-      padding-bottom: 4rem;
+      margin-bottom: 5.5rem;
+      padding-bottom: 3.5rem;
     }
 
-    .doc-section:last-of-type {
-      border-bottom: none;
-      padding-bottom: 0;
-    }
-
+    /* TYPOGRAPHY - NO SEPARATOR LINES */
     .doc-section h1 {
-      font-size: 2.25rem;
+      font-size: 2.5rem;
       font-weight: 700;
       color: var(--white);
-      margin-bottom: 1rem;
+      margin-bottom: 1.5rem;
       letter-spacing: -0.02em;
     }
 
     .doc-section h2 {
-      font-size: 1.4rem;
+      font-size: 1.6rem;
+      font-weight: 600;
+      color: var(--white);
+      margin-top: 3.5rem;
+      margin-bottom: 1.25rem;
+      letter-spacing: -0.01em;
+      border-bottom: none; /* Removed line */
+      padding-bottom: 0;
+    }
+
+    .doc-section h3 {
+      font-size: 1.2rem;
       font-weight: 600;
       color: var(--white);
       margin-top: 2.5rem;
       margin-bottom: 1rem;
-      padding-bottom: 0.4rem;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-    }
-
-    .doc-section h3 {
-      font-size: 1.1rem;
-      font-weight: 600;
-      color: var(--white);
-      margin-top: 2rem;
-      margin-bottom: 0.75rem;
     }
 
     .doc-section p {
       color: var(--text-secondary);
-      font-size: 0.95rem;
-      margin-bottom: 1.25rem;
-      line-height: 1.7;
+      font-size: 1rem;
+      margin-bottom: 1.5rem;
+      line-height: 1.8;
+      font-weight: 400;
     }
 
     .doc-section p strong {
       color: var(--white);
+      font-weight: 600;
+    }
+
+    .doc-section ul, .doc-section ol {
+      margin-bottom: 1.5rem;
+      padding-left: 1.5rem;
+      color: var(--text-secondary);
+      font-size: 0.98rem;
+    }
+
+    .doc-section li {
+      margin-bottom: 0.5rem;
+    }
+
+    /* Endpoint Badge Tags */
+    .endpoint-badge {
+      display: inline-flex;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.2rem 0.6rem;
+      border-radius: 4px;
+      margin-right: 0.75rem;
+      vertical-align: middle;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .endpoint-badge.post {
+      background: rgba(123, 47, 255, 0.15);
+      color: #b085ff;
+      border: 1px solid rgba(123, 47, 255, 0.3);
+    }
+
+    .endpoint-badge.get {
+      background: rgba(0, 255, 209, 0.08);
+      color: var(--cyan);
+      border: 1px solid rgba(0, 255, 209, 0.25);
+    }
+
+    .endpoint-badge.delete {
+      background: rgba(255, 45, 120, 0.1);
+      color: var(--magenta);
+      border: 1px solid rgba(255, 45, 120, 0.25);
+    }
+
+    .endpoint-path {
+      font-family: var(--font-mono);
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--white);
+      vertical-align: middle;
     }
 
     /* Code elements */
     code {
       font-family: var(--font-mono);
       font-size: 0.85rem;
-      background: rgba(255, 255, 255, 0.04);
-      color: var(--cyan);
-      padding: 0.15rem 0.35rem;
+      background: rgba(255, 255, 255, 0.035);
+      color: #38bdf8;
+      padding: 0.2rem 0.4rem;
       border-radius: 4px;
-      border: 1px solid rgba(255,255,255,0.03);
+      border: 1px solid rgba(255, 255, 255, 0.05);
     }
 
     pre code {
@@ -393,20 +454,24 @@
       color: inherit;
     }
 
-    /* Advanced Code Block with Switcher */
+    /* Code Block Containers */
     .code-block-container {
       background: var(--bg-secondary);
-      border: 1px solid var(--border-purple);
+      border: 1px solid var(--border-color);
       border-radius: 8px;
-      margin: 1.5rem 0;
+      margin: 1.75rem 0;
       overflow: hidden;
-      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+      box-shadow: 0 4px 30px rgba(0,0,0,0.4);
+    }
+
+    .code-block-container:hover {
+      border-color: rgba(255, 255, 255, 0.08);
     }
 
     .code-block-header {
       background: var(--bg-tertiary);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
-      padding: 0.5rem 1rem;
+      border-bottom: 1px solid var(--border-color);
+      padding: 0.6rem 1.25rem;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -422,12 +487,12 @@
       border: none;
       color: var(--text-muted);
       font-family: var(--font-mono);
-      font-size: 0.7rem;
+      font-size: 0.72rem;
       font-weight: 600;
-      padding: 0.25rem 0.6rem;
+      padding: 0.3rem 0.7rem;
       border-radius: 4px;
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: all 0.2s ease;
     }
 
     .code-tab-btn:hover {
@@ -444,13 +509,13 @@
       background: none;
       border: 1px solid rgba(255,255,255,0.05);
       color: var(--text-muted);
-      font-size: 0.7rem;
-      padding: 0.25rem 0.5rem;
+      font-size: 0.72rem;
+      padding: 0.3rem 0.6rem;
       border-radius: 4px;
       cursor: pointer;
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
       transition: all 0.15s ease;
       font-family: var(--font-mono);
     }
@@ -462,13 +527,13 @@
     }
 
     .code-block-content {
-      padding: 1.25rem;
+      padding: 1.5rem;
       overflow-x: auto;
-      background: #020204;
+      background: #040407;
       font-family: var(--font-mono);
       font-size: 0.85rem;
       color: #e2e8f0;
-      line-height: 1.5;
+      line-height: 1.6;
     }
 
     .code-lang-wrapper {
@@ -479,7 +544,7 @@
       display: block;
     }
 
-    /* Token styling for mock highlights */
+    /* Code Highlighting Styles */
     .tok-comment { color: #5c6370; font-style: italic; }
     .tok-keyword { color: #c678dd; }
     .tok-string { color: #98c379; }
@@ -487,20 +552,21 @@
     .tok-function { color: #61afef; }
     .tok-builtin { color: #e5c07b; }
     .tok-operator { color: #56b6c2; }
+    .tok-type { color: #56b6c2; }
 
-    /* Visual Callout boxes */
+    /* Callout Boxes */
     .callout {
-      padding: 1.25rem;
+      padding: 1.5rem;
       border-radius: 8px;
-      margin: 1.5rem 0;
+      margin: 1.75rem 0;
       display: flex;
-      gap: 1rem;
-      font-size: 0.9rem;
+      gap: 1.25rem;
+      font-size: 0.95rem;
       border: 1px solid transparent;
     }
 
     .callout-icon {
-      font-size: 1.25rem;
+      font-size: 1.4rem;
       line-height: 1.2;
       flex-shrink: 0;
     }
@@ -511,13 +577,14 @@
 
     .callout-content h4 {
       font-weight: 600;
-      margin-bottom: 0.25rem;
+      margin-bottom: 0.35rem;
       color: var(--white);
+      font-size: 1.05rem;
     }
 
     .callout.info {
-      background: rgba(0, 255, 209, 0.02);
-      border-color: rgba(0, 255, 209, 0.15);
+      background: rgba(0, 255, 209, 0.015);
+      border-color: rgba(0, 255, 209, 0.12);
       color: var(--text-secondary);
     }
 
@@ -526,8 +593,8 @@
     }
 
     .callout.tip {
-      background: rgba(123, 47, 255, 0.02);
-      border-color: rgba(123, 47, 255, 0.15);
+      background: rgba(123, 47, 255, 0.015);
+      border-color: rgba(123, 47, 255, 0.12);
       color: var(--text-secondary);
     }
 
@@ -536,8 +603,8 @@
     }
 
     .callout.warning {
-      background: rgba(255, 45, 120, 0.02);
-      border-color: rgba(255, 45, 120, 0.15);
+      background: rgba(255, 45, 120, 0.015);
+      border-color: rgba(255, 45, 120, 0.12);
       color: var(--text-secondary);
     }
 
@@ -545,18 +612,19 @@
       color: var(--magenta);
     }
 
-    /* Tables */
+    /* Parameter Tables */
     .params-table-container {
       overflow-x: auto;
-      margin: 1.5rem 0;
+      margin: 1.75rem 0;
       border-radius: 8px;
-      border: 1px solid rgba(255,255,255,0.05);
+      border: 1px solid var(--border-color);
+      box-shadow: 0 4px 20px rgba(0,0,0,0.2);
     }
 
     .params-table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.85rem;
+      font-size: 0.88rem;
       text-align: left;
       background: var(--bg-secondary);
     }
@@ -565,18 +633,20 @@
       background: var(--bg-tertiary);
       color: var(--white);
       font-weight: 600;
-      padding: 0.75rem 1rem;
+      padding: 0.9rem 1.2rem;
       font-family: var(--font-mono);
-      font-size: 0.75rem;
-      letter-spacing: 0.05em;
-      border-bottom: 1px solid rgba(255,255,255,0.06);
+      font-size: 0.78rem;
+      letter-spacing: 0.08em;
+      border-bottom: 1px solid var(--border-color);
+      text-transform: uppercase;
     }
 
     .params-table td {
-      padding: 0.75rem 1rem;
-      border-bottom: 1px solid rgba(255,255,255,0.04);
+      padding: 1rem 1.2rem;
+      border-bottom: 1px solid var(--border-color);
       color: var(--text-secondary);
       vertical-align: top;
+      line-height: 1.6;
     }
 
     .params-table tr:last-child td {
@@ -586,31 +656,32 @@
     .params-table td strong {
       font-family: var(--font-mono);
       color: var(--cyan);
-      font-size: 0.8rem;
+      font-size: 0.82rem;
+      font-weight: 600;
     }
 
     .type-badge {
       font-family: var(--font-mono);
-      font-size: 0.7rem;
-      background: rgba(255,255,255,0.03);
-      padding: 2px 6px;
+      font-size: 0.72rem;
+      background: rgba(255, 255, 255, 0.03);
+      padding: 2px 7px;
       border-radius: 4px;
-      border: 1px solid rgba(255,255,255,0.05);
+      border: 1px solid rgba(255, 255, 255, 0.06);
       color: var(--text-muted);
     }
 
     .req-badge {
       font-family: var(--font-mono);
-      font-size: 0.65rem;
+      font-size: 0.68rem;
       color: var(--magenta);
       font-weight: bold;
     }
 
-    /* Right TOC Sidebar */
+    /* Right Table of Contents Sidebar */
     .toc-sidebar {
       width: var(--toc-width);
       background: var(--bg-primary);
-      padding: 2rem 1rem;
+      padding: 2.5rem 1.5rem;
       flex-shrink: 0;
       height: 100%;
       overflow-y: auto;
@@ -620,11 +691,11 @@
 
     .toc-title {
       font-family: var(--font-mono);
-      font-size: 0.7rem;
+      font-size: 0.72rem;
       font-weight: 700;
       color: var(--text-muted);
-      letter-spacing: 0.1em;
-      margin-bottom: 1rem;
+      letter-spacing: 0.12em;
+      margin-bottom: 1.25rem;
       text-transform: uppercase;
     }
 
@@ -632,22 +703,22 @@
       list-style: none;
       display: flex;
       flex-direction: column;
-      gap: 0.5rem;
+      gap: 0.65rem;
     }
 
     .toc-link {
-      font-size: 0.8rem;
+      font-size: 0.82rem;
       color: var(--text-secondary);
       text-decoration: none;
-      transition: all 0.15s ease;
+      transition: all 0.2s ease;
       display: block;
-      border-left: 1px solid rgba(255,255,255,0.04);
-      padding-left: 0.75rem;
+      border-left: 2px solid rgba(255,255,255,0.03);
+      padding-left: 0.9rem;
     }
 
     .toc-link:hover {
       color: var(--white);
-      border-left-color: rgba(255,255,255,0.2);
+      border-left-color: rgba(255, 255, 255, 0.15);
     }
 
     .toc-link.active {
@@ -660,8 +731,8 @@
     .search-modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.8);
-      backdrop-filter: blur(8px);
+      background: rgba(4, 4, 6, 0.85);
+      backdrop-filter: blur(10px);
       z-index: 200;
       display: flex;
       align-items: flex-start;
@@ -679,14 +750,14 @@
 
     .search-modal {
       width: 100%;
-      max-width: 600px;
+      max-width: 640px;
       background: var(--bg-tertiary);
-      border: 1px solid var(--border);
+      border: 1px solid var(--border-color);
       border-radius: 12px;
       overflow: hidden;
-      box-shadow: 0 10px 40px rgba(0, 255, 209, 0.08);
-      transform: translateY(-20px);
-      transition: transform 0.25s ease;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+      transform: translateY(-25px);
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .search-modal-backdrop.open .search-modal {
@@ -694,11 +765,11 @@
     }
 
     .search-input-wrapper {
-      padding: 1rem;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      padding: 1.25rem;
+      border-bottom: 1px solid var(--border-color);
       display: flex;
       align-items: center;
-      gap: 0.75rem;
+      gap: 1rem;
     }
 
     .search-icon-svg {
@@ -712,7 +783,7 @@
       border: none;
       color: var(--white);
       font-family: inherit;
-      font-size: 1rem;
+      font-size: 1.05rem;
       outline: none;
     }
 
@@ -721,98 +792,98 @@
     }
 
     .search-results {
-      max-height: 350px;
+      max-height: 380px;
       overflow-y: auto;
-      padding: 0.5rem;
+      padding: 0.75rem;
       list-style: none;
     }
 
     .search-result-item {
-      margin-bottom: 2px;
+      margin-bottom: 3px;
     }
 
     .search-result-link {
       display: flex;
       flex-direction: column;
-      padding: 0.75rem 1rem;
+      padding: 0.85rem 1.25rem;
       border-radius: 8px;
       color: var(--text-secondary);
       text-decoration: none;
-      transition: all 0.15s ease;
+      transition: all 0.2s ease;
     }
 
     .search-result-link:hover, .search-result-link.selected {
-      background: rgba(0, 255, 209, 0.04);
+      background: rgba(0, 255, 209, 0.035);
       color: var(--white);
     }
 
     .search-result-cat {
       font-family: var(--font-mono);
-      font-size: 0.6rem;
+      font-size: 0.65rem;
       color: var(--cyan);
       text-transform: uppercase;
-      letter-spacing: 0.05em;
-      margin-bottom: 2px;
+      letter-spacing: 0.08em;
+      margin-bottom: 3px;
     }
 
     .search-result-title {
-      font-size: 0.9rem;
+      font-size: 0.95rem;
       font-weight: 600;
     }
 
     .search-result-desc {
-      font-size: 0.75rem;
+      font-size: 0.8rem;
       color: var(--text-muted);
       margin-top: 2px;
     }
 
     .search-no-results {
-      padding: 2rem;
+      padding: 2.5rem;
       text-align: center;
       color: var(--text-muted);
-      font-size: 0.9rem;
+      font-size: 0.95rem;
     }
 
     .search-footer {
       background: var(--bg-secondary);
-      padding: 0.6rem 1rem;
-      border-top: 1px solid rgba(255, 255, 255, 0.04);
+      padding: 0.75rem 1.25rem;
+      border-top: 1px solid var(--border-color);
       display: flex;
       align-items: center;
       justify-content: flex-end;
       gap: 1.5rem;
       font-family: var(--font-mono);
-      font-size: 0.65rem;
+      font-size: 0.68rem;
       color: var(--text-muted);
     }
 
     .search-footer-tip {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
     }
 
-    .search-footer-key {
-      background: rgba(255,255,255,0.04);
+    .search-shortcut-key {
+      background: rgba(255,255,255,0.03);
       border: 1px solid rgba(255,255,255,0.06);
-      padding: 1px 4px;
+      padding: 1px 5px;
       border-radius: 3px;
     }
 
-    /* Terminal Simulator Sandbox styles */
+    /* Terminal Simulator Sandbox */
     .terminal-container {
-      background: #020203;
-      border: 1px solid var(--border);
+      background: #020204;
+      border: 1px solid rgba(255, 255, 255, 0.05);
       border-radius: 8px;
       overflow: hidden;
-      margin: 2rem 0;
-      box-shadow: 0 8px 30px rgba(0,0,0,0.6), inset 0 0 20px rgba(0, 255, 209, 0.02);
+      margin: 2.25rem 0;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.6), inset 0 0 30px rgba(0, 0, 209, 0.01);
     }
 
     .terminal-header {
       background: var(--bg-tertiary);
-      border-bottom: 1px solid rgba(255,255,255,0.05);
-      padding: 0.5rem 1rem;
+      border-bottom: 1px solid var(--border-color);
+      padding: 0.6rem 1.25rem;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -820,43 +891,43 @@
 
     .terminal-header-title {
       font-family: var(--font-mono);
-      font-size: 0.7rem;
+      font-size: 0.72rem;
       color: var(--text-secondary);
-      letter-spacing: 0.05em;
+      letter-spacing: 0.06em;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
     }
 
     .terminal-pulse-dot {
-      width: 6px;
-      height: 6px;
+      width: 7px;
+      height: 7px;
       background: var(--cyan);
       border-radius: 50%;
-      box-shadow: 0 0 6px var(--cyan);
+      box-shadow: 0 0 8px var(--cyan);
       animation: pulse 1.5s infinite alternate;
     }
 
     .terminal-controls {
       display: flex;
-      gap: 5px;
+      gap: 6px;
     }
 
     .terminal-control-dot {
       width: 10px;
       height: 10px;
       border-radius: 50%;
-      background: rgba(255,255,255,0.08);
+      background: rgba(255,255,255,0.06);
     }
 
     .terminal-body {
-      padding: 1.25rem;
+      padding: 1.5rem;
       font-family: var(--font-mono);
-      font-size: 0.8rem;
+      font-size: 0.85rem;
       color: #38bdf8;
-      height: 360px;
+      height: 380px;
       overflow-y: auto;
-      line-height: 1.5;
+      line-height: 1.6;
     }
 
     .terminal-history {
@@ -865,13 +936,13 @@
     }
 
     .terminal-line {
-      margin-bottom: 0.4rem;
+      margin-bottom: 0.5rem;
     }
 
     .terminal-line.input-line {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
     }
 
     .terminal-prompt {
@@ -895,15 +966,15 @@
     .term-info { color: #a78bfa; }
     .term-heading { color: var(--white); font-weight: bold; }
 
-    /* Flash Highlight Animation on search jump */
+    /* Flash Highlight Animation on search scroll */
     .search-highlight-target {
-      animation: highlight-flash 1.5s ease-out;
+      animation: highlight-flash 1.5s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     @keyframes highlight-flash {
       0% {
-        background-color: rgba(0, 255, 209, 0.15);
-        box-shadow: 0 0 20px rgba(0, 255, 209, 0.1);
+        background-color: rgba(0, 255, 209, 0.12);
+        box-shadow: 0 0 25px rgba(0, 255, 209, 0.08);
       }
       100% {
         background-color: transparent;
@@ -912,48 +983,49 @@
     }
 
     @keyframes pulse {
-      0% { opacity: 0.4; }
+      0% { opacity: 0.5; }
       100% { opacity: 1; }
     }
 
-    /* Rating Widget */
+    /* Rating Feedback Widget */
     .rating-container {
       background: var(--bg-secondary);
-      border: 1px solid rgba(255,255,255,0.04);
+      border: 1px solid var(--border-color);
       border-radius: 8px;
-      padding: 1.5rem;
+      padding: 2rem;
       text-align: center;
-      margin: 3rem 0;
+      margin: 4.5rem 0;
     }
 
     .rating-title {
-      font-size: 0.95rem;
+      font-size: 1.05rem;
       font-weight: 600;
-      margin-bottom: 0.75rem;
+      margin-bottom: 1rem;
     }
 
     .rating-options {
       display: flex;
       justify-content: center;
-      gap: 1rem;
+      gap: 1.25rem;
     }
 
     .rating-btn {
-      background: rgba(255,255,255,0.02);
-      border: 1px solid rgba(255,255,255,0.08);
+      background: rgba(255, 255, 255, 0.015);
+      border: 1px solid rgba(255, 255, 255, 0.08);
       color: var(--text-secondary);
-      padding: 0.5rem 1rem;
+      padding: 0.6rem 1.25rem;
       border-radius: 6px;
       cursor: pointer;
       font-family: inherit;
-      font-size: 0.85rem;
-      transition: all 0.2s ease;
+      font-size: 0.9rem;
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      font-weight: 500;
     }
 
     .rating-btn:hover {
-      border-color: var(--cyan);
+      border-color: rgba(0, 255, 209, 0.5);
       color: var(--cyan);
-      background: rgba(0, 255, 209, 0.03);
+      background: rgba(0, 255, 209, 0.02);
     }
 
     .rating-btn.active {
@@ -966,16 +1038,16 @@
     /* Footer */
     .footer {
       background: var(--bg-secondary);
-      border-top: 1px solid var(--border);
-      padding: 2rem 1.5rem;
+      border-top: 1px solid var(--border-color);
+      padding: 2.5rem 2rem;
       text-align: center;
-      font-size: 0.8rem;
+      font-size: 0.85rem;
       color: var(--text-muted);
       margin-top: auto;
     }
 
     /* Responsive Queries */
-    @media (max-width: 1024px) {
+    @media (max-width: 1120px) {
       .toc-sidebar {
         display: none;
       }
@@ -983,7 +1055,7 @@
 
     @media (max-width: 768px) {
       .navbar {
-        padding: 0 1rem;
+        padding: 0 1.25rem;
       }
 
       .nav-center {
@@ -1001,9 +1073,9 @@
         bottom: 0;
         z-index: 90;
         transition: left 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-        background: rgba(8, 8, 10, 0.95);
-        backdrop-filter: blur(12px);
-        width: 260px;
+        background: rgba(12, 13, 18, 0.97);
+        backdrop-filter: blur(16px);
+        width: 270px;
       }
 
       .sidebar.open {
@@ -1011,15 +1083,16 @@
       }
 
       .content-container {
-        padding: 2rem 1.25rem;
+        padding: 2.5rem 1.5rem;
       }
 
       .doc-section h1 {
-        font-size: 1.75rem;
+        font-size: 2rem;
       }
 
       .doc-section h2 {
-        font-size: 1.2rem;
+        font-size: 1.35rem;
+        margin-top: 2.75rem;
       }
     }
   </style>
@@ -1040,18 +1113,18 @@
     
     <div class="nav-center">
       <button class="search-trigger" id="searchTriggerBtn">
-        <span style="display:flex; align-items:center; gap:6px;">
-          <svg class="search-icon-svg" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-          Search documentation...
+        <span style="display:flex; align-items:center; gap:8px;">
+          <svg class="search-icon-svg" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          Search api references and tables...
         </span>
         <span class="search-shortcut">Ctrl+K</span>
       </button>
     </div>
 
     <div class="nav-right">
-      <a href="/" class="nav-btn">Home</a>
+      <a href="/" class="nav-btn">Portal Home</a>
       <a href="https://github.com/Preyansh1/qw3rty.ai" target="_blank" rel="noopener" class="nav-btn">GitHub</a>
-      <a href="/agent" class="nav-btn portal-btn">Operator Portal</a>
+      <a href="/agent" class="nav-btn portal-btn">Operator Console</a>
     </div>
   </nav>
 
@@ -1062,47 +1135,40 @@
         <div class="sidebar-group-title">Welcome</div>
         <ul class="sidebar-menu">
           <li class="sidebar-item"><a href="#introduction" class="sidebar-link active">Introduction</a></li>
-          <li class="sidebar-item"><a href="#architecture" class="sidebar-link">Core Architecture</a></li>
+          <li class="sidebar-item"><a href="#architecture" class="sidebar-link">System Topology</a></li>
         </ul>
       </div>
 
       <div class="sidebar-group">
-        <div class="sidebar-group-title">Getting Started</div>
+        <div class="sidebar-group-title">Operator Auth API</div>
         <ul class="sidebar-menu">
-          <li class="sidebar-item"><a href="#installation" class="sidebar-link">Installation</a></li>
-          <li class="sidebar-item"><a href="#authentication" class="sidebar-link">Authentication Setup</a></li>
-        </ul>
-      </div>
-
-      <div class="sidebar-group">
-        <div class="sidebar-group-title">Agent CLI</div>
-        <ul class="sidebar-menu">
-          <li class="sidebar-item"><a href="#cli-reference" class="sidebar-link">CLI Command Reference</a></li>
-          <li class="sidebar-item"><a href="#configuration" class="sidebar-link">Configuration (qw3rty.toml)</a></li>
-        </ul>
-      </div>
-
-      <div class="sidebar-group">
-        <div class="sidebar-group-title">Offensive REST API</div>
-        <ul class="sidebar-menu">
-          <li class="sidebar-item"><a href="#api-specifications" class="sidebar-link">API Specifications</a></li>
-          <li class="sidebar-item"><a href="#api-auth" class="sidebar-link">Auth Endpoints</a></li>
+          <li class="sidebar-item"><a href="#api-registration" class="sidebar-link">Registration & Login</a></li>
+          <li class="sidebar-item"><a href="#api-mfa" class="sidebar-link">Multi-Factor Auth (MFA)</a></li>
+          <li class="sidebar-item"><a href="#api-recovery" class="sidebar-link">Key Recovery & Reversion</a></li>
           <li class="sidebar-item"><a href="#api-profile" class="sidebar-link">Profile Retrieval</a></li>
         </ul>
       </div>
 
       <div class="sidebar-group">
-        <div class="sidebar-group-title">Security Modules</div>
+        <div class="sidebar-group-title">Data Architecture</div>
         <ul class="sidebar-menu">
-          <li class="sidebar-item"><a href="#recon-module" class="sidebar-link">Active Reconnaissance</a></li>
-          <li class="sidebar-item"><a href="#infiltration-module" class="sidebar-link">Infiltration & Exploits</a></li>
+          <li class="sidebar-item"><a href="#db-schema" class="sidebar-link">Core Database Tables</a></li>
+          <li class="sidebar-item"><a href="#threat-intel" class="sidebar-link">Threat Intelligence Maps</a></li>
+        </ul>
+      </div>
+
+      <div class="sidebar-group">
+        <div class="sidebar-group-title">Security Telemetry</div>
+        <ul class="sidebar-menu">
+          <li class="sidebar-item"><a href="#telemetry-webhooks" class="sidebar-link">Webhook Delivery</a></li>
+          <li class="sidebar-item"><a href="#telemetry-compliance" class="sidebar-link">Compliance Mapping</a></li>
         </ul>
       </div>
 
       <div class="sidebar-group">
         <div class="sidebar-group-title">Playground</div>
         <ul class="sidebar-menu">
-          <li class="sidebar-item"><a href="#sandbox" class="sidebar-link">Interactive Sandbox</a></li>
+          <li class="sidebar-item"><a href="#sandbox" class="sidebar-link">Interactive Terminal</a></li>
         </ul>
       </div>
     </aside>
@@ -1114,272 +1180,182 @@
         <!-- SECTION 1: Introduction -->
         <section id="introduction" class="doc-section">
           <h1>Introduction</h1>
-          <p>Welcome to the <strong>qw3rty.ai</strong> developer documentation. qw3rty.ai is a next-generation decentralized autonomous offensive security platform driven by advanced AI agents designed to operate in complex networked grids.</p>
+          <p>Welcome to the official developer and integrator documentation for <strong>qw3rty.ai</strong>. This page documents the production-grade authentication REST APIs, the underlying PostgreSQL relational database schemas, and threat intelligence telemetry systems that drive the qw3rty.ai autonomous network auditing engine.</p>
           
-          <p>By mimicking real-world cyber adversaries, qw3rty.ai allows security teams, network administrators, and red-team engineers to audit systems, discover vulnerabilities, deploy mock exploit payloads, and evaluate network resilience autonomously.</p>
+          <p>qw3rty.ai is designed around security and speed, allowing security operations centers (SOCs) and system auditors to register operator keys, configure multi-factor tokens, run vulnerability evaluations, and query live agent steps through a unified database and API interface.</p>
 
           <div class="callout info">
             <div class="callout-icon">ℹ️</div>
             <div class="callout-content">
-              <h4>Platform Philosophy</h4>
-              <p>Security audits should not be slow, periodic checkpoints. Our platform acts as a continuous, silent auditor, performing safe recon and infiltration exercises on targeted scopes and delivering telemetry logs in real time.</p>
+              <h4>Developer Integration Focus</h4>
+              <p>The qw3rty.ai API leverages standard HTTPS requests, JSON payloads, and JWT (JSON Web Tokens) session mechanisms. Telemetry state is written directly into PostgreSQL database structures with Row Level Security (RLS) policies protecting operator isolation.</p>
             </div>
           </div>
-
-          <p>Through our developer tools, you can control audit jobs via the <strong>CLI client</strong>, interact directly with the <strong>REST API</strong>, or build custom logic on top of our autonomous agent pipelines.</p>
         </section>
 
-        <!-- SECTION 2: Core Architecture -->
+        <!-- SECTION 2: System Topology -->
         <section id="architecture" class="doc-section">
-          <h1>Core Architecture</h1>
-          <p>The qw3rty.ai ecosystem comprises three decoupled structural components operating under a secure cryptographic protocol:</p>
-          
-          <h3>System Topology</h3>
-          <div class="code-block-container" style="border-color: var(--border);">
+          <h1>System Topology</h1>
+          <p>The system separates the presentation layer, session routing layer, and persistent storage layers. Developers interact directly with the C2 router and query data scopes mapped in the schema topology:</p>
+
+          <div class="code-block-container" style="border-color: var(--border-color);">
             <div class="code-block-header">
-              <span style="font-family: var(--font-mono); font-size: 0.7rem; color: var(--cyan);">ARCHITECTURE TOPOLOGY</span>
+              <span style="font-family: var(--font-mono); font-size: 0.72rem; color: var(--cyan);">PLATFORM ARCHITECTURE FLOW</span>
             </div>
-            <pre class="code-block-content" style="color: var(--text-secondary); line-height: 1.3; font-size: 0.75rem;">
-  +------------------+           HTTPS / WSS          +------------------+
-  |  Operator Panel  | &lt;=============================&gt; |  qw3rty C2 Hub   |
-  |  (Web/CLI Tool)  |   TLS Encryption + JWT Session  |   (REST Engine)  |
-  +------------------+                                +------------------+
-                                                               ||
-                                                               || Deploys Agents
-                                                               \/
-                                                      +------------------+
-                                                      | Targeted Grid    |
-                                                      | (AI Recon Node)  |
-                                                      | (Exploit Agent)  |
-                                                      +------------------+
+            <pre class="code-block-content" style="color: var(--text-secondary); line-height: 1.4; font-size: 0.75rem;">
+               +--------------------------------------+
+               |    Operator HTTP Portal / CLI Tool   |
+               +--------------------------------------+
+                                  ||  HTTPS / JWT Tunnels
+                                  \/
+               +--------------------------------------+
+               |  C2 Server Router Core (Express JS)  |
+               +--------------------------------------+
+                     ||                           ||
+         SQL Queries \/                           \/ OAuth Linkage
+  +----------------------+            +-----------------------+
+  | PostgreSQL Database  |            | Google & GitHub OAuth |
+  | (RLS Secured Tables) |            |   Identity Providers  |
+  +----------------------+            +-----------------------+
             </pre>
           </div>
 
-          <ul>
-            <li style="margin-left: 1.5rem; margin-bottom: 0.5rem; color: var(--text-secondary);">
-              <strong>Operator Client:</strong> The Command Line interface or the Web-based secure dashboard. Operators issue high-level instructions (scopes, targets, constraints, agent autonomy parameters).
-            </li>
-            <li style="margin-left: 1.5rem; margin-bottom: 0.5rem; color: var(--text-secondary);">
-              <strong>Command & Control (C2) Hub:</strong> The core API broker. Handles session auth, checks token claims, coordinates PostgreSQL telemetry storage, and translates operator queries into task graphs.
-            </li>
-            <li style="margin-left: 1.5rem; margin-bottom: 0.5rem; color: var(--text-secondary);">
-              <strong>AI Agents:</strong> Decentralized script assets injected inside temporary execution scopes. Deployed agents perform reconnaissance, match services to CVE databases, and perform exploit sequences according to configured rulesets.
-            </li>
-          </ul>
+          <p>All database interactions executed by the C2 Router wrapper are bound to the current user context using RLS filters to prevent cross-operator credential leakages.</p>
         </section>
 
-        <!-- SECTION 3: Installation -->
-        <section id="installation" class="doc-section">
-          <h1>Installation</h1>
-          <p>The qw3rty.ai command line client is distributed as a pre-compiled binary package. Establish connection to your console by running the appropriate secure shell sequence for your host operating system:</p>
+        <!-- SECTION 3: Registration & Login -->
+        <section id="api-registration" class="doc-section">
+          <h1>Registration & Login</h1>
+          <p>Endpoints that handle initial user registration, password verification policies, and JWT token issuance.</p>
 
-          <h3>macOS / Linux</h3>
-          <p>Fetch the automated setup script via curl. The installer checks dependencies, places the binary in <code>/usr/local/bin</code>, and configures environment targets:</p>
+          <h2>1. Operator Registration</h2>
+          <p>Creates a new operator profile. Passwords must pass strength audits (minimum 10 characters, upper/lower cases, digits, symbols) and must not appear in global data breach dictionaries.</p>
+          <p style="margin-top: 1rem;">
+            <span class="endpoint-badge post">POST</span>
+            <span class="endpoint-path">/api/auth/register</span>
+          </p>
 
-          <div class="code-block-container">
-            <div class="code-block-header">
-              <span style="font-family: var(--font-mono); font-size: 0.7rem;">SHELL (BASH/ZSH)</span>
-              <button class="copy-btn" data-clipboard-target="#installBash">Copy</button>
-            </div>
-            <pre class="code-block-content" id="installBash">curl -fsSL https://qw3rty.ai/install.sh | bash</pre>
-          </div>
-
-          <h3>Windows (x64)</h3>
-          <p>Invoke installation using PowerShell execution policies. This handles path configurations and installs the executable inside user local directory scopes:</p>
-
-          <div class="code-block-container">
-            <div class="code-block-header">
-              <span style="font-family: var(--font-mono); font-size: 0.7rem;">POWERSHELL</span>
-              <button class="copy-btn" data-clipboard-target="#installWin">Copy</button>
-            </div>
-            <pre class="code-block-content" id="installWin">iwr -useb https://qw3rty.ai/install.ps1 | iex</pre>
-          </div>
-
-          <div class="callout warning">
-            <div class="callout-icon">⚠️</div>
-            <div class="callout-content">
-              <h4>Execution Constraints</h4>
-              <p>Ensure that the execution policy on Windows allows script blocks. Run <code>Set-ExecutionPolicy Bypass -Scope Process</code> in your PowerShell console prior to issuing the install pipe command if installation aborts.</p>
-            </div>
-          </div>
-        </section>
-
-        <!-- SECTION 4: Authentication Setup -->
-        <section id="authentication" class="doc-section">
-          <h1>Authentication Setup</h1>
-          <p>Before launching audit sequences, you must authenticate the operator node. This registers your cryptographic session token locally.</p>
-          
-          <h3>Step 1: Obtain API Credentials</h3>
-          <p>If you don't have an operator key, register an account via the <a href="/agent">Portal Control Panel</a>. If Multi-Factor Authentication (MFA) is enabled, configure a TOTP software key (e.g. Google Authenticator) under profile security configuration.</p>
-
-          <h3>Step 2: Initialize CLI Profile</h3>
-          <p>Run the <code>login</code> sub-directive in your local terminal. You will be prompted to feed your operator email, password, and the 6-digit TOTP token:</p>
-
-          <div class="code-block-container">
-            <div class="code-block-header">
-              <span style="font-family: var(--font-mono); font-size: 0.7rem;">CLI COMMAND</span>
-              <button class="copy-btn" data-clipboard-target="#loginCommand">Copy</button>
-            </div>
-            <pre class="code-block-content" id="loginCommand">qw3rty auth login --email operator@qw3rty.ai</pre>
-          </div>
-
-          <p>Upon verification, the engine caches the JSON Web Token (JWT) securely inside <code>~/.qw3rty/session.json</code>, which is referenced in all subsequent network sequences.</p>
-        </section>
-
-        <!-- SECTION 5: CLI Command Reference -->
-        <section id="cli-reference" class="doc-section">
-          <h1>CLI Command Reference</h1>
-          <p>The <code>qw3rty</code> binary command sequence contains primary vectors for scanning targets, querying active agent modules, and generating audit reports.</p>
-
-          <h3>Global Commands Syntax</h3>
-          <div class="code-block-container">
-            <div class="code-block-header">
-              <span style="font-family: var(--font-mono); font-size: 0.7rem;">HELP MAP</span>
-            </div>
-            <pre class="code-block-content">qw3rty [command] [options] [arguments]</pre>
-          </div>
-
-          <h3>Available Command Vectors</h3>
-          
+          <h3>Request Parameters</h3>
           <div class="params-table-container">
             <table class="params-table">
               <thead>
                 <tr>
-                  <th>Command</th>
-                  <th>Arguments / Flags</th>
+                  <th>Field</th>
+                  <th>Type</th>
+                  <th>Required</th>
                   <th>Description</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
-                  <td><strong>scan</strong></td>
-                  <td><code>--target &lt;host&gt;</code><br><code>--depth &lt;1-3&gt;</code></td>
-                  <td>Triggers passive and active reconnaissance sequences against a specific IP or subdomain scope.</td>
+                  <td><strong>name</strong></td>
+                  <td><span class="type-badge">string</span></td>
+                  <td><span class="req-badge">YES</span></td>
+                  <td>The display name of the operator.</td>
                 </tr>
                 <tr>
-                  <td><strong>agents</strong></td>
-                  <td><code>list</code><br><code>deploy --agent &lt;id&gt;</code></td>
-                  <td>Lists current AI agent assets or launches an active audit agent against a scanned node.</td>
+                  <td><strong>email</strong></td>
+                  <td><span class="type-badge">string</span></td>
+                  <td><span class="req-badge">YES</span></td>
+                  <td>Primary communication email. Must be unique.</td>
                 </tr>
                 <tr>
-                  <td><strong>exploit</strong></td>
-                  <td><code>--target &lt;host&gt;</code><br><code>--vector &lt;id&gt;</code><br><code>--force</code></td>
-                  <td>Executes a sandbox proof-of-concept exploit payload on discovered vectors. <code>--force</code> bypasses portal checks.</td>
+                  <td><strong>username</strong></td>
+                  <td><span class="type-badge">string</span></td>
+                  <td><span class="req-badge">YES</span></td>
+                  <td>Unique profile handle.</td>
                 </tr>
                 <tr>
-                  <td><strong>report</strong></td>
-                  <td><code>--job &lt;id&gt;</code><br><code>--format &lt;pdf|json&gt;</code></td>
-                  <td>Compiles audit details, vulnerability logs, and network mitigation proposals.</td>
-                </tr>
-                <tr>
-                  <td><strong>clear</strong></td>
-                  <td>None</td>
-                  <td>Resets console outputs.</td>
+                  <td><strong>password</strong></td>
+                  <td><span class="type-badge">string</span></td>
+                  <td><span class="req-badge">YES</span></td>
+                  <td>High-entropy password. Must satisfy security complexity filters.</td>
                 </tr>
               </tbody>
             </table>
           </div>
-        </section>
 
-        <!-- SECTION 6: Configuration -->
-        <section id="configuration" class="doc-section">
-          <h1>Configuration (qw3rty.toml)</h1>
-          <p>Customize scanning metrics, target scope constraints, and proxy configurations in the <code>qw3rty.toml</code> file. The client looks for this file in the current working directory, falling back to <code>~/.qw3rty/config.toml</code>.</p>
-
+          <!-- Code Snippet -->
           <div class="code-block-container">
             <div class="code-block-header">
-              <span style="font-family: var(--font-mono); font-size: 0.7rem;">qw3rty.toml</span>
-              <button class="copy-btn" data-clipboard-target="#tomlConfig">Copy</button>
+              <div class="code-block-tabs">
+                <button class="code-tab-btn active" data-lang="curl">cURL</button>
+                <button class="code-tab-btn" data-lang="js">Node.js</button>
+                <button class="code-tab-btn" data-lang="py">Python</button>
+                <button class="code-tab-btn" data-lang="go">Go</button>
+              </div>
+              <button class="copy-btn">Copy</button>
             </div>
-            <pre class="code-block-content" id="tomlConfig"><span class="tok-comment"># qw3rty.ai Operational Blueprint config</span>
+            <div class="code-block-content">
+              <div class="code-lang-wrapper active" data-lang="curl">
+                <span class="tok-builtin">curl</span> -X POST https://qw3rty.ai/api/auth/register \
+  -H <span class="tok-string">"Content-Type: application/json"</span> \
+  -d <span class="tok-string">'{
+    "name": "Ghost In The Shell",
+    "email": "operator@qw3rty.ai",
+    "username": "cyberpunk_99",
+    "password": "your_operator_password"
+  }'</span>
+              </div>
+              <div class="code-lang-wrapper" data-lang="js">
+<span class="tok-builtin">fetch</span>(<span class="tok-string">'https://qw3rty.ai/api/auth/register'</span>, {
+  <span class="tok-string">method</span>: <span class="tok-string">'POST'</span>,
+  <span class="tok-string">headers</span>: { <span class="tok-string">'Content-Type'</span>: <span class="tok-string">'application/json'</span> },
+  <span class="tok-string">body</span>: JSON.<span class="tok-function">stringify</span>({
+    name: <span class="tok-string">"Ghost In The Shell"</span>,
+    email: <span class="tok-string">"operator@qw3rty.ai"</span>,
+    username: <span class="tok-string">"cyberpunk_99"</span>,
+    password: <span class="tok-string">"your_operator_password"</span>
+  })
+})
+.<span class="tok-function">then</span>(res =&gt; res.<span class="tok-function">json</span>())
+.<span class="tok-function">then</span>(data =&gt; console.<span class="tok-function">log</span>(data));
+              </div>
+              <div class="code-lang-wrapper" data-lang="py">
+<span class="tok-keyword">import</span> requests
 
-[agent]
-autonomy_level = 2           <span class="tok-comment"># 1: Read-only, 2: Active Audit (Default), 3: Exploitation</span>
-stealth_mode = true          <span class="tok-comment"># Introduces random delay packets to bypass basic rate limiters</span>
-max_retries = 3
-
-[network]
-default_timeout = 3000       <span class="tok-comment"># milliseconds</span>
-user_agent = "qw3rty-agent/1.0.4"
-proxy_chains = []
-
-[recon]
-port_range = [80, 443, 3000, 8080, 8443]
-subdomain_enum = true
-dns_resolver = "1.1.1.1"
-            </pre>
-          </div>
-        </section>
-
-        <!-- SECTION 7: API Specifications -->
-        <section id="api-specifications" class="doc-section">
-          <h1>API Specifications</h1>
-          <p>The C2 server exposes a RESTful API for integration with custom dashboards, CI/CD pipelines, and automated defense triggers. All request bodies should be structured as valid JSON and must specify the <code>Content-Type: application/json</code> header.</p>
-
-          <div class="callout tip">
-            <div class="callout-icon">💡</div>
-            <div class="callout-content">
-              <h4>Request Header Requirements</h4>
-              <p>Include the <code>Authorization: Bearer &lt;Operator-JWT&gt;</code> header in all endpoints marked with <code>[Requires Auth]</code>. Unauthenticated requests will return a <code>401 Unauthorized</code> response.</p>
+payload = {
+    <span class="tok-string">"name"</span>: <span class="tok-string">"Ghost In The Shell"</span>,
+    <span class="tok-string">"email"</span>: <span class="tok-string">"operator@qw3rty.ai"</span>,
+    <span class="tok-string">"username"</span>: <span class="tok-string">"cyberpunk_99"</span>,
+    <span class="tok-string">"password"</span>: <span class="tok-string">"your_operator_password"</span>
+}
+r = requests.post(<span class="tok-string">"https://qw3rty.ai/api/auth/register"</span>, json=payload)
+print(r.json())
+              </div>
+              <div class="code-lang-wrapper" data-lang="go">
+<span class="tok-keyword">package</span> main
+<span class="tok-keyword">import</span> (
+	<span class="tok-string">"bytes"</span>
+	<span class="tok-string">"encoding/json"</span>
+	<span class="tok-string">"net/http"</span>
+)
+<span class="tok-keyword">func</span> <span class="tok-function">main</span>() {
+	body, _ := json.Marshal(map[string]string{
+		<span class="tok-string">"name"</span>:     <span class="tok-string">"Ghost In The Shell"</span>,
+		<span class="tok-string">"email"</span>:    <span class="tok-string">"operator@qw3rty.ai"</span>,
+		<span class="tok-string">"username"</span>: <span class="tok-string">"cyberpunk_99"</span>,
+		<span class="tok-string">"password"</span>: <span class="tok-string">"your_operator_password"</span>,
+	})
+	http.Post(<span class="tok-string">"https://qw3rty.ai/api/auth/register"</span>, <span class="tok-string">"application/json"</span>, bytes.NewBuffer(body))
+}
+              </div>
             </div>
           </div>
 
-          <h3>Common Response Codes</h3>
+          <h2>2. Operator Login</h2>
+          <p>Performs user lookup, audits encryption credentials, sets session token inside a secure cookie, and checks MFA status. If MFA is active, returns a temporary challenge hash.</p>
+          <p style="margin-top: 1rem;">
+            <span class="endpoint-badge post">POST</span>
+            <span class="endpoint-path">/api/auth/login</span>
+          </p>
+
+          <h3>Request Parameters</h3>
           <div class="params-table-container">
             <table class="params-table">
               <thead>
                 <tr>
-                  <th>Code</th>
-                  <th>Status</th>
-                  <th>Definition</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><strong>200 OK</strong></td>
-                  <td>Success</td>
-                  <td>The request was processed successfully and content is delivered.</td>
-                </tr>
-                <tr>
-                  <td><strong>400 Bad Request</strong></td>
-                  <td>Client Error</td>
-                  <td>Missing headers, invalid schema properties, or failed parameter validation.</td>
-                </tr>
-                <tr>
-                  <td><strong>401 Unauthorized</strong></td>
-                  <td>Security Fault</td>
-                  <td>Operator JWT is expired, missing, or cryptographically invalid.</td>
-                </tr>
-                <tr>
-                  <td><strong>429 Too Many Requests</strong></td>
-                  <td>Rate Limit</td>
-                  <td>Request frequency limits breached. Limit ranges are key-based.</td>
-                </tr>
-                <tr>
-                  <td><strong>500 Internal Error</strong></td>
-                  <td>Server Error</td>
-                  <td>C2 database transaction fault or background agent crash.</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        <!-- SECTION 8: Auth Endpoints -->
-        <section id="api-auth" class="doc-section">
-          <h1>Auth Endpoints</h1>
-          <p>Establish cryptographic authentication tunnels by sending operator profiles. Below is the API route mapping for registration and logins.</p>
-
-          <h2>1. Operator Login</h2>
-          <p><code>POST /api/auth/login</code></p>
-          <p>Authenticates operator credentials. Returns cookie credentials or requests MFA confirmation challenge parameters if enabled.</p>
-
-          <h3>Body Parameters</h3>
-          <div class="params-table-container">
-            <table class="params-table">
-              <thead>
-                <tr>
-                  <th>Parameter</th>
+                  <th>Field</th>
                   <th>Type</th>
                   <th>Required</th>
                   <th>Description</th>
@@ -1390,101 +1366,127 @@ dns_resolver = "1.1.1.1"
                   <td><strong>identifier</strong></td>
                   <td><span class="type-badge">string</span></td>
                   <td><span class="req-badge">YES</span></td>
-                  <td>Operator email address or handle username.</td>
+                  <td>Email or Username of operator.</td>
                 </tr>
                 <tr>
                   <td><strong>password</strong></td>
                   <td><span class="type-badge">string</span></td>
                   <td><span class="req-badge">YES</span></td>
-                  <td>Operator password encryption token.</td>
+                  <td>Operator encryption key.</td>
                 </tr>
               </tbody>
             </table>
           </div>
 
-          <!-- Interactive Code Snippet Block -->
           <div class="code-block-container">
             <div class="code-block-header">
-              <div class="code-block-tabs">
-                <button class="code-tab-btn active" data-lang="curl">cURL</button>
-                <button class="code-tab-btn" data-lang="js">Node.js</button>
-                <button class="code-tab-btn" data-lang="py">Python</button>
-                <button class="code-tab-btn" data-lang="go">Go</button>
-              </div>
-              <button class="copy-btn">Copy</button>
+              <span style="font-family: var(--font-mono); font-size: 0.72rem; color: var(--cyan);">MFA REDIRECT RESPONSE SCHEMA</span>
             </div>
-            
-            <div class="code-block-content">
-              <!-- cURL -->
-              <div class="code-lang-wrapper active" data-lang="curl">
-                <span class="tok-builtin">curl</span> -X POST https://qw3rty.ai/api/auth/login \
-  -H <span class="tok-string">"Content-Type: application/json"</span> \
-  -d <span class="tok-string">'{
-    "identifier": "operator@qw3rty.ai",
-    "password": "super_secure_password_2026"
-  }'</span>
-              </div>
-              <!-- JavaScript -->
-              <div class="code-lang-wrapper" data-lang="js">
-<span class="tok-keyword">const</span> data = {
-  <span class="tok-string">"identifier"</span>: <span class="tok-string">"operator@qw3rty.ai"</span>,
-  <span class="tok-string">"password"</span>: <span class="tok-string">"super_secure_password_2026"</span>
-};
+            <pre class="code-block-content" style="color: #a78bfa;">{
+  "mfaRequired": true,
+  "tempToken": "eyJhbGciOiJIUzI1NiIsIn...",
+  "methods": ["totp", "email"]
+}</pre>
+          </div>
+        </section>
 
-<span class="tok-builtin">fetch</span>(<span class="tok-string">'https://qw3rty.ai/api/auth/login'</span>, {
-  <span class="tok-string">method</span>: <span class="tok-string">'POST'</span>,
-  <span class="tok-string">headers</span>: { <span class="tok-string">'Content-Type'</span>: <span class="tok-string">'application/json'</span> },
-  <span class="tok-string">body</span>: JSON.<span class="tok-function">stringify</span>(data)
-})
-.<span class="tok-function">then</span>(res =&gt; res.<span class="tok-function">json</span>())
-.<span class="tok-function">then</span>(json =&gt; console.<span class="tok-function">log</span>(json));
-              </div>
-              <!-- Python -->
-              <div class="code-lang-wrapper" data-lang="py">
-<span class="tok-keyword">import</span> requests
+        <!-- SECTION 4: Multi-Factor Auth -->
+        <section id="api-mfa" class="doc-section">
+          <h1>Multi-Factor Auth (MFA)</h1>
+          <p>Endpoints to request multi-factor activation keys, confirm device bindings, and verify challenge OTP hashes.</p>
 
-payload = {
-    <span class="tok-string">"identifier"</span>: <span class="tok-string">"operator@qw3rty.ai"</span>,
-    <span class="tok-string">"password"</span>: <span class="tok-string">"super_secure_password_2026"</span>
-}
+          <h2>1. Request MFA Setup</h2>
+          <p>Starts MFA enrollment. Generates a TOTP key and outputs a QR code payload matching Google/Microsoft authenticator parameters.</p>
+          <p style="margin-top: 1rem;">
+            <span class="endpoint-badge post">POST</span>
+            <span class="endpoint-path">/api/auth/mfa/setup</span>
+            <span style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--purple);">[Requires JWT Token]</span>
+          </p>
 
-response = requests.post(
-    <span class="tok-string">"https://qw3rty.ai/api/auth/login"</span>,
-    json=payload
-)
-print(response.json())
-              </div>
-              <!-- Go -->
-              <div class="code-lang-wrapper" data-lang="go">
-<span class="tok-keyword">package</span> main
+          <h2>2. Confirm MFA Device</h2>
+          <p>Validates the TOTP secret generated by setup with a 6-digit challenge code to establish persistent MFA verification.</p>
+          <p style="margin-top: 1rem;">
+            <span class="endpoint-badge post">POST</span>
+            <span class="endpoint-path">/api/auth/mfa/confirm</span>
+            <span style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--purple);">[Requires JWT Token]</span>
+          </p>
 
-<span class="tok-keyword">import</span> (
-	<span class="tok-string">"bytes"</span>
-	<span class="tok-string">"encoding/json"</span>
-	<span class="tok-string">"net/http"</span>
-)
+          <h3>Request Parameters</h3>
+          <div class="params-table-container">
+            <table class="params-table">
+              <thead>
+                <tr>
+                  <th>Field</th>
+                  <th>Type</th>
+                  <th>Required</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>code</strong></td>
+                  <td><span class="type-badge">string</span></td>
+                  <td><span class="req-badge">YES</span></td>
+                  <td>6-digit numeric token generated by the authenticator app.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
 
-<span class="tok-keyword">func</span> <span class="tok-function">main</span>() {
-	url := <span class="tok-string">"https://qw3rty.ai/api/auth/login"</span>
-	payload, _ := json.Marshal(map[string]string{
-		<span class="tok-string">"identifier"</span>: <span class="tok-string">"operator@qw3rty.ai"</span>,
-		<span class="tok-string">"password"</span>:   <span class="tok-string">"super_secure_password_2026"</span>,
-	})
+          <h2>3. Verify Login MFA</h2>
+          <p>Submits the 6-digit OTP code alongside the temporary challenge token from the login endpoint to obtain the active JWT session cookie.</p>
+          <p style="margin-top: 1rem;">
+            <span class="endpoint-badge post">POST</span>
+            <span class="endpoint-path">/api/auth/mfa/verify</span>
+          </p>
+        </section>
 
-	http.Post(url, <span class="tok-string">"application/json"</span>, bytes.NewBuffer(payload))
-}
-              </div>
+        <!-- SECTION 5: Key Recovery & Reversion -->
+        <section id="api-recovery" class="doc-section">
+          <h1>Key Recovery & Reversion</h1>
+          <p>Integrate emergency operations to recover lost credentials or reverse compromised profile state variables.</p>
+
+          <h2>1. Request Password Recovery</h2>
+          <p>Generates a cryptographically strong, single-use recovery token sent via email for password resets.</p>
+          <p style="margin-top: 1rem;">
+            <span class="endpoint-badge post">POST</span>
+            <span class="endpoint-path">/api/auth/recovery/request</span>
+          </p>
+
+          <h2>2. Reset Password</h2>
+          <p>Consumes the recovery token to update user credentials.</p>
+          <p style="margin-top: 1rem;">
+            <span class="endpoint-badge post">POST</span>
+            <span class="endpoint-path">/api/auth/recovery/reset</span>
+          </p>
+
+          <h2>3. Emergency Email Reversion</h2>
+          <p>In case an attacker gains access to an operator profile and updates the email variable (effectively locking out the operator), qw3rty.ai generates an emergency reversion token sent to the <em>original</em> email. Consuming this token reverts the email change and places the account in locked stasis.</p>
+          <p style="margin-top: 1rem;">
+            <span class="endpoint-badge post">POST</span>
+            <span class="endpoint-path">/api/auth/email/revert</span>
+          </p>
+
+          <div class="callout warning">
+            <div class="callout-icon">⚠️</div>
+            <div class="callout-content">
+              <h4>Reversion Side-Effects</h4>
+              <p>Reverting the email through this pipeline automatically terminates all current active user sessions, destroys outstanding API keys, and locks the operator profile from further access. Release requires direct server admin override.</p>
             </div>
           </div>
         </section>
 
-        <!-- SECTION 9: Profile Retrieval -->
+        <!-- SECTION 6: Profile Retrieval -->
         <section id="api-profile" class="doc-section">
           <h1>Profile Retrieval</h1>
-          <p><code>GET /api/auth/profile</code> <span style="font-family:var(--font-mono); font-size:0.75rem; color:var(--purple);">[Requires Auth]</span></p>
-          <p>Extracts token claims from the secure cookie sessions or Authorization bearer header. Returns full profile metadata for the authenticated operator.</p>
+          <p>Extracts details of the currently authenticated operator node session.</p>
+          <p style="margin-top: 1rem;">
+            <span class="endpoint-badge get">GET</span>
+            <span class="endpoint-path">/api/auth/profile</span>
+            <span style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--purple);">[Requires JWT Token]</span>
+          </p>
 
-          <!-- Interactive Code Snippet Block -->
+          <!-- Interactive Code Snippets -->
           <div class="code-block-container">
             <div class="code-block-header">
               <div class="code-block-tabs">
@@ -1497,12 +1499,10 @@ print(response.json())
             </div>
             
             <div class="code-block-content">
-              <!-- cURL -->
               <div class="code-lang-wrapper active" data-lang="curl">
                 <span class="tok-builtin">curl</span> -X GET https://qw3rty.ai/api/auth/profile \
   -H <span class="tok-string">"Authorization: Bearer eyJhbGciOiJIUzI1NiIsIn..."</span>
               </div>
-              <!-- JavaScript -->
               <div class="code-lang-wrapper" data-lang="js">
 <span class="tok-builtin">fetch</span>(<span class="tok-string">'https://qw3rty.ai/api/auth/profile'</span>, {
   <span class="tok-string">method</span>: <span class="tok-string">'GET'</span>,
@@ -1513,43 +1513,34 @@ print(response.json())
 .<span class="tok-function">then</span>(res =&gt; res.<span class="tok-function">json</span>())
 .<span class="tok-function">then</span>(json =&gt; console.<span class="tok-function">log</span>(json));
               </div>
-              <!-- Python -->
               <div class="code-lang-wrapper" data-lang="py">
 <span class="tok-keyword">import</span> requests
 
 headers = {
     <span class="tok-string">"Authorization"</span>: <span class="tok-string">"Bearer eyJhbGciOiJIUzI1NiIsIn..."</span>
 }
-
-response = requests.get(
-    <span class="tok-string">"https://qw3rty.ai/api/auth/profile"</span>,
-    headers=headers
-)
-print(response.json())
+r = requests.get(<span class="tok-string">"https://qw3rty.ai/api/auth/profile"</span>, headers=headers)
+print(r.json())
               </div>
-              <!-- Go -->
               <div class="code-lang-wrapper" data-lang="go">
 <span class="tok-keyword">package</span> main
-
 <span class="tok-keyword">import</span> (
 	<span class="tok-string">"net/http"</span>
 )
-
 <span class="tok-keyword">func</span> <span class="tok-function">main</span>() {
 	client := &amp;http.Client{}
 	req, _ := http.NewRequest(<span class="tok-string">"GET"</span>, <span class="tok-string">"https://qw3rty.ai/api/auth/profile"</span>, nil)
 	req.Header.Set(<span class="tok-string">"Authorization"</span>, <span class="tok-string">"Bearer eyJhbGciOiJIUzI1NiIsIn..."</span>)
-	
 	client.Do(req)
 }
               </div>
             </div>
           </div>
 
-          <h3>Sample JSON Response</h3>
-          <div class="code-block-container" style="border-color: var(--border);">
+          <h3>Success Response Payload</h3>
+          <div class="code-block-container" style="border-color: var(--border-accent);">
             <div class="code-block-header">
-              <span style="font-family: var(--font-mono); font-size: 0.7rem; color: var(--cyan);">RESPONSE (200 OK)</span>
+              <span style="font-family: var(--font-mono); font-size: 0.72rem; color: var(--cyan);">RESPONSE (200 OK)</span>
             </div>
             <pre class="code-block-content" style="color: #4ade80;">{
   "id": "e229c1b3-4f9e-4b2a-89a0-0ee3a8934509",
@@ -1563,47 +1554,327 @@ print(response.json())
           </div>
         </section>
 
-        <!-- SECTION 10: Active Reconnaissance -->
-        <section id="recon-module" class="doc-section">
-          <h1>Active Reconnaissance</h1>
-          <p>The Active Recon module utilizes advanced network probes to inspect assets in the specified IP ranges. Unlike conventional scanners, the AI agent dynamically shifts scanning profiles depending on network feedback.</p>
+        <!-- SECTION 7: Core Database Schema -->
+        <section id="db-schema" class="doc-section">
+          <h1>Core Database Tables</h1>
+          <p>Integrators can query or write directly to the underlying PostgreSQL relational tables. Below are schemas of the core security tables used to coordinate audits.</p>
 
-          <h3>Active Recon Workflows</h3>
-          <ul>
-            <li style="margin-left: 1.5rem; margin-bottom: 0.5rem; color: var(--text-secondary);">
-              <strong>Port Discovery:</strong> The agent audits target TCP ports dynamically. If firewall blockings are detected, the packet sending rate scales back.
-            </li>
-            <li style="margin-left: 1.5rem; margin-bottom: 0.5rem; color: var(--text-secondary);">
-              <strong>Fingerprinting & Metadata Extraction:</strong> Service headers are inspected and parsed to match running versions (e.g. Apache, SSH, Express) against local databases.
-            </li>
-            <li style="margin-left: 1.5rem; margin-bottom: 0.5rem; color: var(--text-secondary);">
-              <strong>Subdomain Enumeration:</strong> Combines wordlist attacks with passive search index mappings to reconstruct external web domains.
-            </li>
-          </ul>
+          <h3>1. Targets Table (<code>targets</code>)</h3>
+          <p>Specifies target networks, domains, or subnet scopes registered by organizations.</p>
+          <div class="params-table-container">
+            <table class="params-table">
+              <thead>
+                <tr>
+                  <th>Column Name</th>
+                  <th>Data Type</th>
+                  <th>Constraints</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>id</strong></td>
+                  <td><span class="type-badge">uuid</span></td>
+                  <td>PRIMARY KEY, DEFAULT gen_random_uuid()</td>
+                  <td>Unique target identifier.</td>
+                </tr>
+                <tr>
+                  <td><strong>org_id</strong></td>
+                  <td><span class="type-badge">uuid</span></td>
+                  <td>FOREIGN KEY REFERENCES organizations(id)</td>
+                  <td>Owner organization scope.</td>
+                </tr>
+                <tr>
+                  <td><strong>name</strong></td>
+                  <td><span class="type-badge">varchar(255)</span></td>
+                  <td>NOT NULL</td>
+                  <td>Descriptive name (e.g. "Primary Web Server").</td>
+                </tr>
+                <tr>
+                  <td><strong>scope_definition</strong></td>
+                  <td><span class="type-badge">jsonb</span></td>
+                  <td>NOT NULL</td>
+                  <td>Contains CIDR arrays, IP lists, or domain strings.</td>
+                </tr>
+                <tr>
+                  <td><strong>created_at</strong></td>
+                  <td><span class="type-badge">timestamp</span></td>
+                  <td>DEFAULT now()</td>
+                  <td>Creation timestamp.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
 
-          <div class="callout warning">
-            <div class="callout-icon">⚠️</div>
-            <div class="callout-content">
-              <h4>Authorization Restrictions</h4>
-              <p>Active Recon launches network packets to discover ports. Ensure you have absolute legal authority to scan the requested target addresses, or utilize our mock playground below for tests.</p>
-            </div>
+          <h3>2. Scans Table (<code>scans</code>)</h3>
+          <p>Coordinates active audit scans, recording timing parameters, target maps, and status signals.</p>
+          <div class="params-table-container">
+            <table class="params-table">
+              <thead>
+                <tr>
+                  <th>Column Name</th>
+                  <th>Data Type</th>
+                  <th>Constraints</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>id</strong></td>
+                  <td><span class="type-badge">uuid</span></td>
+                  <td>PRIMARY KEY</td>
+                  <td>Unique audit session ID.</td>
+                </tr>
+                <tr>
+                  <td><strong>target_id</strong></td>
+                  <td><span class="type-badge">uuid</span></td>
+                  <td>FOREIGN KEY REFERENCES targets(id)</td>
+                  <td>Audited target source.</td>
+                </tr>
+                <tr>
+                  <td><strong>status</strong></td>
+                  <td><span class="type-badge">varchar(50)</span></td>
+                  <td>CHECK (status IN ('queued', 'running', 'paused', 'completed', 'failed'))</td>
+                  <td>Operational scan status value.</td>
+                </tr>
+                <tr>
+                  <td><strong>risk_score</strong></td>
+                  <td><span class="type-badge">numeric(4,2)</span></td>
+                  <td>DEFAULT 0.00</td>
+                  <td>Aggregated target severity score (0.00 - 10.00).</td>
+                </tr>
+                <tr>
+                  <td><strong>vulnerability_summary</strong></td>
+                  <td><span class="type-badge">jsonb</span></td>
+                  <td>DEFAULT '{}'::jsonb</td>
+                  <td>Summary counts of discovered critical, high, medium, and low risks.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>3. Vulnerabilities Table (<code>vulnerabilities</code>)</h3>
+          <p>Persistent storage for vulnerability disclosures mapped during active scans.</p>
+          <div class="params-table-container">
+            <table class="params-table">
+              <thead>
+                <tr>
+                  <th>Column Name</th>
+                  <th>Data Type</th>
+                  <th>Constraints</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>id</strong></td>
+                  <td><span class="type-badge">uuid</span></td>
+                  <td>PRIMARY KEY</td>
+                  <td>Vulnerability record identifier.</td>
+                </tr>
+                <tr>
+                  <td><strong>scan_id</strong></td>
+                  <td><span class="type-badge">uuid</span></td>
+                  <td>FOREIGN KEY REFERENCES scans(id)</td>
+                  <td>Associated scan trigger.</td>
+                </tr>
+                <tr>
+                  <td><strong>cve_id</strong></td>
+                  <td><span class="type-badge">varchar(50)</span></td>
+                  <td>NULLABLE</td>
+                  <td>Reference to global CVE databases (e.g. "CVE-2026-1049").</td>
+                </tr>
+                <tr>
+                  <td><strong>severity</strong></td>
+                  <td><span class="type-badge">varchar(20)</span></td>
+                  <td>NOT NULL</td>
+                  <td>Classification: Critical, High, Medium, Low, Info.</td>
+                </tr>
+                <tr>
+                  <td><strong>cvss_score</strong></td>
+                  <td><span class="type-badge">numeric(3,1)</span></td>
+                  <td>CHECK (cvss_score BETWEEN 0.0 AND 10.0)</td>
+                  <td>Common Vulnerability Scoring System weight.</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </section>
 
-        <!-- SECTION 11: Infiltration & Exploits -->
-        <section id="infiltration-module" class="doc-section">
-          <h1>Infiltration & Exploits</h1>
-          <p>When the agent autonomy level is set to <code>3</code> (Exploitation) in <code>qw3rty.toml</code>, the agent attempts safe infiltration procedures on discovered vulnerabilities.</p>
-          
-          <h3>Exploit Verification Tunnels</h3>
-          <p>When a vulnerability matches a verified CVE proof-of-concept, the agent executes the vector payload. If successful, the agent creates a secure reverse TCP shell that tunnels back to the C2 server, presenting the terminal handle on the operator dashboard. This checks vulnerability feasibility without modifying system core files.</p>
+        <!-- SECTION 8: Threat Intelligence -->
+        <section id="threat-intel" class="doc-section">
+          <h1>Threat Intelligence Maps</h1>
+          <p>qw3rty.ai pulls and updates threat intelligence matrices locally, matching vulnerabilities dynamically against verified vulnerability metrics.</p>
 
-          <p>Deploy custom script vectors or manually override autonomy limits using the <code>--force</code> parameter in the CLI client.</p>
+          <h3>1. CISA Known Exploited Vulnerabilities (<code>cisa_kev</code>)</h3>
+          <p>Active agents prioritize security vectors present in CISA's KEV catalog, indicating high probability of malicious exploitation in the wild.</p>
+          <div class="params-table-container">
+            <table class="params-table">
+              <thead>
+                <tr>
+                  <th>Column</th>
+                  <th>Type</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>cve_id</strong></td>
+                  <td><span class="type-badge">varchar(50)</span> PRIMARY KEY</td>
+                  <td>Vulnerability registry number.</td>
+                </tr>
+                <tr>
+                  <td><strong>vendor_project</strong></td>
+                  <td><span class="type-badge">varchar(255)</span></td>
+                  <td>Impacted vendor environment name.</td>
+                </tr>
+                <tr>
+                  <td><strong>product</strong></td>
+                  <td><span class="type-badge">varchar(255)</span></td>
+                  <td>Vulnerable application or asset definition.</td>
+                </tr>
+                <tr>
+                  <td><strong>required_action</strong></td>
+                  <td><span class="type-badge">text</span></td>
+                  <td>Remediation directive ordered by CISA.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>2. EPSS Threat Metrics (<code>threat_intel_epss</code>)</h3>
+          <p>Stores the Exploit Prediction Scoring System parameters, showing statistical probability metrics of CVE exploits.</p>
+          <div class="params-table-container">
+            <table class="params-table">
+              <thead>
+                <tr>
+                  <th>Column</th>
+                  <th>Type</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>cve_id</strong></td>
+                  <td><span class="type-badge">varchar(50)</span> PRIMARY KEY</td>
+                  <td>CVE reference key.</td>
+                </tr>
+                <tr>
+                  <td><strong>score</strong></td>
+                  <td><span class="type-badge">numeric(5,4)</span></td>
+                  <td>Probability of exploitation (0.0000 - 1.0000).</td>
+                </tr>
+                <tr>
+                  <td><strong>percentile</strong></td>
+                  <td><span class="type-badge">numeric(5,4)</span></td>
+                  <td>Rank compared to all other CVE threat scores.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </section>
 
-        <!-- SECTION 12: Interactive Sandbox -->
+        <!-- SECTION 9: Webhook Delivery -->
+        <section id="telemetry-webhooks" class="doc-section">
+          <h1>Webhook Delivery</h1>
+          <p>Operators can configure webhook URLs to dispatch alert notifications. The system serializes webhook events using standard structures.</p>
+
+          <h3>Webhook Config Scheme (<code>webhook_configs</code>)</h3>
+          <p>Stores configuration properties for webhook endpoints. Alerts trigger on scan status events or vulnerability findings.</p>
+          
+          <div class="params-table-container">
+            <table class="params-table">
+              <thead>
+                <tr>
+                  <th>Column</th>
+                  <th>Type</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>url</strong></td>
+                  <td><span class="type-badge">text</span></td>
+                  <td>The target URL to transmit payloads via HTTP POST.</td>
+                </tr>
+                <tr>
+                  <td><strong>secret_token</strong></td>
+                  <td><span class="type-badge">text</span></td>
+                  <td>Cryptographic salt to sign webhook headers (<code>X-qw3rty-Signature-256</code>).</td>
+                </tr>
+                <tr>
+                  <td><strong>event_types</strong></td>
+                  <td><span class="type-badge">varchar(50)[]</span></td>
+                  <td>Array of trigger categories (e.g. <code>['scan.completed', 'vuln.critical']</code>).</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>Signature Verification Header</h3>
+          <p>Payload transmissions contain a SHA256 HMAC header generated using the request body and the target's <code>secret_token</code>. Verify payloads securely before digesting data:</p>
+
+          <div class="code-block-container" style="border-color: var(--border-color);">
+            <div class="code-block-header">
+              <span style="font-family: var(--font-mono); font-size: 0.72rem; color: var(--cyan);">WEBHOOK PAYLOAD SPECIFICATION</span>
+            </div>
+            <pre class="code-block-content" style="color: var(--text-secondary); line-height: 1.4; font-size: 0.78rem;">
+POST /your-receiver-endpoint HTTP/1.1
+Host: yourserver.com
+Content-Type: application/json
+<strong>X-qw3rty-Signature-256:</strong> sha256=d3b07384d113edec49eaa6238ad5ff00...
+
+{
+  "event": "vuln.critical",
+  "timestamp": "2026-06-25T04:22:52Z",
+  "data": {
+    "cve_id": "CVE-2026-1049",
+    "cvss_score": 9.8,
+    "description": "Multi-Factor Authentication session bypass in auth logic."
+  }
+}</pre>
+          </div>
+        </section>
+
+        <!-- SECTION 10: Compliance Mapping -->
+        <section id="telemetry-compliance" class="doc-section">
+          <h1>Compliance Mapping</h1>
+          <p>Discovered vulnerabilities map to regulatory control standards in the <code>compliance_mappings</code> database index. This helps speed up mitigation reporting for system auditing reviews.</p>
+
+          <h3>Compliance Matrix (<code>compliance_mappings</code>)</h3>
+          <div class="params-table-container">
+            <table class="params-table">
+              <thead>
+                <tr>
+                  <th>Field Column</th>
+                  <th>Type</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>cve_id</strong></td>
+                  <td><span class="type-badge">varchar(50)</span></td>
+                  <td>Reference to vulnerabilities profile.</td>
+                </tr>
+                <tr>
+                  <td><strong>standard</strong></td>
+                  <td><span class="type-badge">varchar(50)</span></td>
+                  <td>Regulatory framework name (e.g. "SOC2", "PCI-DSS", "ISO27001").</td>
+                </tr>
+                <tr>
+                  <td><strong>control_id</strong></td>
+                  <td><span class="type-badge">varchar(100)</span></td>
+                  <td>Control reference number (e.g. "CC6.1", "A.12.6.1").</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- SECTION 11: Interactive Sandbox -->
         <section id="sandbox" class="doc-section">
-          <h1>Interactive Sandbox</h1>
+          <h1>Interactive Terminal</h1>
           <p>Test the terminal client capabilities directly within this page. Type commands in the terminal window below to simulate connection tunnels, network reconnaissance, and mock exploit payloads.</p>
 
           <div class="terminal-container">
@@ -1631,7 +1902,7 @@ Type <span class="term-success">'help'</span> to review available command vector
           </div>
         </section>
 
-        <!-- Helpful Rating Widget -->
+        <!-- Rating Widget -->
         <div class="rating-container">
           <div class="rating-title">Was this page helpful?</div>
           <div class="rating-options">
@@ -1648,16 +1919,15 @@ Type <span class="term-success">'help'</span> to review available command vector
       <div class="toc-title">On this page</div>
       <ul class="toc-menu">
         <li><a href="#introduction" class="toc-link active">Introduction</a></li>
-        <li><a href="#architecture" class="toc-link">Core Architecture</a></li>
-        <li><a href="#installation" class="toc-link">Installation</a></li>
-        <li><a href="#authentication" class="toc-link">Authentication Setup</a></li>
-        <li><a href="#cli-reference" class="toc-link">CLI Command Reference</a></li>
-        <li><a href="#configuration" class="toc-link">Configuration (qw3rty.toml)</a></li>
-        <li><a href="#api-specifications" class="toc-link">API Specifications</a></li>
-        <li><a href="#api-auth" class="toc-link">Auth Endpoints</a></li>
+        <li><a href="#architecture" class="toc-link">System Topology</a></li>
+        <li><a href="#api-registration" class="toc-link">Registration & Login</a></li>
+        <li><a href="#api-mfa" class="toc-link">Multi-Factor Auth (MFA)</a></li>
+        <li><a href="#api-recovery" class="toc-link">Key Recovery & Reversion</a></li>
         <li><a href="#api-profile" class="toc-link">Profile Retrieval</a></li>
-        <li><a href="#recon-module" class="toc-link">Active Reconnaissance</a></li>
-        <li><a href="#infiltration-module" class="toc-link">Infiltration & Exploits</a></li>
+        <li><a href="#db-schema" class="toc-link">Core Database Tables</a></li>
+        <li><a href="#threat-intel" class="toc-link">Threat Intelligence Maps</a></li>
+        <li><a href="#telemetry-webhooks" class="toc-link">Webhook Delivery</a></li>
+        <li><a href="#telemetry-compliance" class="toc-link">Compliance Mapping</a></li>
         <li><a href="#sandbox" class="toc-link">Interactive Sandbox</a></li>
       </ul>
     </aside>
@@ -1667,45 +1937,45 @@ Type <span class="term-success">'help'</span> to review available command vector
   <div class="search-modal-backdrop" id="searchModalBackdrop">
     <div class="search-modal">
       <div class="search-input-wrapper">
-        <svg class="search-icon-svg" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <svg class="search-icon-svg" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
         <input type="text" class="search-input" id="searchInput" placeholder="Search documentation..." autocomplete="off" />
       </div>
       <ul class="search-results" id="searchResults">
         <!-- populated dynamically -->
       </ul>
       <div class="search-footer">
-        <div class="search-footer-tip"><span class="search-footer-key">↑↓</span> Navigate</div>
-        <div class="search-footer-tip"><span class="search-footer-key">Enter</span> Select</div>
-        <div class="search-footer-tip"><span class="search-footer-key">Esc</span> Close</div>
+        <div class="search-footer-tip"><span class="search-shortcut-key">↑↓</span> Navigate</div>
+        <div class="search-footer-tip"><span class="search-shortcut-key">Enter</span> Select</div>
+        <div class="search-footer-tip"><span class="search-shortcut-key">Esc</span> Close</div>
       </div>
     </div>
   </div>
 
   <!-- Page Footer -->
   <footer class="footer">
-    <div style="margin-bottom: 0.5rem;">qw3rty.ai // Autonomous Offensive Security Hub</div>
+    <div style="margin-bottom: 0.5rem; font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.1em; color: var(--text-secondary);">QW3RTY.AI // AUTONOMOUS OPERATOR CONSOLE</div>
     <div>&copy; 2026 qw3rty.ai. All rights reserved. Secure your nodes.</div>
   </footer>
 </div>
 
 <script>
-  // Search Database
+  // Search Index Database
   const searchIndex = [
-    { title: "Introduction", path: "#introduction", category: "Welcome", desc: "Decentralized autonomous offensive security platform overview." },
-    { title: "Core Architecture", path: "#architecture", category: "Welcome", desc: "Topological system relationships between Operators, C2, and AI agents." },
-    { title: "Installation", path: "#installation", category: "Getting Started", desc: "Fetch terminal packages for macOS, Linux, and Windows." },
-    { title: "Authentication Setup", path: "#authentication", category: "Getting Started", desc: "Token authentication credentials and config folders setup." },
-    { title: "CLI Command Reference", path: "#cli-reference", category: "Agent CLI", desc: "Syntax mapping for scan, agents, exploit, and report vectors." },
-    { title: "Configuration (qw3rty.toml)", path: "#configuration", category: "Agent CLI", desc: "Customizing autonomy metrics, proxy routes, and socket timers." },
-    { title: "API Specifications", path: "#api-specifications", category: "Offensive API", desc: "Response envelopes, payload types, and REST routing mappings." },
-    { title: "Auth Endpoints", path: "#api-auth", category: "Offensive API", desc: "User registry and password validation POST credentials." },
-    { title: "Profile Retrieval", path: "#api-profile", category: "Offensive API", desc: "Session token verification GET endpoints." },
-    { title: "Active Reconnaissance", path: "#recon-module", category: "Security Modules", desc: "Vulnerability CVE correlation, port audits, and subdomains maps." },
-    { title: "Infiltration & Exploits", path: "#infiltration-module", category: "Security Modules", desc: "Reverse TCP exploit payloads execution sequences." },
-    { title: "Interactive Sandbox", path: "#sandbox", category: "Playground", desc: "Try running terminal command parameters." }
+    { title: "Introduction", path: "#introduction", category: "Welcome", desc: "qw3rty.ai system overview, design philosophy, and integration scope." },
+    { title: "System Topology", path: "#architecture", category: "Welcome", desc: "Topological system flow mapping Operators, REST C2 Core, and databases." },
+    { title: "Operator Registration", path: "#api-registration", category: "Auth API", desc: "POST /api/auth/register - Register new operator profiles with strength filters." },
+    { title: "Operator Login", path: "#api-registration", category: "Auth API", desc: "POST /api/auth/login - Initiate operator sessions and check MFA challenge paths." },
+    { title: "Multi-Factor Authentication (MFA)", path: "#api-mfa", category: "Auth API", desc: "TOTP setup, confirm bindings, and verify login codes." },
+    { title: "Key Recovery & Reversion", path: "#api-recovery", category: "Auth API", desc: "Emergency email reversion, lockouts, and recovery requests." },
+    { title: "Profile Retrieval", path: "#api-profile", category: "Auth API", desc: "GET /api/auth/profile - Retrieve details of the current operator session." },
+    { title: "Core Database Schema", path: "#db-schema", category: "Database", desc: "PostgreSQL schemas for targets, scans, and vulnerabilities." },
+    { title: "Threat Intelligence Maps", path: "#threat-intel", category: "Threat Intel", desc: "Querying CISA KEV and EPSS vulnerability exploit predictions." },
+    { title: "Webhook Delivery", path: "#telemetry-webhooks", category: "Telemetry", desc: "Signature headers and POST event payloads configuration." },
+    { title: "Compliance Mapping", path: "#telemetry-compliance", category: "Telemetry", desc: "Mapping discovered CVEs to SOC2, PCI-DSS, and ISO27001 controls." },
+    { title: "Interactive Sandbox", path: "#sandbox", category: "Playground", desc: "Live terminal simulator playground." }
   ];
 
-  // Mobile Menu Toggle
+  // Mobile Menu Drawer Toggle
   const menuToggle = document.getElementById('menuToggle');
   const sidebarMenu = document.getElementById('sidebarMenu');
   
@@ -1713,18 +1983,16 @@ Type <span class="term-success">'help'</span> to review available command vector
     sidebarMenu.classList.toggle('open');
   });
 
-  // Global Language Switcher Logic
+  // Global Multi-Language Switcher
   const tabButtons = document.querySelectorAll('.code-tab-btn');
   tabButtons.forEach(btn => {
     btn.addEventListener('click', () => {
       const selectedLang = btn.getAttribute('data-lang');
       
-      // Update all language snippets globally
       document.querySelectorAll('.code-block-container').forEach(block => {
         const tabs = block.querySelectorAll('.code-tab-btn');
         const wrappers = block.querySelectorAll('.code-lang-wrapper');
         
-        // Find if this block contains the selected language
         let tabToActivate = null;
         let wrapperToActivate = null;
         
@@ -1746,7 +2014,7 @@ Type <span class="term-success">'help'</span> to review available command vector
           tabToActivate.classList.add('active');
           wrapperToActivate.classList.add('active');
         } else {
-          // Fallback if target language doesn't exist in block
+          // Fallback
           const firstTab = tabs[0];
           const firstWrapper = wrappers[0];
           if (firstTab && firstWrapper) {
@@ -1756,19 +2024,18 @@ Type <span class="term-success">'help'</span> to review available command vector
         }
       });
 
-      // Keep user choice in localStorage
       localStorage.setItem('preferred_docs_lang', selectedLang);
     });
   });
 
-  // Apply stored language on load
+  // Apply stored language choice on page load
   const cachedLang = localStorage.getItem('preferred_docs_lang');
   if (cachedLang) {
     const triggerBtn = document.querySelector(`.code-tab-btn[data-lang="${cachedLang}"]`);
     if (triggerBtn) triggerBtn.click();
   }
 
-  // Copy to Clipboard Logic
+  // Clipboard Copier
   const copyBtns = document.querySelectorAll('.copy-btn');
   copyBtns.forEach(btn => {
     btn.addEventListener('click', () => {
@@ -1778,7 +2045,6 @@ Type <span class="term-success">'help'</span> to review available command vector
       if (targetId) {
         textToCopy = document.querySelector(targetId).textContent;
       } else {
-        // Copy active visible code inside code block container
         const container = btn.closest('.code-block-container');
         const activeWrapper = container.querySelector('.code-lang-wrapper.active');
         textToCopy = activeWrapper ? activeWrapper.innerText : container.querySelector('pre').innerText;
@@ -1822,7 +2088,7 @@ Type <span class="term-success">'help'</span> to review available command vector
     if (e.target === searchModalBackdrop) closeSearchModal();
   });
 
-  // Hotkey Trigger
+  // Hotkey Bindings
   window.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
       e.preventDefault();
@@ -1909,7 +2175,6 @@ Type <span class="term-success">'help'</span> to review available command vector
   function highlightTarget(targetHash) {
     const element = document.querySelector(targetHash);
     if (element) {
-      // Small visual flash to indicate targeted text
       element.classList.add('search-highlight-target');
       setTimeout(() => {
         element.classList.remove('search-highlight-target');
@@ -1917,7 +2182,7 @@ Type <span class="term-success">'help'</span> to review available command vector
     }
   }
 
-  // Scrollspy & Right TOC Active highlighting
+  // Scrollspy & Left/Right TOC Link Sync
   const sections = document.querySelectorAll('.doc-section');
   const tocLinks = document.querySelectorAll('.toc-link');
   const sidebarLinks = document.querySelectorAll('.sidebar-link');
@@ -1925,7 +2190,7 @@ Type <span class="term-success">'help'</span> to review available command vector
   const observerOptions = {
     root: document.getElementById('contentContainer'),
     rootMargin: '0px 0px -40% 0px',
-    threshold: 0.1
+    threshold: 0.05
   };
 
   const observer = new IntersectionObserver((entries) => {
@@ -1933,7 +2198,6 @@ Type <span class="term-success">'help'</span> to review available command vector
       if (entry.isIntersecting) {
         const id = entry.target.getAttribute('id');
         
-        // TOC highlight
         tocLinks.forEach(link => {
           if (link.getAttribute('href') === `#${id}`) {
             link.classList.add('active');
@@ -1942,7 +2206,6 @@ Type <span class="term-success">'help'</span> to review available command vector
           }
         });
 
-        // Sidebar highlight
         sidebarLinks.forEach(link => {
           if (link.getAttribute('href') === `#${id}`) {
             link.classList.add('active');
@@ -1956,22 +2219,15 @@ Type <span class="term-success">'help'</span> to review available command vector
 
   sections.forEach(section => observer.observe(section));
 
-  // Sidebar link scroll overrides (for mobile smooth transitions)
   document.querySelectorAll('.sidebar-link, .toc-link').forEach(link => {
     link.addEventListener('click', (e) => {
-      // Close mobile sidebar menu if open
       sidebarMenu.classList.remove('open');
-      
       const targetId = link.getAttribute('href');
-      const targetElement = document.querySelector(targetId);
-      if (targetElement) {
-        // Trigger flash highlight
-        highlightTarget(targetId);
-      }
+      highlightTarget(targetId);
     });
   });
 
-  // Interactive Sandbox Simulator Logic
+  // Interactive CLI Sandbox Script
   const terminalInput = document.getElementById('terminalInput');
   const terminalHistory = document.getElementById('terminalHistory');
   const terminalBody = document.getElementById('terminalBody');
@@ -1979,11 +2235,10 @@ Type <span class="term-success">'help'</span> to review available command vector
   const commands = {
     help: () => {
       return `
-<span class="term-heading">AVAILABLE INSTRUCTION VECTORS:</span>
+<span class="term-heading">AVAILABLE DIAGNOSTIC VECTORS:</span>
   <span class="term-success">help</span>                 Display instruction commands mapping
-  <span class="term-success">scan --target &lt;ip&gt;</span>     Deploy active recon processes on host
-  <span class="term-success">agents list</span>           Verify status of network audit agents
-  <span class="term-success">exploit --force</span>       Deploy simulated proof-of-concept shell tunnel
+  <span class="term-success">scan --target &lt;ip&gt;</span>     Simulate target vulnerability scan job
+  <span class="term-success">db status</span>             Report RLS connection metrics
   <span class="term-success">clear</span>                 Reset console outputs
 `;
     },
@@ -1991,17 +2246,15 @@ Type <span class="term-success">'help'</span> to review available command vector
       terminalHistory.innerHTML = '';
       return '';
     },
-    'agents list': () => {
+    'db status': () => {
       return `
-[+] ACTIVE SYSTEM DELEGATIONS:
-  <span class="term-heading">AGENT ID</span>         <span class="term-heading">ROLE</span>          <span class="term-heading">STATUS</span>      <span class="term-heading">ENDPOINT NODE</span>
-  agent-09-recon   reconnaissance  <span class="term-success">ACTIVE</span>      c2.us-east.qw3rty.ai
-  agent-12-infil   infiltration    <span class="term-info">STAGED</span>      c2.eu-west.qw3rty.ai
-  agent-15-explt   payload-deploy  <span class="term-comment">IDLE</span>        c2.ap-south.qw3rty.ai
+[+] POSTGRESQL CONNECTIVITY REPORT:
+  Host node:            localhost:5432
+  Active database:      qw3rty_prod
+  Operator role:        operator_auditor
+  RLS Policy status:    <span class="term-success">ENFORCED (100% ISOLATION)</span>
+  Active scan threads:  0
 `;
-    },
-    'exploit': () => {
-      return `<span class="term-warn">[-] Error: Agent autonomy set to STAGED. Exploit vector requires authorization check. Bypass via '--force' flag.</span>`;
     }
   };
 
@@ -2012,7 +2265,6 @@ Type <span class="term-success">'help'</span> to review available command vector
       
       if (!fullCmd) return;
 
-      // Log the entered command
       terminalHistory.innerHTML += `\n<span class="terminal-prompt">operator@qw3rty:~#</span> ${fullCmd}`;
       terminalBody.scrollTop = terminalBody.scrollHeight;
 
@@ -2031,8 +2283,6 @@ Type <span class="term-success">'help'</span> to review available command vector
       const targetMatch = cmd.match(/--target\s+(\S+)/);
       const target = targetMatch ? targetMatch[1] : 'unspecified-scope';
       runReconSequence(target);
-    } else if (cmd === 'exploit --force') {
-      runExploitSequence();
     } else {
       terminalHistory.innerHTML += `\nCommand not recognized. Type <span class="term-success">'help'</span> for instructions schema.`;
       terminalBody.scrollTop = terminalBody.scrollHeight;
@@ -2043,15 +2293,18 @@ Type <span class="term-success">'help'</span> to review available command vector
     terminalInput.disabled = true;
     let step = 0;
     const logs = [
-      `\n<span class="term-info">[+] Launching Recon audit: ${target}</span>`,
-      `[+] Connecting through network node: c2.us-east.qw3rty.ai`,
-      `[+] Scanning TCP ports...`,
-      `[!] Alert: TCP port 80 [HTTP] open. Server signature: Apache/2.4.41 (Ubuntu)`,
-      `[!] Alert: TCP port 443 [HTTPS] open. Server signature: Express/Node.js`,
-      `[+] Resolving DNS mappings & virtual subdomains...`,
-      `[+] Matching services to CVE signatures...`,
-      `<span class="term-warn">[!] Found 1 high-risk vulnerability: CVE-2026-1049 (TOTP MFA session bypass vector)</span>`,
-      `<span class="term-success">[+] Audit complete. Scored risk metric: 7.8 (HIGH). Compiled report logs: audit-${target}.json</span>`
+      `\n<span class="term-info">[+] Initializing scan sequence: ${target}</span>`,
+      `[+] Opening connection pool...`,
+      `[+] Invoking runInUserContext RLS boundary`,
+      `[+] Target subnet scope mapping established`,
+      `[!] Checking target exclusions... 0 exclusions matched.`,
+      `[+] Probing IP service ports: 80, 443, 3000...`,
+      `[!] Service discovered: Node.js/Express framework listening on port 3000`,
+      `[+] Matching discovery telemetry against CVE registries...`,
+      `[+] Cross-referencing EPSS threat score databases...`,
+      `[+] Querying CISA KEV catalog lists...`,
+      `[!] Found matching threat vectors in KEV: CVE-2026-1049 (Auth session hijack)`,
+      `<span class="term-success">[+] Telemetry successfully stored inside 'vulnerabilities' table (Risk Score: 9.8)</span>`
     ];
 
     const interval = setInterval(() => {
@@ -2064,42 +2317,14 @@ Type <span class="term-success">'help'</span> to review available command vector
         terminalInput.disabled = false;
         terminalInput.focus();
       }
-    }, 450);
+    }, 400);
   }
 
-  function runExploitSequence() {
-    terminalInput.disabled = true;
-    let step = 0;
-    const logs = [
-      `\n<span class="term-info">[+] Resolving CVE-2026-1049 vector payload injection...</span>`,
-      `[+] Transmitting bypass packets to authorization node...`,
-      `[+] Payload executed. Bypassing Multi-Factor check...`,
-      `[+] Establishing reverse SSH session tunnel...`,
-      `[+] Spawning operator console shell handle...`,
-      `<span class="term-success">=======================================================
-SHELL ESTABLISHED: root@qw3rty-target-node:/#
-=======================================================</span>`
-    ];
-
-    const interval = setInterval(() => {
-      terminalHistory.innerHTML += `\n${logs[step]}`;
-      terminalBody.scrollTop = terminalBody.scrollHeight;
-      step++;
-      
-      if (step >= logs.length) {
-        clearInterval(interval);
-        terminalInput.disabled = false;
-        terminalInput.focus();
-      }
-    }, 600);
-  }
-
-  // Rating Feedback
+  // Rating Feedback System
   function ratePage(helpful) {
     const btns = document.querySelectorAll('.rating-btn');
     btns.forEach(b => b.classList.remove('active'));
     
-    // Activate target
     const targetIdx = helpful ? 0 : 1;
     btns[targetIdx].classList.add('active');
 
