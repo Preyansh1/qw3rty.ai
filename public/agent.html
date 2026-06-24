@@ -1362,8 +1362,6 @@
 
     // Load Settings data (like MFA status)
     async function loadSettingsData() {
-      hideAllMfaSetups();
-      
       const badgeTotp = document.getElementById('mfaStatusTotp');
       const actionTotp = document.getElementById('mfaActionTotp');
       const badgeSms = document.getElementById('mfaStatusSms');
