@@ -1346,7 +1346,7 @@
     }
 
     .showcase-container {
-      width: min(1200px, 100%);
+      width: min(1240px, 95vw);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -1379,8 +1379,8 @@
     /* Mockup Window */
     .mockup-window {
       width: 100%;
-      height: 600px;
-      background: rgba(10, 10, 10, 0.8);
+      height: 640px;
+      background: rgba(10, 10, 10, 0.85);
       backdrop-filter: blur(20px) saturate(160%);
       -webkit-backdrop-filter: blur(20px) saturate(160%);
       border: 1px solid rgba(0, 255, 209, 0.15);
@@ -1390,6 +1390,7 @@
       flex-direction: column;
       overflow: hidden;
       transition: border-color 0.3s ease, box-shadow 0.3s ease;
+      position: relative;
     }
 
     .mockup-window:hover {
@@ -1397,15 +1398,46 @@
       box-shadow: 0 30px 100px rgba(0, 0, 0, 0.85), 0 0 50px rgba(0, 255, 209, 0.08);
     }
 
-    .mockup-window-header {
-      height: 40px;
-      background: rgba(6, 6, 6, 0.9);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    .mockup-window-body {
+      flex: 1;
       display: flex;
-      align-items: center;
+      overflow: hidden;
+      background: rgba(6, 6, 6, 0.4);
+      position: relative;
+    }
+
+    /* Panel 1: Sidebar */
+    .mockup-sidebar {
+      width: 240px;
+      background: rgba(8, 8, 8, 0.95);
+      border-right: 1px solid rgba(255, 255, 255, 0.03);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: width 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease, transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      flex-shrink: 0;
+    }
+
+    .sidebar-collapsed .mockup-sidebar {
+      width: 0;
+      opacity: 0;
+      pointer-events: none;
+      border-right: none;
+      transform: translateX(-240px);
+    }
+
+    .sidebar-header {
+      padding: 0.75rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .sidebar-header-top {
+      display: flex;
       justify-content: space-between;
-      padding: 0 1.25rem;
-      user-select: none;
+      align-items: center;
     }
 
     .mac-dots {
@@ -1424,38 +1456,25 @@
     .mac-dots .dot.yellow { background: #FFBD2E; }
     .mac-dots .dot.green { background: #27C93F; }
 
-    .mockup-window-title {
-      font-family: var(--font-mono);
-      font-size: 0.7rem;
+    .sidebar-header-icons {
+      display: flex;
+      gap: 8px;
+    }
+
+    .sidebar-icon-btn {
+      background: transparent;
+      border: none;
       color: rgba(255, 255, 255, 0.35);
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
-
-    .window-actions {
-      width: 52px;
-    }
-
-    .mockup-window-body {
-      flex: 1;
       display: flex;
-      overflow: hidden;
-      background: rgba(6, 6, 6, 0.4);
+      align-items: center;
+      justify-content: center;
+      padding: 2px;
+      transition: color 0.15s ease;
+      cursor: none;
     }
 
-    /* Panel 1: Sidebar */
-    .mockup-sidebar {
-      width: 240px;
-      background: rgba(8, 8, 8, 0.95);
-      border-right: 1px solid rgba(255, 255, 255, 0.03);
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-
-    .sidebar-header {
-      padding: 0.75rem;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+    .sidebar-icon-btn:hover, .sidebar-icon-btn.active {
+      color: #4285F4;
     }
 
     .sidebar-tabs {
@@ -1478,6 +1497,11 @@
       text-align: center;
       transition: all 0.2s ease;
       font-family: var(--font-display);
+      cursor: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
     }
 
     .sidebar-tab.active {
@@ -1508,23 +1532,26 @@
 
     .new-session-btn {
       width: 100%;
-      border: 1px dashed rgba(0, 255, 209, 0.25);
-      background: rgba(0, 255, 209, 0.01);
-      color: var(--cyan);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      background: rgba(255, 255, 255, 0.02);
+      color: rgba(255, 255, 255, 0.85);
       border-radius: 6px;
       padding: 0.55rem;
-      font-family: var(--font-mono);
-      font-size: 0.7rem;
-      font-weight: 700;
+      font-family: var(--font-display);
+      font-size: 0.75rem;
+      font-weight: 600;
       text-align: center;
       transition: all 0.25s ease;
-      text-shadow: 0 0 6px rgba(0, 255, 209, 0.15);
+      cursor: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
     }
 
     .new-session-btn:hover {
-      background: rgba(0, 255, 209, 0.06);
-      border-color: var(--cyan);
-      box-shadow: 0 0 10px rgba(0, 255, 209, 0.1);
+      background: rgba(255, 255, 255, 0.05);
+      border-color: rgba(255, 255, 255, 0.1);
     }
 
     .sidebar-group {
@@ -1534,12 +1561,13 @@
     }
 
     .sidebar-group-title {
-      font-family: var(--font-mono);
-      font-size: 0.58rem;
+      font-family: var(--font-display);
+      font-size: 0.65rem;
       color: rgba(255, 255, 255, 0.25);
-      letter-spacing: 0.06em;
+      letter-spacing: 0.02em;
       padding-left: 0.4rem;
-      text-transform: uppercase;
+      text-transform: capitalize;
+      font-weight: 600;
     }
 
     .sidebar-list {
@@ -1551,7 +1579,7 @@
 
     .sidebar-item {
       padding: 0.45rem 0.55rem;
-      font-size: 0.7rem;
+      font-size: 0.75rem;
       color: rgba(255, 255, 255, 0.5);
       border-radius: 6px;
       display: flex;
@@ -1561,21 +1589,85 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      font-family: var(--font-mono);
+      font-family: var(--font-display);
+      cursor: none;
+      position: relative;
     }
 
     .sidebar-item:hover {
       background: rgba(255, 255, 255, 0.02);
-      color: rgba(255, 255, 255, 0.8);
+      color: rgba(255, 255, 255, 0.85);
     }
 
     .sidebar-item.active {
-      background: rgba(0, 255, 209, 0.04);
-      color: var(--cyan);
-      border-left: 2px solid var(--cyan);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--white);
       font-weight: 600;
-      padding-left: 0.5rem;
-      text-shadow: 0 0 6px rgba(0, 255, 209, 0.15);
+    }
+
+    .sidebar-item-bullet {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .sidebar-item.active .sidebar-item-bullet {
+      background: var(--white);
+    }
+
+    .sidebar-item.unread {
+      font-weight: 700 !important;
+      color: var(--white) !important;
+    }
+
+    .sidebar-item.unread .sidebar-item-bullet {
+      background: var(--cyan) !important;
+    }
+
+    .mockup-rename-input {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #fff;
+      font-size: inherit;
+      font-family: inherit;
+      padding: 2px 6px;
+      border-radius: 4px;
+      width: 80%;
+      outline: none;
+    }
+
+    .sidebar-item-actions {
+      opacity: 0;
+      margin-left: auto;
+      transition: opacity 0.15s ease;
+      display: flex;
+      align-items: center;
+      z-index: 10;
+    }
+
+    .sidebar-item:hover .sidebar-item-actions {
+      opacity: 1;
+    }
+
+    .sidebar-action-btn {
+      background: transparent;
+      border: none;
+      color: rgba(255, 255, 255, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px;
+      border-radius: 4px;
+      transition: all 0.15s ease;
+      cursor: none;
+    }
+
+    .sidebar-action-btn:hover {
+      color: var(--white);
+      background: rgba(255, 255, 255, 0.08);
     }
 
     .pulse-indicator {
@@ -1650,34 +1742,48 @@
       justify-content: center;
       padding: 4px;
       transition: color 0.2s ease;
+      cursor: none;
     }
 
     .settings-btn:hover {
       color: var(--white);
     }
 
-    /* Panel 2: Terminal Area */
+    /* Panel 2: Terminal Area (Workspace) */
     .mockup-terminal {
       flex: 1;
       background: rgba(6, 6, 6, 0.5);
       display: flex;
       flex-direction: column;
       overflow: hidden;
+      position: relative;
     }
 
     .terminal-header {
-      padding: 0.6rem 1rem;
+      padding: 0.65rem 1rem;
       border-bottom: 1px solid rgba(255, 255, 255, 0.03);
       display: flex;
       align-items: center;
       justify-content: space-between;
       background: rgba(6, 6, 6, 0.2);
+      min-height: 40px;
+    }
+
+    .collapsed-header-controls {
+      display: none;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .sidebar-collapsed .collapsed-header-controls {
+      display: flex;
     }
 
     .terminal-session {
-      font-family: var(--font-mono);
-      font-size: 0.7rem;
-      color: rgba(255, 255, 255, 0.8);
+      font-family: var(--font-display);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.95);
       letter-spacing: 0.02em;
     }
 
@@ -1685,197 +1791,6 @@
       font-size: 0.7rem;
       color: rgba(255, 255, 255, 0.3);
       cursor: none;
-    }
-
-    .terminal-content {
-      flex: 1;
-      overflow-y: auto;
-      padding: 1.25rem;
-      display: flex;
-      flex-direction: column;
-      gap: 1.25rem;
-    }
-
-    .terminal-content::-webkit-scrollbar {
-      width: 6px;
-    }
-    .terminal-content::-webkit-scrollbar-track {
-      background: transparent;
-    }
-    .terminal-content::-webkit-scrollbar-thumb {
-      background: rgba(255, 255, 255, 0.05);
-      border-radius: 3px;
-    }
-
-    .chat-bubble {
-      display: flex;
-      flex-direction: column;
-      gap: 0.35rem;
-      padding: 0.85rem 1rem;
-      border-radius: 8px;
-      font-family: var(--font-display);
-    }
-
-    .chat-bubble.operator-command {
-      align-self: flex-start;
-      background: rgba(255, 255, 255, 0.015);
-      border: 1px solid rgba(255, 255, 255, 0.04);
-      width: 90%;
-    }
-
-    .chat-bubble.agent-response {
-      align-self: flex-start;
-      background: rgba(0, 255, 209, 0.015);
-      border: 1px solid rgba(0, 255, 209, 0.06);
-      width: 100%;
-    }
-
-    .bubble-tag {
-      font-family: var(--font-mono);
-      font-size: 0.58rem;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
-
-    .operator-command .bubble-tag {
-      color: rgba(255, 255, 255, 0.35);
-    }
-
-    .agent-response .bubble-tag {
-      color: var(--cyan);
-      text-shadow: 0 0 6px rgba(0, 255, 209, 0.15);
-    }
-
-    .bubble-text {
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      color: rgba(255, 255, 255, 0.8);
-      line-height: 1.4;
-    }
-
-    .response-intro {
-      font-size: 0.78rem;
-      color: rgba(255, 255, 255, 0.85);
-      line-height: 1.5;
-    }
-
-    .action-summary {
-      font-family: var(--font-mono);
-      font-size: 0.65rem;
-      color: rgba(0, 255, 209, 0.5);
-      background: rgba(0, 255, 209, 0.04);
-      padding: 0.35rem 0.55rem;
-      border-radius: 4px;
-      display: inline-flex;
-      align-items: center;
-      width: fit-content;
-      margin: 0.2rem 0;
-      border: 1px solid rgba(0, 255, 209, 0.08);
-      transition: all 0.2s ease;
-    }
-
-    .action-summary:hover {
-      border-color: rgba(0, 255, 209, 0.2);
-      background: rgba(0, 255, 209, 0.06);
-      color: var(--cyan);
-    }
-
-    /* Code Diff */
-    .code-diff-container {
-      border: 1px solid rgba(255, 255, 255, 0.05);
-      border-radius: 6px;
-      overflow: hidden;
-      background: rgba(0, 0, 0, 0.3);
-      margin-top: 0.5rem;
-      transition: border-color 0.25s ease;
-    }
-
-    .code-diff-container:hover {
-      border-color: rgba(0, 255, 209, 0.15);
-    }
-
-    .code-diff-header {
-      padding: 0.45rem 0.75rem;
-      background: rgba(255, 255, 255, 0.015);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.03);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 0.72rem;
-      user-select: none;
-    }
-
-    .diff-title {
-      color: rgba(255, 255, 255, 0.7);
-    }
-
-    .diff-stats {
-      font-family: var(--font-mono);
-      font-size: 0.62rem;
-      padding: 1px 4px;
-      border-radius: 3px;
-      margin-left: 6px;
-      font-weight: bold;
-      background: rgba(0, 255, 209, 0.08);
-      color: var(--cyan);
-    }
-
-    .code-diff-header .diff-chevron {
-      font-size: 0.65rem;
-      color: rgba(255, 255, 255, 0.25);
-    }
-
-    .code-diff-body {
-      padding: 0.75rem;
-      overflow-x: auto;
-    }
-
-    .code-file-path {
-      font-family: var(--font-mono);
-      font-size: 0.62rem;
-      color: rgba(255, 255, 255, 0.3);
-      margin-bottom: 0.5rem;
-    }
-
-    .code-lines {
-      margin: 0;
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      line-height: 1.45;
-      color: rgba(255, 255, 255, 0.65);
-    }
-
-    .code-lines .line-num {
-      display: inline-block;
-      width: 18px;
-      color: rgba(255, 255, 255, 0.18);
-      text-align: right;
-      margin-right: 10px;
-      user-select: none;
-    }
-
-    .code-lines .line-text {
-      display: inline-block;
-      width: calc(100% - 28px);
-      vertical-align: top;
-    }
-
-    .code-lines .line-text.insert {
-      color: var(--cyan);
-      background: rgba(0, 255, 209, 0.04);
-      padding-left: 4px;
-      border-left: 2px solid var(--cyan);
-    }
-
-    .code-lines .line-text.delete {
-      color: var(--magenta);
-      background: rgba(255, 45, 120, 0.04);
-      padding-left: 4px;
-      border-left: 2px solid var(--magenta);
-    }
-
-    .code-diff-container.closed .code-diff-body {
-      display: none;
     }
 
     /* Terminal Input Area */
@@ -1886,30 +1801,32 @@
       flex-direction: column;
       gap: 0.5rem;
       background: rgba(8, 8, 8, 0.8);
+      position: relative;
     }
 
     .input-wrapper {
       display: flex;
       align-items: center;
-      background: rgba(0, 0, 0, 0.3);
+      background: rgba(255, 255, 255, 0.03);
       border: 1px solid rgba(255, 255, 255, 0.06);
-      border-radius: 6px;
-      padding: 0.15rem 0.5rem;
+      border-radius: 8px;
+      padding: 0.25rem 0.5rem;
       transition: border-color 0.2s ease;
+      position: relative;
     }
 
     .input-wrapper:focus-within {
-      border-color: rgba(0, 255, 209, 0.25);
+      border-color: rgba(255, 255, 255, 0.15);
     }
 
     .terminal-input {
       flex: 1;
       background: transparent;
       border: none;
-      font-size: 0.72rem;
-      color: rgba(255, 255, 255, 0.85);
-      font-family: var(--font-mono);
-      padding: 0.4rem;
+      font-size: 0.75rem;
+      color: rgba(255, 255, 255, 0.9);
+      font-family: var(--font-display);
+      padding: 0.5rem;
       outline: none;
     }
 
@@ -1921,12 +1838,12 @@
       align-items: center;
       justify-content: center;
       padding: 4px;
-      transform: rotate(-90deg);
       transition: color 0.2s ease;
+      cursor: none;
     }
 
     .submit-command-btn:hover {
-      color: var(--cyan);
+      color: var(--white);
     }
 
     .terminal-footer-toolbar {
@@ -1941,311 +1858,266 @@
     .toolbar-left {
       display: flex;
       align-items: center;
-      gap: 8px;
-    }
-
-    .badge {
-      font-size: 0.58rem;
-      padding: 1px 4px;
-      border-radius: 3px;
-      font-weight: bold;
-      letter-spacing: 0.04em;
-    }
-
-    .badge.cyan {
-      background: rgba(0, 255, 209, 0.08);
-      color: var(--cyan);
-    }
-
-    .toolbar-icon {
-      color: rgba(255, 255, 255, 0.25);
-      transition: color 0.2s ease;
-      display: flex;
-      align-items: center;
-    }
-
-    .toolbar-icon:hover {
-      color: var(--cyan);
+      gap: 6px;
     }
 
     .toolbar-right {
       display: flex;
       align-items: center;
-      gap: 6px;
-    }
-
-    .engine-selector {
-      color: rgba(255, 255, 255, 0.5);
-      transition: color 0.2s ease;
-    }
-
-    .engine-selector:hover {
-      color: var(--cyan);
-    }
-
-    .status-pulse {
-      width: 5px;
-      height: 5px;
-      border-radius: 50%;
-      background: var(--magenta);
-      display: inline-block;
-      box-shadow: 0 0 6px var(--magenta);
-      animation: pulse-magenta 2.5s infinite;
-    }
-
-    /* Panel 3: Target Visualizer */
-    .mockup-target-viz {
-      width: 300px;
-      background: rgba(10, 10, 10, 0.95);
-      border-left: 1px solid rgba(255, 255, 255, 0.03);
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-
-    .viz-header {
-      padding: 0.6rem 0.75rem;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.03);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: rgba(6, 6, 6, 0.2);
-    }
-
-    .viz-address-bar {
-      flex: 1;
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      background: rgba(0, 0, 0, 0.35);
-      border: 1px solid rgba(255, 255, 255, 0.03);
-      border-radius: 4px;
-      padding: 0.25rem 0.45rem;
-      max-width: 85%;
-      overflow: hidden;
-    }
-
-    .lock-icon {
-      color: var(--cyan);
-      display: flex;
-      align-items: center;
-      flex-shrink: 0;
-    }
-
-    .viz-url {
-      font-family: var(--font-mono);
-      font-size: 0.62rem;
+      gap: 8px;
       color: rgba(255, 255, 255, 0.4);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
     }
 
-    .viz-actions {
+    .toolbar-btn {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      color: rgba(255, 255, 255, 0.7);
+      padding: 0.25rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.7rem;
+      font-family: var(--font-display);
+      font-weight: 500;
       display: flex;
       align-items: center;
-    }
-
-    .viz-btn {
-      background: transparent;
-      border: none;
-      color: rgba(255, 255, 255, 0.3);
-      font-size: 0.75rem;
-      transition: color 0.2s ease;
+      justify-content: center;
+      transition: all 0.2s ease;
       cursor: none;
     }
 
-    .viz-btn:hover {
+    .toolbar-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
       color: var(--white);
     }
 
-    .viz-content {
+    .toolbar-text {
+      font-size: 0.68rem;
+      font-family: var(--font-display);
+      color: rgba(255, 255, 255, 0.3);
+      font-weight: 500;
+    }
+
+    .loading-ring {
+      width: 12px;
+      height: 12px;
+      border: 2px solid rgba(0, 255, 209, 0.15);
+      border-top-color: var(--cyan);
+      border-radius: 50%;
+      display: inline-block;
+      animation: spin 1.5s linear infinite;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    /* ─── RETRO PIXEL ROBOT ─── */
+    .pixel-robot {
+      position: absolute;
+      top: -14px;
+      right: 22px;
+      width: 20px;
+      height: 16px;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    /* ─── DROPDOWNS ─── */
+    .mockup-dropdown {
+      position: absolute;
+      bottom: 50px;
+      background: rgba(22, 22, 22, 0.98);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      width: 210px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      z-index: 100;
+      display: none;
+      flex-direction: column;
+      padding: 0.4rem 0;
+      font-family: var(--font-display);
+    }
+
+    .mockup-dropdown.open {
+      display: flex;
+    }
+
+    .mockup-dropdown-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.4rem 0.8rem 0.6rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      font-size: 0.72rem;
+      color: rgba(255, 255, 255, 0.35);
+      font-weight: 500;
+    }
+
+    .dropdown-header-icons {
+      display: flex;
+      gap: 3px;
+    }
+
+    .dropdown-header-icon {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      padding: 1px 4px;
+      border-radius: 3px;
+      font-size: 0.62rem;
+      font-family: var(--font-mono);
+      color: rgba(255, 255, 255, 0.5);
+    }
+
+    .mockup-dropdown-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.5rem 0.8rem;
+      font-size: 0.75rem;
+      color: rgba(255, 255, 255, 0.75);
+      transition: all 0.15s ease;
+      cursor: none;
+      border: none;
+      background: transparent;
+      width: 100%;
+      text-align: left;
+    }
+
+    .mockup-dropdown-item:hover {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--white);
+    }
+
+    .mockup-dropdown-item.selected {
+      color: var(--cyan);
+    }
+
+    .dropdown-item-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dropdown-item-shortcut {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      color: rgba(255, 255, 255, 0.25);
+    }
+
+    /* ─── CONTEXT MENU ─── */
+    .session-context-menu {
+      position: fixed;
+      background: rgba(22, 22, 22, 0.98);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      width: 170px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+      z-index: 200;
+      display: none;
+      flex-direction: column;
+      padding: 0.4rem 0;
+      font-family: var(--font-display);
+    }
+
+    .session-context-menu.open {
+      display: flex;
+    }
+
+    .context-menu-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.45rem 0.8rem;
+      font-size: 0.72rem;
+      color: rgba(255, 255, 255, 0.75);
+      transition: all 0.15s ease;
+      cursor: none;
+      border: none;
+      background: transparent;
+      width: 100%;
+      text-align: left;
+    }
+
+    .context-menu-item:hover {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--white);
+    }
+
+    .context-menu-item.delete-item {
+      color: #FF5F56;
+    }
+
+    .context-menu-item.delete-item:hover {
+      background: rgba(255, 95, 86, 0.1);
+      color: #FF5F56;
+    }
+
+    .context-menu-divider {
+      height: 1px;
+      background: rgba(255, 255, 255, 0.05);
+      margin: 0.3rem 0;
+    }
+
+    .context-shortcut {
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      color: rgba(255, 255, 255, 0.25);
+    }
+
+    /* ─── NEW CHAT MESSAGES ─── */
+    .workspace-chat-log {
       flex: 1;
       overflow-y: auto;
-      padding: 0.85rem;
       display: flex;
       flex-direction: column;
       gap: 1rem;
+      padding: 1.25rem;
     }
 
-    .viz-content::-webkit-scrollbar {
-      width: 4px;
-    }
-    .viz-content::-webkit-scrollbar-track {
-      background: transparent;
-    }
-    .viz-content::-webkit-scrollbar-thumb {
-      background: rgba(255, 255, 255, 0.05);
-      border-radius: 2px;
-    }
-
-    .target-card {
-      background: rgba(255, 45, 120, 0.02);
-      border: 1px solid rgba(255, 45, 120, 0.08);
-      border-radius: 6px;
-      padding: 0.7rem 0.75rem;
+    .workspace-message {
       display: flex;
       flex-direction: column;
-      gap: 0.5rem;
+      max-width: 85%;
     }
 
-    .card-header-status {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      flex-direction: column;
-      gap: 2px;
+    .workspace-message.user {
+      align-self: flex-start;
+      margin-bottom: 0.5rem;
     }
 
-    .target-title {
-      font-family: var(--font-mono);
-      font-size: 0.58rem;
-      color: rgba(255, 255, 255, 0.35);
+    .workspace-message.user .msg-bubble {
+      background: rgba(41, 59, 90, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      color: var(--white);
+      padding: 0.5rem 0.8rem;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      word-break: break-word;
+      font-family: var(--font-display);
     }
 
-    .badge-status-compromised {
-      font-family: var(--font-mono);
-      font-size: 0.7rem;
-      color: var(--magenta);
-      font-weight: bold;
-      letter-spacing: 0.04em;
-      text-shadow: 0 0 8px rgba(255, 45, 120, 0.2);
-      animation: heartbeat 2s infinite;
+    .workspace-message.agent {
+      align-self: flex-start;
+      margin-bottom: 1rem;
+      padding-left: 0.2rem;
     }
 
-    .metric-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.68rem;
-      padding-top: 0.35rem;
-      border-top: 1px solid rgba(255, 255, 255, 0.03);
+    .workspace-message.agent .msg-text {
+      color: rgba(255, 255, 255, 0.95);
+      font-size: 0.78rem;
+      line-height: 1.5;
+      font-family: var(--font-display);
     }
 
-    .metric-label {
-      color: rgba(255, 255, 255, 0.35);
-    }
-
-    .metric-value {
-      font-weight: 500;
-      color: rgba(255, 255, 255, 0.8);
-    }
-
-    .metric-value.privilege-system {
-      color: var(--cyan);
-      text-shadow: 0 0 6px rgba(0, 255, 209, 0.15);
-    }
-
-    /* Controls */
-    .control-settings-group {
-      display: flex;
-      flex-direction: column;
-      gap: 0.65rem;
-    }
-
-    .control-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding-bottom: 0.5rem;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.03);
-    }
-
-    .control-info {
-      display: flex;
-      flex-direction: column;
-      gap: 1px;
-      max-width: 78%;
-    }
-
-    .control-name {
-      font-size: 0.72rem;
-      font-weight: 600;
-      color: rgba(255, 255, 255, 0.8);
-    }
-
-    .control-desc {
-      font-size: 0.6rem;
-      color: rgba(255, 255, 255, 0.35);
-      line-height: 1.25;
-    }
-
-    .control-toggle-wrap {
-      display: flex;
-      align-items: center;
-    }
-
-    .toggle-switch {
-      position: relative;
-      display: inline-block;
-      width: 30px;
-      height: 16px;
-    }
-
-    .toggle-switch input {
-      opacity: 0;
-      width: 0;
-      height: 0;
-    }
-
-    .slider {
-      position: absolute;
+    .workspace-message.agent .fake-link {
+      color: #4285F4;
+      text-decoration: underline;
       cursor: none;
-      inset: 0;
-      background-color: rgba(255, 255, 255, 0.05);
-      transition: .3s;
-      border-radius: 16px;
-      border: 1px solid rgba(255, 255, 255, 0.08);
     }
-
-    .slider:before {
-      position: absolute;
-      content: "";
-      height: 10px;
-      width: 10px;
-      left: 2px;
-      bottom: 2px;
-      background-color: rgba(255, 255, 255, 0.3);
-      transition: .3s;
-      border-radius: 50%;
-    }
-
-    input:checked + .slider {
-      background-color: rgba(0, 255, 209, 0.1);
-      border-color: rgba(0, 255, 209, 0.5);
-    }
-
-    input:checked + .slider:before {
-      transform: translateX(14px);
-      background-color: var(--cyan);
-      box-shadow: 0 0 6px var(--cyan);
-    }
-
-    /* Loot Logs */
-    .loot-logs {
-      display: flex;
-      flex-direction: column;
-      gap: 0.4rem;
-    }
-
-    .loot-console {
-      background: rgba(0, 0, 0, 0.4);
-      border: 1px solid rgba(255, 255, 255, 0.03);
-      border-radius: 6px;
-      padding: 0.55rem;
-      font-family: var(--font-mono);
-      font-size: 0.6rem;
-      line-height: 1.35;
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      height: 110px;
-      overflow-y: auto;
-    }
-
-    .loot-line.success { color: var(--cyan); }
-    .loot-line.info { color: rgba(255, 255, 255, 0.5); }
-    .loot-line.warning { color: var(--magenta); }
 
     /* Keyframes */
     @keyframes pulse-glow {
@@ -2271,17 +2143,14 @@
 
     /* Responsiveness for Showcase */
     @media (max-width: 1024px) {
-      .mockup-target-viz {
-        display: none;
-      }
       .mockup-window {
-        height: 520px;
+        height: 540px;
       }
     }
 
     @media (max-width: 768px) {
       .mockup-sidebar {
-        display: none;
+        display: none !important;
       }
       .showcase-section {
         padding: 5rem 1rem;
@@ -2323,7 +2192,7 @@
         <a href="https://docs.qw3rty.ai" target="_blank" rel="noopener" class="nav-item interactive">DOCS</a>
       </div>
       <div class="nav-brand">
-        <a href="/" class="brand-link interactive">
+        <a href="https://qw3rty.qw3rty.ai" class="brand-link interactive">
           <span class="brand-title">QW3RTY</span>
           <span class="brand-subtitle">AGENT</span>
         </a>
@@ -2379,52 +2248,119 @@
       <div class="showcase-container">
         <h2 class="showcase-title">qw3rty desktop app coming soon :)</h2>
         
-        <!-- The 3-panel Desktop App Mockup Window -->
-        <div class="mockup-window">
-          <!-- Window Title Bar / Header (Mac style dots + app name) -->
-          <div class="mockup-window-header">
-            <div class="mac-dots">
-              <span class="dot red"></span>
-              <span class="dot yellow"></span>
-              <span class="dot green"></span>
-            </div>
-            <div class="mockup-window-title">qw3rty-desktop-v0.0.1</div>
-            <div class="window-actions"></div>
-          </div>
+        <!-- The 2-panel Desktop App Mockup Window -->
+        <div class="mockup-window" id="mockupWindow">
           
           <div class="mockup-window-body">
             
             <!-- PANEL 1: Left Sidebar -->
-            <aside class="mockup-sidebar">
+            <aside class="mockup-sidebar" id="mockupSidebar">
               <div class="sidebar-header">
+                <div class="sidebar-header-top">
+                  <div class="mac-dots">
+                    <span class="dot red"></span>
+                    <span class="dot yellow"></span>
+                    <span class="dot green"></span>
+                  </div>
+                  <div class="sidebar-header-icons">
+                    <button class="sidebar-icon-btn interactive mockup-sidebar-toggle" aria-label="Toggle layout">
+                      <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line></svg>
+                    </button>
+                    <button class="sidebar-icon-btn interactive" aria-label="Search">
+                      <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    </button>
+                  </div>
+                </div>
                 <div class="sidebar-tabs">
-                  <button class="sidebar-tab active interactive">Console</button>
-                  <button class="sidebar-tab interactive">Payloads</button>
-                  <button class="sidebar-tab interactive">Tunnels</button>
+                  <button class="sidebar-tab interactive" data-tab="chat">
+                    <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                    Chat
+                  </button>
+                  <button class="sidebar-tab interactive" data-tab="cowork">
+                    <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                    Cowork
+                  </button>
+                  <button class="sidebar-tab active interactive" data-tab="code">
+                    <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+                    Code
+                  </button>
                 </div>
               </div>
               
               <div class="sidebar-content">
-                <button class="new-session-btn interactive">+ NEW SESSION</button>
+                <button class="new-session-btn interactive" id="mockupNewSessionBtn">
+                  <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                  New session
+                </button>
                 
                 <div class="sidebar-group">
-                  <div class="sidebar-group-title">PINNED OPERATIONAL DIRECTIVES</div>
                   <ul class="sidebar-list">
-                    <li class="sidebar-item active interactive">
-                      <span class="pulse-indicator"></span>
-                      compromise-ad-controller
+                    <li class="sidebar-item interactive">
+                      <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5" style="opacity:0.6;"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+                      Routines
+                    </li>
+                    <li class="sidebar-item interactive">
+                      <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5" style="opacity:0.6;"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg>
+                      Customize
+                    </li>
+                    <li class="sidebar-item interactive">
+                      <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5" style="opacity:0.6;"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                      More
+                    </li>
+                  </ul>
+                </div>
+
+                <div class="sidebar-group">
+                  <div class="sidebar-group-title">Pinned</div>
+                  <ul class="sidebar-list" id="mockupPinnedList">
+                    <li class="sidebar-item interactive" data-session-id="pinned-darkmode">
+                      <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5" style="color:#4285F4;"><line x1="6" y1="3" x2="6" y2="15"></line><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M18 9a9 9 0 0 1-9 9"></path></svg>
+                      Add a dark mode toggle to settings
+                    </li>
+                  </ul>
+                </div>
+
+                <div class="sidebar-group">
+                  <div class="sidebar-group-title">Scheduled</div>
+                  <ul class="sidebar-list" id="mockupScheduledList">
+                    <li class="sidebar-item interactive" data-session-id="scheduled-audit">
+                      <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5" style="opacity:0.6;"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                      Weekly dependency audit
                     </li>
                   </ul>
                 </div>
                 
                 <div class="sidebar-group">
-                  <div class="sidebar-group-title">ACTIVE TARGETS</div>
-                  <ul class="sidebar-list">
-                    <li class="sidebar-item interactive">internal-subnet-scan</li>
-                    <li class="sidebar-item interactive">domain-controller-pivot</li>
-                    <li class="sidebar-item interactive">lsass-memory-dump</li>
-                    <li class="sidebar-item interactive">rdp-session-hijack</li>
-                    <li class="sidebar-item interactive">amsi-bypass-payload</li>
+                  <div class="sidebar-group-title">Recents</div>
+                  <ul class="sidebar-list" id="mockupRecentsList">
+                    <li class="sidebar-item active interactive" data-session-id="session-exploit">
+                      <span class="sidebar-item-bullet"></span>
+                      qw3rty-exploit-recon
+                      <div class="sidebar-item-actions">
+                        <button class="sidebar-action-btn context-menu-trigger interactive" aria-label="Actions">⋮</button>
+                      </div>
+                    </li>
+                    <li class="sidebar-item interactive" data-session-id="session-init">
+                      <span class="sidebar-item-bullet"></span>
+                      New session
+                      <div class="sidebar-item-actions">
+                        <button class="sidebar-action-btn context-menu-trigger interactive" aria-label="Actions">⋮</button>
+                      </div>
+                    </li>
+                    <li class="sidebar-item interactive" data-session-id="recent-checkout">
+                      <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5" style="opacity:0.4;"><line x1="6" y1="3" x2="6" y2="15"></line><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M18 9a9 9 0 0 1-9 9"></path></svg>
+                      Fix the double-charge bug...
+                      <div class="sidebar-item-actions">
+                        <button class="sidebar-action-btn context-menu-trigger interactive" aria-label="Actions">⋮</button>
+                      </div>
+                    </li>
+                    <li class="sidebar-item interactive" data-session-id="recent-tests">
+                      <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5" style="opacity:0.4;"><line x1="6" y1="3" x2="6" y2="15"></line><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M18 9a9 9 0 0 1-9 9"></path></svg>
+                      Write tests for payments
+                      <div class="sidebar-item-actions">
+                        <button class="sidebar-action-btn context-menu-trigger interactive" aria-label="Actions">⋮</button>
+                      </div>
+                    </li>
                   </ul>
                 </div>
               </div>
@@ -2435,7 +2371,7 @@
                     <span class="avatar-dot"></span>
                   </div>
                   <div class="operator-info">
-                    <span class="operator-name">Operator #001</span>
+                    <span class="operator-name">Susan Sample</span>
                     <span class="operator-status">Online</span>
                   </div>
                 </div>
@@ -2445,36 +2381,52 @@
               </div>
             </aside>
             
-            <!-- PANEL 2: Terminal / Code Pane -->
+            <!-- PANEL 2: Workspace -->
             <main class="mockup-terminal">
               <div class="terminal-header">
-                <span class="terminal-session">qw3rty-offensive-x / session-0x8f4c2e</span>
+                <div class="collapsed-header-controls">
+                  <div class="mac-dots">
+                    <span class="dot red"></span>
+                    <span class="dot yellow"></span>
+                    <span class="dot green"></span>
+                  </div>
+                  <button class="sidebar-icon-btn active interactive mockup-sidebar-toggle" aria-label="Toggle layout">
+                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line></svg>
+                  </button>
+                  <button class="sidebar-icon-btn interactive" aria-label="Search">
+                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                  </button>
+                </div>
+                <span class="terminal-session" id="mockupSessionTitle">qw3rty-exploit-recon</span>
                 <span class="terminal-chevron interactive">&or;</span>
               </div>
               
-              <div class="terminal-content">
-                <div class="chat-bubble operator-command">
-                  <div class="bubble-tag">OPERATOR COMMAND</div>
-                  <div class="bubble-text">qw3rty target://192.168.1.155 --exploit --escalate</div>
-                </div>
+              <div class="terminal-content" id="mockupWorkspaceBody">
                 
-                <div class="chat-bubble agent-response">
-                  <div class="bubble-tag">QW3RTY AGENT RESPONDING</div>
-                  <p class="response-intro">Initiating multi-stage exploit chain. Analyzing attack vector on 192.168.1.155. Deploying memory injection payload to bypass local defenses...</p>
-                  
-                  <div class="action-summary interactive">
-                    <span>Read 12 system processes, scanned active memory handles &gt;</span>
+                <!-- Inner Chat Area for Exploit Log -->
+                <div id="mockupExploitLog" style="display: flex; flex-direction: column; gap: 1.25rem; width: 100%;">
+                  <div class="chat-bubble operator-command">
+                    <div class="bubble-tag">OPERATOR COMMAND</div>
+                    <div class="bubble-text">qw3rty target://192.168.1.155 --exploit --escalate</div>
                   </div>
                   
-                  <!-- Code Diff Block -->
-                  <div class="code-diff-container">
-                    <div class="code-diff-header interactive">
-                      <span class="diff-title">Injected <strong>lsass_bypass.rs</strong> <span class="diff-stats">+45 -3</span></span>
-                      <span class="diff-chevron">&or;</span>
+                  <div class="chat-bubble agent-response">
+                    <div class="bubble-tag">QW3RTY AGENT RESPONDING</div>
+                    <p class="response-intro">Initiating multi-stage exploit chain. Analyzing attack vector on 192.168.1.155. Deploying memory injection payload to bypass local defenses...</p>
+                    
+                    <div class="action-summary interactive">
+                      <span>Read 12 system processes, scanned active memory handles &gt;</span>
                     </div>
-                    <div class="code-diff-body">
-                      <div class="code-file-path">src/payload/lsass_bypass.rs</div>
-                      <pre class="code-lines"><code><span class="line-num">10</span> <span class="line-text">fn bypass_amsi() -&gt; bool {</span>
+                    
+                    <!-- Code Diff Block -->
+                    <div class="code-diff-container">
+                      <div class="code-diff-header interactive">
+                        <span class="diff-title">Injected <strong>lsass_bypass.rs</strong> <span class="diff-stats">+45 -3</span></span>
+                        <span class="diff-chevron">&or;</span>
+                      </div>
+                      <div class="code-diff-body">
+                        <div class="code-file-path">src/payload/lsass_bypass.rs</div>
+                        <pre class="code-lines"><code><span class="line-num">10</span> <span class="line-text">fn bypass_amsi() -&gt; bool {</span>
 <span class="line-num">11</span> <span class="line-text">    let target_proc = find_process("lsass.exe");</span>
 <span class="line-num">12</span> <span class="line-text delete">-   let amsi_dll = load_library("amsi.dll");</span>
 <span class="line-num">13</span> <span class="line-text insert">+   let amsi_dll = dynamic_resolve_hash(0x4a9b8f2c); // obfuscated resolve</span>
@@ -2485,135 +2437,147 @@
 <span class="line-num">18</span> <span class="line-text">    }</span>
 <span class="line-num">19</span> <span class="line-text">    return true;</span>
 <span class="line-num">20</span> <span class="line-text">}</span></code></pre>
+                      </div>
+                    </div>
+                    
+                    <div class="code-diff-container closed">
+                      <div class="code-diff-header interactive">
+                        <span class="diff-title">Modified <strong>credentials_dump.rs</strong> <span class="diff-stats">+21 -0</span></span>
+                        <span class="diff-chevron">&and;</span>
+                      </div>
                     </div>
                   </div>
-                  
-                  <div class="code-diff-container closed">
-                    <div class="code-diff-header interactive">
-                      <span class="diff-title">Modified <strong>credentials_dump.rs</strong> <span class="diff-stats">+21 -0</span></span>
-                      <span class="diff-chevron">&and;</span>
-                    </div>
-                  </div>
-                  
                 </div>
+
+                <!-- Custom Chat Log for New Interactive Threads -->
+                <div class="workspace-chat-log" id="mockupCustomChatLog" style="display: none; width: 100%;">
+                  <!-- Chat messages will be added dynamically here -->
+                </div>
+                
               </div>
               
+              <!-- Input Area at Bottom -->
               <div class="terminal-input-area">
                 <div class="input-wrapper">
-                  <input type="text" placeholder="Enter cyber command or query model..." class="terminal-input interactive" disabled value="qw3rty target://192.168.1.155 --exploit --escalate" />
-                  <button class="submit-command-btn interactive" aria-label="Submit command">
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5m0 0l-7 7m7-7l7 7"></path></svg>
+                  <!-- Pixel invader retro robot -->
+                  <div class="pixel-robot">
+                    <svg viewBox="0 0 8 8" width="16" height="16" fill="#F16822">
+                      <path d="M3,0 h2 M2,1 h4 M1,2 h6 M0,3 h2 M3,3 h2 M6,3 h2 M0,4 h8 M2,5 h4 M1,6 h1 M6,6 h1 M0,7 h1 M7,7 h1"/>
+                    </svg>
+                  </div>
+                  <input type="text" placeholder="Describe a task or ask a question" class="terminal-input interactive" id="mockupChatInput" />
+                  <button class="submit-command-btn interactive" id="mockupSendBtn" aria-label="Submit command">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
                   </button>
                 </div>
                 <div class="terminal-footer-toolbar">
                   <div class="toolbar-left">
-                    <span class="badge cyan">AUTO</span>
-                    <span class="toolbar-icon interactive" title="Network Tunnel">
-                      <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>
-                    </span>
-                    <span class="toolbar-icon interactive" title="Encryption Mode">
-                      <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-                    </span>
+                    <button class="toolbar-btn interactive" id="mockupModeTrigger">Auto</button>
+                    <button class="toolbar-btn interactive">+</button>
+                    <button class="toolbar-btn interactive" style="gap:2px;">
+                      <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
+                      <svg viewBox="0 0 24 24" width="6" height="6" fill="none" stroke="currentColor" stroke-width="3"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                    </button>
                   </div>
                   <div class="toolbar-right">
-                    <span class="engine-selector interactive">gW3rty-offensive-x</span>
-                    <span class="status-pulse"></span>
+                    <button class="toolbar-btn interactive" id="mockupModelTrigger">qw3rty-x</button>
+                    <span class="toolbar-text">Extra high</span>
+                    <span class="loading-ring"></span>
                   </div>
                 </div>
+
+                <!-- Dropdown Mode Menu -->
+                <div class="mockup-dropdown" id="mockupModeDropdown">
+                  <div class="mockup-dropdown-header">
+                    <span>Mode</span>
+                    <div class="dropdown-header-icons">
+                      <span class="dropdown-header-icon">↑</span>
+                      <span class="dropdown-header-icon">⌘</span>
+                      <span class="dropdown-header-icon">M</span>
+                    </div>
+                  </div>
+                  <button class="mockup-dropdown-item interactive" data-mode="Ask permissions">
+                    <div class="dropdown-item-label">Ask permissions</div>
+                    <span class="dropdown-item-shortcut">1</span>
+                  </button>
+                  <button class="mockup-dropdown-item interactive" data-mode="Accept edits">
+                    <div class="dropdown-item-label">Accept edits</div>
+                    <span class="dropdown-item-shortcut">2</span>
+                  </button>
+                  <button class="mockup-dropdown-item interactive" data-mode="Plan mode">
+                    <div class="dropdown-item-label">Plan mode</div>
+                    <span class="dropdown-item-shortcut">3</span>
+                  </button>
+                  <button class="mockup-dropdown-item selected interactive" data-mode="Auto mode">
+                    <div class="dropdown-item-label"><span>✓</span> Auto mode</div>
+                    <span class="dropdown-item-shortcut">4</span>
+                  </button>
+                  <button class="mockup-dropdown-item interactive" data-mode="Bypass permissions">
+                    <div class="dropdown-item-label">Bypass permissions</div>
+                    <span class="dropdown-item-shortcut">5</span>
+                  </button>
+                </div>
+
+                <!-- Dropdown Model Menu -->
+                <div class="mockup-dropdown" id="mockupModelDropdown" style="right: 12px; left: auto;">
+                  <div class="mockup-dropdown-header">
+                    <span>Models</span>
+                    <div class="dropdown-header-icons">
+                      <span class="dropdown-header-icon">↑</span>
+                      <span class="dropdown-header-icon">⌘</span>
+                      <span class="dropdown-header-icon">I</span>
+                    </div>
+                  </div>
+                  <button class="mockup-dropdown-item selected interactive" data-model="qw3rty-x">
+                    <div class="dropdown-item-label"><span>✓</span> qw3rty-x</div>
+                    <span class="dropdown-item-shortcut">1</span>
+                  </button>
+                  <button class="mockup-dropdown-item interactive" data-model="qw3rty-stealth">
+                    <div class="dropdown-item-label">qw3rty-stealth</div>
+                    <span class="dropdown-item-shortcut">2</span>
+                  </button>
+                  <button class="mockup-dropdown-item interactive" data-model="qw3rty-recon">
+                    <div class="dropdown-item-label">qw3rty-recon</div>
+                    <span class="dropdown-item-shortcut">3</span>
+                  </button>
+                  <button class="mockup-dropdown-item interactive" data-model="qw3rty-offensive">
+                    <div class="dropdown-item-label">qw3rty-offensive</div>
+                    <span class="dropdown-item-shortcut">4</span>
+                  </button>
+                </div>
+
               </div>
             </main>
-            
-            <!-- PANEL 3: Right Panel (Visual Target / Browser View) -->
-            <aside class="mockup-target-viz">
-              <div class="viz-header">
-                <div class="viz-address-bar">
-                  <span class="lock-icon">
-                    <svg viewBox="0 0 24 24" width="10" height="10" fill="currentColor"><path d="M12 2C9.24 2 7 4.24 7 7v3H6c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2v-8c0-1.1-.9-2-2-2h-1V7c0-2.76-2.24-5-5-5zm-3 5c0-1.66 1.34-3 3-3s3 1.34 3 3v3H9V7zm3 9c-.55 0-1-.45-1-1v-2c0-.55.45-1 1-1s1 .45 1 1v2c0 .55-.45 1-1 1z"></path></svg>
-                  </span>
-                  <span class="viz-url">target-viz://192.168.1.155:8443/control-panel</span>
-                </div>
-                <div class="viz-actions">
-                  <button class="viz-btn interactive" aria-label="Reload">&#8635;</button>
-                </div>
-              </div>
-              
-              <div class="viz-content">
-                <div class="target-card">
-                  <div class="card-header-status">
-                    <div class="target-title">SYSTEM COMPROMISE STATUS</div>
-                    <div class="badge-status-compromised">ACTIVE CORRELATION</div>
-                  </div>
-                  
-                  <div class="metric-row">
-                    <div class="metric-label">Access Level</div>
-                    <div class="metric-value privilege-system">SYSTEM / Domain Admin</div>
-                  </div>
-                  
-                  <div class="metric-row">
-                    <div class="metric-label">Integrity Level</div>
-                    <div class="metric-value privilege-high">High (Elevated)</div>
-                  </div>
-                </div>
-                
-                <div class="control-settings-group">
-                  <div class="group-title">OPERATIONAL SHIELDS & BYPASSES</div>
-                  
-                  <div class="control-row">
-                    <div class="control-info">
-                      <span class="control-name">AMSI Defense Patch</span>
-                      <span class="control-desc">Disables active Antimalware Scan Interface.</span>
-                    </div>
-                    <div class="control-toggle-wrap">
-                      <label class="toggle-switch interactive">
-                        <input type="checkbox" checked />
-                        <span class="slider"></span>
-                      </label>
-                    </div>
-                  </div>
-                  
-                  <div class="control-row">
-                    <div class="control-info">
-                      <span class="control-name">Firewall Monitoring</span>
-                      <span class="control-desc">Stops target reporting to central IDS.</span>
-                    </div>
-                    <div class="control-toggle-wrap">
-                      <label class="toggle-switch interactive">
-                        <input type="checkbox" checked />
-                        <span class="slider"></span>
-                      </label>
-                    </div>
-                  </div>
-                  
-                  <div class="control-row">
-                    <div class="control-info">
-                      <span class="control-name">Credential Scraping</span>
-                      <span class="control-desc">Dumps cleartext credentials from LSASS.</span>
-                    </div>
-                    <div class="control-toggle-wrap">
-                      <label class="toggle-switch interactive">
-                        <input type="checkbox" checked />
-                        <span class="slider"></span>
-                      </label>
-                    </div>
-                  </div>
-                </div>
-                
-                <div class="loot-logs">
-                  <div class="group-title">HARVESTED LOOT LOG</div>
-                  <div class="loot-console">
-                    <div class="loot-line success">[+] Found target user: Admin-Sec</div>
-                    <div class="loot-line success">[+] Dumping password hash...</div>
-                    <div class="loot-line info">NTLM Hash: a5f9b4c09d8f3c7e9a2b5d4e1f0c3a8e</div>
-                    <div class="loot-line warning">[!] Remote system alerts disabled.</div>
-                  </div>
-                </div>
-              </div>
-            </aside>
             
           </div>
         </div>
       </div>
     </section>
+
+    <!-- Context Menu for Session Items -->
+    <div class="session-context-menu" id="mockupContextMenu">
+      <button class="context-menu-item interactive" data-action="pin">
+        <span>Pin</span>
+        <span class="context-shortcut">P</span>
+      </button>
+      <button class="context-menu-item interactive" data-action="unread">
+        <span>Mark as unread</span>
+        <span class="context-shortcut">U</span>
+      </button>
+      <button class="context-menu-item interactive" data-action="rename">
+        <span>Rename</span>
+        <span class="context-shortcut">R</span>
+      </button>
+      <div class="context-menu-divider"></div>
+      <button class="context-menu-item interactive" data-action="archive">
+        <span>Archive</span>
+        <span class="context-shortcut">A</span>
+      </button>
+      <button class="context-menu-item delete-item interactive" data-action="delete">
+        <span>Delete</span>
+        <span class="context-shortcut">D</span>
+      </button>
+    </div>
 
     <footer id="siteFooter">
       <div class="footer-left">
@@ -4373,34 +4337,512 @@
     }
 
     function initShowcaseInteractive() {
-      // Sidebar tabs
+      // 1. Sidebar Collapse Toggles
+      const mockupWindow = document.getElementById('mockupWindow');
+      const toggleButtons = document.querySelectorAll('.mockup-sidebar-toggle');
+      toggleButtons.forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const isCollapsed = mockupWindow.classList.toggle('sidebar-collapsed');
+          if (typeof playBeep === 'function') {
+            playBeep(isCollapsed ? 750 : 850, 0.03, 0.035);
+          }
+          // Update visual highlights/active state on toggles
+          toggleButtons.forEach(b => {
+            if (isCollapsed) {
+              b.classList.add('active');
+            } else {
+              b.classList.remove('active');
+            }
+          });
+        });
+      });
+
+      // 2. Sidebar Navigation Tabs (Chat, Cowork, Code)
       const tabs = document.querySelectorAll('.sidebar-tab');
       tabs.forEach(tab => {
         tab.addEventListener('click', () => {
           tabs.forEach(t => t.classList.remove('active'));
           tab.classList.add('active');
           if (typeof playBeep === 'function') playBeep(900, 0.02, 0.03);
+          
+          const tabName = tab.getAttribute('data-tab');
+          console.log(`Switched mockup tab to: ${tabName}`);
         });
       });
 
-      // Sidebar items
-      const items = document.querySelectorAll('.sidebar-item');
-      items.forEach(item => {
-        item.addEventListener('click', () => {
-          items.forEach(i => i.classList.remove('active'));
+      // 3. Sidebar Session Item Click Selection
+      const sidebarContent = document.querySelector('.sidebar-content');
+      if (sidebarContent) {
+        sidebarContent.addEventListener('click', (e) => {
+          const item = e.target.closest('.sidebar-item');
+          if (!item || e.target.closest('.sidebar-item-actions') || e.target.closest('.mockup-rename-input')) {
+            return;
+          }
+          
+          document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
           item.classList.add('active');
+          
+          if (item.classList.contains('unread')) {
+            item.classList.remove('unread');
+            const textSpan = document.querySelector('#mockupContextMenu button[data-action="unread"] span');
+            if (textSpan) textSpan.textContent = 'Mark as unread';
+          }
+          
           if (typeof playBeep === 'function') playBeep(950, 0.02, 0.03);
+          
+          const sessionId = item.getAttribute('data-session-id');
+          const exploitLog = document.getElementById('mockupExploitLog');
+          const customChatLog = document.getElementById('mockupCustomChatLog');
+          const sessionTitle = document.getElementById('mockupSessionTitle');
+          
+          let titleText = item.textContent.replace('⋮', '').trim();
+          if (sessionTitle) sessionTitle.textContent = titleText;
+          
+          if (sessionId === 'session-exploit') {
+            if (exploitLog) exploitLog.style.display = 'flex';
+            if (customChatLog) customChatLog.style.display = 'none';
+          } else {
+            if (exploitLog) exploitLog.style.display = 'none';
+            if (customChatLog) {
+              customChatLog.style.display = 'flex';
+              if (sessionId === 'session-init' && (!customChatLog.children.length || customChatLog.querySelector('.new-session-welcome'))) {
+                customChatLog.innerHTML = `
+                  <div class="new-session-welcome" style="display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1; margin: auto; padding: 2rem; text-align: center; color: rgba(255, 255, 255, 0.7);">
+                    <div style="font-size: 1.5rem; font-weight: 600; margin-bottom: 0.5rem; color: #fff; font-family: var(--font-display);">How can qw3rty help you today?</div>
+                    <div style="font-size: 0.8rem; color: rgba(255, 255, 255, 0.4);">Ask about vulnerabilities, offensive coding, or run targets</div>
+                  </div>
+                `;
+              } else if (sessionId !== 'session-init') {
+                customChatLog.innerHTML = `
+                  <div class="workspace-message user">
+                    <div class="msg-bubble">Help me with ${titleText}</div>
+                  </div>
+                  <div class="workspace-message agent">
+                    <div class="msg-text">Analyzing request for <strong>${titleText}</strong>. Let me query the qw3rty subsystem.</div>
+                  </div>
+                `;
+              }
+            }
+          }
+        });
+      }
+
+      // 4. Dropdowns Toggling (Mode & Model)
+      const modeTrigger = document.getElementById('mockupModeTrigger');
+      const modeDropdown = document.getElementById('mockupModeDropdown');
+      const modelTrigger = document.getElementById('mockupModelTrigger');
+      const modelDropdown = document.getElementById('mockupModelDropdown');
+      const contextMenu = document.getElementById('mockupContextMenu');
+
+      function closeAllDropdowns() {
+        if (modeDropdown) modeDropdown.style.display = 'none';
+        if (modelDropdown) modelDropdown.style.display = 'none';
+        if (contextMenu) contextMenu.classList.remove('open');
+      }
+
+      if (modeTrigger && modeDropdown) {
+        modeTrigger.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const isClosed = modeDropdown.style.display !== 'block';
+          closeAllDropdowns();
+          if (isClosed) {
+            modeDropdown.style.display = 'block';
+            if (typeof playBeep === 'function') playBeep(800, 0.02, 0.03);
+          }
+        });
+      }
+
+      if (modelTrigger && modelDropdown) {
+        modelTrigger.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const isClosed = modelDropdown.style.display !== 'block';
+          closeAllDropdowns();
+          if (isClosed) {
+            modelDropdown.style.display = 'block';
+            if (typeof playBeep === 'function') playBeep(800, 0.02, 0.03);
+          }
+        });
+      }
+
+      document.querySelectorAll('#mockupModeDropdown .mockup-dropdown-item').forEach(item => {
+        item.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const modeVal = item.getAttribute('data-mode');
+          
+          document.querySelectorAll('#mockupModeDropdown .mockup-dropdown-item').forEach(i => {
+            i.classList.remove('selected');
+            const label = i.querySelector('.dropdown-item-label');
+            if (label) {
+              label.innerHTML = label.textContent.replace('✓', '').trim();
+            }
+          });
+          
+          item.classList.add('selected');
+          const label = item.querySelector('.dropdown-item-label');
+          if (label) {
+            label.innerHTML = `<span>✓</span> ${modeVal}`;
+          }
+          
+          if (modeTrigger) modeTrigger.textContent = modeVal.replace(' mode', '');
+          
+          closeAllDropdowns();
+          if (typeof playBeep === 'function') playBeep(900, 0.03, 0.04);
         });
       });
 
-      // Code diff collapse/expand
+      document.querySelectorAll('#mockupModelDropdown .mockup-dropdown-item').forEach(item => {
+        item.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const modelVal = item.getAttribute('data-model');
+          
+          document.querySelectorAll('#mockupModelDropdown .mockup-dropdown-item').forEach(i => {
+            i.classList.remove('selected');
+            const label = i.querySelector('.dropdown-item-label');
+            if (label) {
+              label.innerHTML = label.textContent.replace('✓', '').trim();
+            }
+          });
+          
+          item.classList.add('selected');
+          const label = item.querySelector('.dropdown-item-label');
+          if (label) {
+            label.innerHTML = `<span>✓</span> ${modelVal}`;
+          }
+          
+          if (modelTrigger) modelTrigger.textContent = modelVal;
+          
+          closeAllDropdowns();
+          if (typeof playBeep === 'function') playBeep(900, 0.03, 0.04);
+        });
+      });
+
+      // 5. Context Menu popover positioning
+      let mockupContextMenuTarget = null;
+      
+      if (sidebarContent) {
+        sidebarContent.addEventListener('click', (e) => {
+          const trigger = e.target.closest('.context-menu-trigger');
+          if (!trigger) return;
+          e.stopPropagation();
+          
+          mockupContextMenuTarget = trigger.closest('.sidebar-item');
+          closeAllDropdowns();
+          
+          const rect = trigger.getBoundingClientRect();
+          if (contextMenu) {
+            contextMenu.style.top = `${rect.top + 20}px`;
+            contextMenu.style.left = `${rect.left - 150}px`;
+            contextMenu.classList.add('open');
+            if (typeof playBeep === 'function') playBeep(820, 0.03, 0.03);
+            
+            const textSpan = contextMenu.querySelector('button[data-action="unread"] span');
+            if (textSpan && mockupContextMenuTarget) {
+              if (mockupContextMenuTarget.classList.contains('unread')) {
+                textSpan.textContent = 'Mark as read';
+              } else {
+                textSpan.textContent = 'Mark as unread';
+              }
+            }
+          }
+        });
+      }
+
+      document.addEventListener('click', (e) => {
+        if (e.target.closest('.mockup-dropdown') || 
+            e.target.closest('.session-context-menu') ||
+            e.target.closest('#mockupModeTrigger') ||
+            e.target.closest('#mockupModelTrigger') ||
+            e.target.closest('.context-menu-trigger')) {
+          return;
+        }
+        closeAllDropdowns();
+      });
+
+      // 6. Context Menu Actions Logic
+      const contextMenuItems = document.querySelectorAll('.context-menu-item');
+      contextMenuItems.forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const action = btn.getAttribute('data-action');
+          if (!mockupContextMenuTarget) {
+            closeAllDropdowns();
+            return;
+          }
+          
+          if (typeof playBeep === 'function') playBeep(850, 0.02, 0.03);
+          const target = mockupContextMenuTarget;
+          
+          if (action === 'pin') {
+            const pinnedList = document.getElementById('mockupPinnedList');
+            if (pinnedList) {
+              const actions = target.querySelector('.sidebar-item-actions');
+              if (actions) actions.remove();
+              const bullet = target.querySelector('.sidebar-item-bullet');
+              if (bullet) bullet.remove();
+              
+              const branchSvg = `<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5" style="color:#4285F4; margin-right: 6px; flex-shrink: 0;"><line x1="6" y1="3" x2="6" y2="15"></line><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M18 9a9 9 0 0 1-9 9"></path></svg>`;
+              target.insertAdjacentHTML('afterbegin', branchSvg);
+              
+              pinnedList.appendChild(target);
+            }
+          } else if (action === 'unread') {
+            target.classList.toggle('unread');
+          } else if (action === 'rename') {
+            let textNode = null;
+            let textContent = "";
+            for (const child of target.childNodes) {
+              if (child.nodeType === Node.TEXT_NODE && child.textContent.trim().length > 0) {
+                textNode = child;
+                textContent = child.textContent.trim();
+                break;
+              }
+            }
+            if (textNode) {
+              const bullet = target.querySelector('.sidebar-item-bullet');
+              const svg = target.querySelector('svg');
+              const actions = target.querySelector('.sidebar-item-actions');
+              
+              if (bullet) bullet.style.display = 'none';
+              if (svg) svg.style.display = 'none';
+              if (actions) actions.style.display = 'none';
+              
+              const input = document.createElement('input');
+              input.type = 'text';
+              input.value = textContent;
+              input.className = 'mockup-rename-input';
+              
+              textNode.replaceWith(input);
+              input.focus();
+              input.select();
+              
+              const finishRename = () => {
+                const newName = input.value.trim() || textContent;
+                const newTextNode = document.createTextNode(` ${newName} `);
+                input.replaceWith(newTextNode);
+                if (bullet) bullet.style.display = '';
+                if (svg) svg.style.display = '';
+                if (actions) actions.style.display = '';
+                if (target.classList.contains('active')) {
+                  const headerTitle = document.getElementById('mockupSessionTitle');
+                  if (headerTitle) headerTitle.textContent = newName;
+                }
+              };
+              
+              input.addEventListener('keydown', (ev) => {
+                if (ev.key === 'Enter') finishRename();
+                else if (ev.key === 'Escape') {
+                  input.value = textContent;
+                  finishRename();
+                }
+              });
+              
+              input.addEventListener('blur', finishRename);
+            }
+          } else if (action === 'archive' || action === 'delete') {
+            target.style.transition = 'all 0.2s ease';
+            target.style.opacity = '0';
+            target.style.transform = 'translateX(-20px)';
+            setTimeout(() => {
+              target.remove();
+            }, 200);
+          }
+          
+          closeAllDropdowns();
+        });
+      });
+
+      // 7. Keyboard Shortcuts
+      document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'm') {
+          e.preventDefault();
+          if (modeTrigger) modeTrigger.click();
+        }
+        
+        if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'i') {
+          e.preventDefault();
+          if (modelTrigger) modelTrigger.click();
+        }
+
+        if (modeDropdown && modeDropdown.style.display === 'block') {
+          if (e.key >= '1' && e.key <= '5') {
+            e.preventDefault();
+            const dropdownItems = modeDropdown.querySelectorAll('.mockup-dropdown-item');
+            const targetIdx = parseInt(e.key) - 1;
+            if (dropdownItems[targetIdx]) dropdownItems[targetIdx].click();
+          }
+        }
+
+        if (modelDropdown && modelDropdown.style.display === 'block') {
+          if (e.key >= '1' && e.key <= '4') {
+            e.preventDefault();
+            const dropdownItems = modelDropdown.querySelectorAll('.mockup-dropdown-item');
+            const targetIdx = parseInt(e.key) - 1;
+            if (dropdownItems[targetIdx]) dropdownItems[targetIdx].click();
+          }
+        }
+        
+        if (contextMenu && contextMenu.classList.contains('open')) {
+          const key = e.key.toLowerCase();
+          if (key === 'p') {
+            e.preventDefault();
+            contextMenu.querySelector('[data-action="pin"]')?.click();
+          } else if (key === 'u') {
+            e.preventDefault();
+            contextMenu.querySelector('[data-action="unread"]')?.click();
+          } else if (key === 'r') {
+            e.preventDefault();
+            contextMenu.querySelector('[data-action="rename"]')?.click();
+          } else if (key === 'a') {
+            e.preventDefault();
+            contextMenu.querySelector('[data-action="archive"]')?.click();
+          } else if (key === 'd') {
+            e.preventDefault();
+            contextMenu.querySelector('[data-action="delete"]')?.click();
+          }
+        }
+      });
+
+      // 8. Chat Send Interactive Dispatch Loop
+      const chatInput = document.getElementById('mockupChatInput');
+      const sendBtn = document.getElementById('mockupSendBtn');
+      const exploitLog = document.getElementById('mockupExploitLog');
+      const customChatLog = document.getElementById('mockupCustomChatLog');
+      
+      let isWaitingForResponse = false;
+
+      function handleSendMessage() {
+        if (!chatInput || isWaitingForResponse) return;
+        const text = chatInput.value.trim();
+        if (!text) return;
+        
+        isWaitingForResponse = true;
+        chatInput.value = '';
+        if (typeof playBeep === 'function') playBeep(1100, 0.05, 0.05);
+
+        if (exploitLog) exploitLog.style.display = 'none';
+        if (customChatLog) {
+          customChatLog.style.display = 'flex';
+          const welcome = customChatLog.querySelector('.new-session-welcome');
+          if (welcome) welcome.remove();
+          
+          const userBubble = document.createElement('div');
+          userBubble.className = 'workspace-message user';
+          userBubble.innerHTML = `<div class="msg-bubble">${text}</div>`;
+          customChatLog.appendChild(userBubble);
+          
+          customChatLog.scrollTop = customChatLog.scrollHeight;
+          
+          const agentBubble = document.createElement('div');
+          agentBubble.className = 'workspace-message agent';
+          const agentText = document.createElement('p');
+          agentText.className = 'msg-text';
+          
+          agentText.innerHTML = `<span class="loading-ring" style="display:inline-block; vertical-align:middle; width:12px; height:12px; margin-right:6px;"></span> Hashing response...`;
+          agentBubble.appendChild(agentText);
+          customChatLog.appendChild(agentBubble);
+          customChatLog.scrollTop = customChatLog.scrollHeight;
+
+          setTimeout(() => {
+            if (typeof playBeep === 'function') playBeep(880, 0.04, 0.035);
+            agentText.innerHTML = '';
+            
+            const textPart1 = "To try qw3rty, ";
+            const textPart2 = "coming soon";
+            const textPart3 = ".";
+            
+            const span1 = document.createTextNode('');
+            const linkSpan = document.createElement('span');
+            linkSpan.className = 'fake-link';
+            const span2 = document.createTextNode('');
+            
+            agentText.appendChild(span1);
+            agentText.appendChild(linkSpan);
+            agentText.appendChild(span2);
+            
+            let idx = 0;
+            const typeInterval = setInterval(() => {
+              if (idx < textPart1.length) {
+                span1.textContent += textPart1[idx];
+                idx++;
+              } else if (idx < textPart1.length + textPart2.length) {
+                const subIdx = idx - textPart1.length;
+                linkSpan.textContent += textPart2[subIdx];
+                idx++;
+              } else if (idx < textPart1.length + textPart2.length + textPart3.length) {
+                const subIdx = idx - textPart1.length - textPart2.length;
+                span2.textContent += textPart3[subIdx];
+                idx++;
+              } else {
+                clearInterval(typeInterval);
+                isWaitingForResponse = false;
+                linkSpan.addEventListener('click', (evt) => {
+                  evt.preventDefault();
+                  if (typeof playBeep === 'function') playBeep(400, 0.05, 0.05);
+                });
+              }
+              customChatLog.scrollTop = customChatLog.scrollHeight;
+            }, 30);
+
+          }, 1200);
+        }
+      }
+
+      if (sendBtn) {
+        sendBtn.addEventListener('click', handleSendMessage);
+      }
+      
+      if (chatInput) {
+        chatInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            handleSendMessage();
+          }
+        });
+      }
+
+      // 9. New Session Button click handling
+      const newSessionBtn = document.getElementById('mockupNewSessionBtn');
+      if (newSessionBtn) {
+        newSessionBtn.addEventListener('click', () => {
+          if (typeof playBeep === 'function') playBeep(880, 0.03, 0.03);
+          
+          document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+          
+          const initItem = document.querySelector('[data-session-id="session-init"]');
+          if (initItem) {
+            initItem.classList.add('active');
+          }
+          
+          const sessionTitle = document.getElementById('mockupSessionTitle');
+          if (sessionTitle) {
+            sessionTitle.textContent = "New session";
+          }
+          
+          if (exploitLog) exploitLog.style.display = 'none';
+          if (customChatLog) {
+            customChatLog.style.display = 'flex';
+            customChatLog.innerHTML = `
+              <div class="new-session-welcome" style="display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1; margin: auto; padding: 2rem; text-align: center; color: rgba(255, 255, 255, 0.7);">
+                <div style="font-size: 1.5rem; font-weight: 600; margin-bottom: 0.5rem; color: #fff; font-family: var(--font-display);">How can qw3rty help you today?</div>
+                <div style="font-size: 0.8rem; color: rgba(255, 255, 255, 0.4);">Ask about vulnerabilities, offensive coding, or run targets</div>
+              </div>
+            `;
+          }
+          
+          if (chatInput) {
+            chatInput.value = '';
+            chatInput.focus();
+          }
+        });
+      }
+
+      // 10. Existing Code diff headers & switches
       const diffHeaders = document.querySelectorAll('.code-diff-header');
       diffHeaders.forEach(header => {
         header.addEventListener('click', () => {
           const container = header.parentElement;
           const isClosed = container.classList.toggle('closed');
           if (typeof playBeep === 'function') playBeep(isClosed ? 750 : 850, 0.03, 0.03);
-          
           const chevron = header.querySelector('.diff-chevron');
           if (chevron) {
             chevron.innerHTML = isClosed ? '&and;' : '&or;';
@@ -4408,7 +4850,6 @@
         });
       });
       
-      // Target settings checkbox toggles
       const toggles = document.querySelectorAll('.toggle-switch input');
       toggles.forEach(toggle => {
         toggle.addEventListener('change', () => {
