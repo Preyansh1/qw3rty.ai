@@ -39,6 +39,7 @@ CREATE TABLE IF NOT EXISTS users (
     name VARCHAR(255),
     avatar_url TEXT,
     is_active BOOLEAN DEFAULT TRUE NOT NULL,
+    is_email_verified BOOLEAN DEFAULT FALSE NOT NULL,
     failed_login_attempts INTEGER DEFAULT 0 NOT NULL,
     locked_until TIMESTAMP WITH TIME ZONE,
     last_login_at TIMESTAMP WITH TIME ZONE,
@@ -60,6 +61,7 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS role VARCHAR(50) DEFAULT 'member' NOT
 ALTER TABLE users ADD COLUMN IF NOT EXISTS name VARCHAR(255);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS is_active BOOLEAN DEFAULT TRUE NOT NULL;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS is_email_verified BOOLEAN DEFAULT FALSE NOT NULL;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS failed_login_attempts INTEGER DEFAULT 0 NOT NULL;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS locked_until TIMESTAMP WITH TIME ZONE;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMP WITH TIME ZONE;
@@ -1006,13 +1008,16 @@ BEGIN
     
     -- If user does not exist, create the user account
     IF v_user_id IS NULL THEN
-        INSERT INTO users (email, username, name, avatar_url, is_active)
-        VALUES (LOWER(TRIM(p_email)), TRIM(p_username), p_name, p_avatar_url, TRUE)
+        INSERT INTO users (email, username, name, avatar_url, is_active, is_email_verified)
+        VALUES (LOWER(TRIM(p_email)), TRIM(p_username), p_name, p_avatar_url, TRUE, TRUE)
         RETURNING id INTO v_user_id;
         
         -- Log registration audit
         INSERT INTO audit_logs (user_id, action, target_resource, details)
         VALUES (v_user_id, 'user.register_oauth', 'users', json_build_object('email', p_email, 'provider', p_provider)::jsonb);
+    ELSE
+        -- Mark as verified since they linked via OAuth successfully
+        UPDATE users SET is_email_verified = TRUE WHERE id = v_user_id;
     END IF;
     
     -- Link OAuth provider to user (ignore if link already exists)
@@ -1089,6 +1094,12 @@ BEGIN
     v_pw_matches := (v_user.password_hash = crypt(p_password, v_user.password_hash));
     
     IF v_pw_matches THEN
+        -- Check if email is verified
+        IF NOT v_user.is_email_verified THEN
+            RETURN QUERY SELECT v_user.id, v_user.email, v_user.username, v_user.name, v_user.role, FALSE, 'email_unverified'::VARCHAR, NULL::TIMESTAMP WITH TIME ZONE;
+            RETURN;
+        END IF;
+
         -- Check if MFA is enabled for the user
         SELECT EXISTS (
             SELECT 1 FROM user_mfa WHERE user_mfa.user_id = v_user.id AND user_mfa.is_enabled = TRUE

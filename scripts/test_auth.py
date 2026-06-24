@@ -42,6 +42,10 @@ def run_tests():
         conn.commit()
         print(f"Registered User successfully. ID: {user_id}")
         
+        # Mark email as verified to allow login tests to proceed
+        cur.execute("UPDATE users SET is_email_verified = TRUE WHERE id = %s;", (user_id,))
+        conn.commit()
+        
         # Test 2: Successful Credentials Verification
         print("\n--- Test 2: Successful Credentials Verification ---")
         cur.execute("""
@@ -293,6 +297,59 @@ def run_tests():
         conn.commit()
         print(f"Re-consume recovery token result: {verify_res}")
         assert verify_res[0] is False, "Verify recovery token succeeded on reused token"
+
+        # Test 11: Email Verification Flow
+        print("\n--- Test 11: Email Verification Flow ---")
+        # 1. Register a temporary user
+        cur.execute("DELETE FROM users WHERE email = 'test_verify@qw3rty.ai';")
+        conn.commit()
+        cur.execute("""
+            SELECT register_user(
+                'test_verify@qw3rty.ai',
+                'test_verify_user',
+                'Password456!',
+                'Test Verify User'
+            );
+        """)
+        verify_user_id = cur.fetchone()[0]
+        conn.commit()
+        print(f"Registered unverified user. ID: {verify_user_id}")
+
+        # 2. Authenticate: should fail with email_unverified
+        cur.execute("SELECT status FROM authenticate_user_credentials('test_verify_user', 'Password456!');")
+        status = cur.fetchone()[0]
+        print(f"Initial authentication status: {status}")
+        assert status == 'email_unverified', "Expected status to be email_unverified"
+        conn.commit()
+
+        # 3. Create verification code
+        cur.execute("SELECT create_verification_code(%s, 'email_verification', 10);", (verify_user_id,))
+        raw_code = cur.fetchone()[0]
+        conn.commit()
+        print(f"Generated email verification code: {raw_code}")
+
+        # 4. Verify code
+        cur.execute("SELECT verify_verification_code(%s, 'email_verification', %s);", (verify_user_id, raw_code))
+        is_valid = cur.fetchone()[0]
+        conn.commit()
+        print(f"Verify code result: {is_valid}")
+        assert is_valid is True, "Verification code should be valid"
+
+        # 5. Mark as verified
+        cur.execute("UPDATE users SET is_email_verified = TRUE WHERE id = %s;", (verify_user_id,))
+        conn.commit()
+        print("Updated user to is_email_verified = TRUE")
+
+        # 6. Authenticate again: should succeed
+        cur.execute("SELECT status FROM authenticate_user_credentials('test_verify_user', 'Password456!');")
+        status = cur.fetchone()[0]
+        print(f"Post-verification authentication status: {status}")
+        assert status == 'success', "Expected status to be success"
+        conn.commit()
+
+        # 7. Clean up verify user
+        cur.execute("DELETE FROM users WHERE id = %s;", (verify_user_id,))
+        conn.commit()
 
         # Clean up
         cur.execute("DELETE FROM users WHERE id = %s;", (user_id,))

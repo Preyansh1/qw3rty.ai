@@ -912,8 +912,36 @@
           <div id="registerMessage" style="font-size:0.75rem; min-height:1.2em;"></div>
           <button type="submit" class="auth-submit-btn interactive">REGISTER AGENT</button>
         </form>
+        <div class="oauth-divider">OR FEDERATED AUTH</div>
+        <div class="oauth-grid">
+          <button class="oauth-btn interactive" id="googleRegisterBtn">
+            <svg viewBox="0 0 24 24" style="margin-right: 6px;"><path fill="#EA4335" d="M5.266 9.765A7.077 7.077 0 0 1 12 4.909c1.69 0 3.218.6 4.418 1.582l3.51-3.51C17.642 1.054 14.975 0 12 0 7.354 0 3.397 2.668 1.488 6.559l3.778 3.206z"/><path fill="#34A853" d="M16.04 15.345c-1.127.75-2.553 1.2-4.04 1.2a7.07 7.07 0 0 1-6.734-4.855L1.488 14.9c1.91 3.89 5.867 6.56 10.512 6.56 2.91 0 5.628-1.045 7.645-2.827l-3.605-3.288z"/><path fill="#4285F4" d="M23.49 12.275c0-.825-.075-1.62-.213-2.39H12v4.51h6.46a5.53 5.53 0 0 1-2.42 3.636l3.605 3.288c2.107-1.944 3.845-5.28 3.845-9.044z"/><path fill="#FBBC05" d="M5.266 11.69a6.96 6.96 0 0 1 0-1.925L1.488 6.56A11.91 11.91 0 0 0 0 12c0 1.936.46 3.764 1.275 5.39l3.99-3.21a7.067 7.067 0 0 1-.49-2.49z"/></svg>
+            Google
+          </button>
+          <button class="oauth-btn interactive" id="githubRegisterBtn">
+            <svg viewBox="0 0 24 24" fill="currentColor" style="margin-right: 6px;"><path d="M12 0C5.37 0 0 5.37 0 12c0 4.42 2.87 8.17 6.84 9.5.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.46-1.16-1.11-1.47-1.11-1.47-.9-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.07 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.92 0-1.11.38-2 1.03-2.71-.1-.25-.45-1.29.1-2.64 0 0 .84-.27 2.75 1.02.79-.22 1.65-.33 2.5-.33.85 0 1.71.11 2.5.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.35.2 2.39.1 2.64.65.71 1.03 1.6 1.03 2.71 0 3.82-2.34 4.66-4.57 4.91.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A12 12 0 0 0 12 0z"/></svg>
+            GitHub
+          </button>
+        </div>
         <div class="auth-links">
           <span>Already registered? <a href="#" class="auth-link interactive" id="goToLoginLink">Sign In</a></span>
+        </div>
+      </div>
+
+      <!-- Panel 2.5: Email Verification -->
+      <div class="auth-panel" id="emailVerifyPanel">
+        <h2 class="auth-title">EMAIL VERIFICATION</h2>
+        <p class="auth-subtitle">Verify your identity to activate this operator profile</p>
+        <form class="auth-form" id="emailVerifyForm">
+          <div class="input-group">
+            <label for="emailVerifyCode">8-CHARACTER ALPHANUMERIC CODE</label>
+            <input type="text" id="emailVerifyCode" placeholder="OPERATOR VERIFICATION CODE" required autocomplete="off" style="text-transform: uppercase;" />
+          </div>
+          <div id="emailVerifyMessage" style="font-size:0.75rem; min-height:1.2em;"></div>
+          <button type="submit" class="auth-submit-btn interactive">ACTIVATE OPERATOR</button>
+        </form>
+        <div class="auth-links">
+          <a href="#" class="auth-link interactive" id="emailVerifyBackToLogin">Back to Sign In</a>
         </div>
       </div>
 
@@ -1530,6 +1558,7 @@
        AUTHENTICATION & PLAYGROUND CONTROLLERS
        ═══════════════════════════════════════ */
     let mfaTempToken = null;
+    let emailVerifyTempToken = null;
     let currentMfaSecret = null;
     let currentMfaBackupCodes = [];
 
@@ -1594,12 +1623,19 @@
     document.getElementById('recoveryBackToLogin').addEventListener('click', (e) => { e.preventDefault(); showPanel('loginPanel'); });
     document.getElementById('revertBackToLogin').addEventListener('click', (e) => { e.preventDefault(); showPanel('loginPanel'); });
     document.getElementById('restoreBackToLogin').addEventListener('click', (e) => { e.preventDefault(); showPanel('loginPanel'); });
+    document.getElementById('emailVerifyBackToLogin').addEventListener('click', (e) => { e.preventDefault(); showPanel('loginPanel'); });
 
     // OAuth Handlers
     document.getElementById('googleLoginBtn').addEventListener('click', () => {
       window.location.href = '/api/auth/oauth/google';
     });
     document.getElementById('githubLoginBtn').addEventListener('click', () => {
+      window.location.href = '/api/auth/oauth/github';
+    });
+    document.getElementById('googleRegisterBtn').addEventListener('click', () => {
+      window.location.href = '/api/auth/oauth/google';
+    });
+    document.getElementById('githubRegisterBtn').addEventListener('click', () => {
       window.location.href = '/api/auth/oauth/github';
     });
 
@@ -1636,6 +1672,10 @@
         if (data.status === 'mfa_required') {
           mfaTempToken = data.tempToken;
           showPanel('mfaPanel');
+        } else if (data.status === 'email_unverified') {
+          emailVerifyTempToken = data.tempToken;
+          showPanel('emailVerifyPanel');
+          showMsg('emailVerifyMessage', 'Operator email not verified. Verification code transmitted to ' + data.email, 'success');
         } else if (data.status === 'success') {
           authOverlay.classList.remove('open');
           loadProfile();
@@ -1662,16 +1702,49 @@
         });
         const data = await res.json();
         if (res.ok) {
-          showMsg('registerMessage', 'Operator registration complete. Access granted.', 'success');
-          setTimeout(() => {
-            showPanel('loginPanel');
-            document.getElementById('loginIdentifier').value = username;
-          }, 1500);
+          if (data.status === 'email_unverified') {
+            emailVerifyTempToken = data.tempToken;
+            showPanel('emailVerifyPanel');
+            showMsg('emailVerifyMessage', 'Operator registration complete. Verification code transmitted to ' + data.email, 'success');
+          } else {
+            showMsg('registerMessage', 'Operator registration complete. Access granted.', 'success');
+            setTimeout(() => {
+              showPanel('loginPanel');
+              document.getElementById('loginIdentifier').value = username;
+            }, 1500);
+          }
         } else {
           showMsg('registerMessage', data.error || 'Registration failed', 'error');
         }
       } catch (err) {
         showMsg('registerMessage', 'Failed to transmit registration request.', 'error');
+      }
+    });
+
+    // Email Verification Verify
+    document.getElementById('emailVerifyForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const code = document.getElementById('emailVerifyCode').value.toUpperCase().trim();
+      showMsg('emailVerifyMessage', 'Verifying operator signature...', 'success');
+
+      try {
+        const res = await fetch('/api/auth/email/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code, tempToken: emailVerifyTempToken })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          showMsg('emailVerifyMessage', 'Verification complete. Session initialized.', 'success');
+          setTimeout(() => {
+            authOverlay.classList.remove('open');
+            loadProfile();
+          }, 1000);
+        } else {
+          showMsg('emailVerifyMessage', data.error || 'Invalid verification code sequence.', 'error');
+        }
+      } catch (err) {
+        showMsg('emailVerifyMessage', 'Failed to connect to verification grid.', 'error');
       }
     });
 
@@ -1822,6 +1895,16 @@
 
         const data = await res.json();
 
+        // Subdomain redirection in production
+        const isProdApex = window.location.hostname.includes('qw3rty.ai') && !window.location.hostname.startsWith('agent.');
+        if (isProdApex) {
+          const protocol = window.location.protocol;
+          const host = window.location.host;
+          const agentHost = host.replace(/^(www\.)?/, 'agent.');
+          window.location.href = `${protocol}//${agentHost}/`;
+          return;
+        }
+
         // Populate fields
         document.getElementById('profileId').textContent = data.id;
         document.getElementById('profileUsername').textContent = data.username;
@@ -1906,6 +1989,14 @@
       document.getElementById('dashboardOverlay').classList.remove('open');
       connectBtn.textContent = 'CONNECT OPERATOR';
       showPanel('loginPanel');
+
+      // Redirect to apex in production
+      const isAgentSubdomain = window.location.hostname.includes('qw3rty.ai') && window.location.hostname.startsWith('agent.');
+      if (isAgentSubdomain) {
+        const protocol = window.location.protocol;
+        const apexHost = window.location.hostname.replace(/^agent\./, '');
+        window.location.href = `${protocol}//${apexHost}/`;
+      }
     });
 
     // Soft Delete

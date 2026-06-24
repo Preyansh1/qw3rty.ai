@@ -7,10 +7,120 @@ const express = require('express');
 const helmet = require('helmet');
 const jwt = require('jsonwebtoken');
 const { Pool } = require('pg');
+const nodemailer = require('nodemailer');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 const JWT_SECRET = process.env.JWT_SECRET || 'super_jwt_secret_key_2026';
+
+// ─── SMTP CONFIGURATION & MAIL HELPERS ───
+const smtpConfig = {
+  host: process.env.SMTP_HOST,
+  port: parseInt(process.env.SMTP_PORT || '587'),
+  auth: {
+    user: process.env.SMTP_USER,
+    pass: process.env.SMTP_PASSWORD
+  }
+};
+
+const hasSmtpConfig = smtpConfig.host && smtpConfig.auth.user && smtpConfig.auth.pass;
+let transporter = null;
+if (hasSmtpConfig) {
+  transporter = nodemailer.createTransport(smtpConfig);
+}
+
+async function sendEmail({ to, subject, html, text }) {
+  const from = process.env.SMTP_FROM || 'no-reply@qw3rty.ai';
+  if (transporter) {
+    try {
+      const info = await transporter.sendMail({
+        from,
+        to,
+        subject,
+        text,
+        html
+      });
+      console.log(`[SMTP] Email sent to ${to}: ${info.messageId}`);
+      return true;
+    } catch (err) {
+      console.error(`[SMTP ERROR] Failed to send email to ${to}:`, err);
+    }
+  }
+
+  // Dry-run / Local log fallback
+  console.log(`
+┌────────────────────────────────────────────────────────┐
+│  [MOCK EMAIL CARRIER - DRY-RUN/FALLBACK]              │
+├────────────────────────────────────────────────────────┤
+│  From:    ${from}
+│  To:      ${to}
+│  Subject: ${subject}
+├────────────────────────────────────────────────────────┤
+│  TEXT CONTENT:
+│  ${text || 'No text content provided'}
+│
+│  HTML CONTENT:
+│  ${html ? html.replace(/\s+/g, ' ').substring(0, 150) + '...' : 'No HTML content'}
+└────────────────────────────────────────────────────────┘
+  `);
+  return false;
+}
+
+function generateAlphanumericCode(length = 8) {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  let code = '';
+  const bytes = crypto.randomBytes(length);
+  for (let i = 0; i < length; i++) {
+    code += chars[bytes[i] % chars.length];
+  }
+  return code;
+}
+
+async function sendVerificationCodeEmail(email, code) {
+  const subject = '[qw3rty.ai] Operator Verification Code';
+  const text = `Greetings Operator,\n\nYour security verification code is: ${code}\n\nPlease enter this code on the verification grid to complete your account registration.\n\nThis code will expire in 1 hour.\n\n---\nqw3rty.ai Security Grid`;
+  
+  const html = `
+    <div style="background-color: #0d0e12; color: #e2e8f0; font-family: 'Courier New', Courier, monospace; padding: 2rem; border: 1px solid #00ff66; max-width: 600px; margin: 0 auto; box-shadow: 0 0 20px rgba(0, 255, 102, 0.15);">
+      <h2 style="color: #00ff66; border-bottom: 2px solid #00ff66; padding-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 2px; margin-top: 0;">[operator_verification]</h2>
+      <p style="font-size: 1rem; line-height: 1.5; color: #a0aec0;">Greetings Operator,</p>
+      <p style="font-size: 1rem; line-height: 1.5; color: #a0aec0;">Your profile is pending activation. Input the following unique alphanumeric verification code into the security grid:</p>
+      <div style="background-color: rgba(0, 255, 102, 0.1); border: 1px dashed #00ff66; padding: 1.5rem; text-align: center; margin: 2rem 0; font-size: 2rem; font-weight: bold; color: #00ff66; letter-spacing: 5px; text-shadow: 0 0 10px rgba(0, 255, 102, 0.5);">
+        ${code}
+      </div>
+      <p style="font-size: 0.85rem; color: #718096; margin-top: 2rem;">This credentials sequence expires in 60 minutes. If you did not request this, secure your node.</p>
+      <hr style="border: 0; border-top: 1px solid rgba(0, 255, 102, 0.2); margin: 2rem 0;" />
+      <p style="font-size: 0.75rem; color: #4a5568; text-align: center; margin-bottom: 0;">qw3rty.ai // Automated Security Dispatch</p>
+    </div>
+  `;
+
+  await sendEmail({ to: email, subject, text, html });
+}
+
+async function sendWelcomeVerifiedEmail(email, baseUrl) {
+  const subject = '[qw3rty.ai] Operator Verification Complete';
+  const text = `Greetings Operator,\n\nYour profile email has been verified. Your account is now fully active.\n\nYou can access the operators panel at: ${baseUrl}\n\n---\nqw3rty.ai Security Grid`;
+  
+  const html = `
+    <div style="background-color: #0d0e12; color: #e2e8f0; font-family: 'Courier New', Courier, monospace; padding: 2rem; border: 1px solid #ff007f; max-width: 600px; margin: 0 auto; box-shadow: 0 0 20px rgba(255, 0, 127, 0.15);">
+      <h2 style="color: #ff007f; border-bottom: 2px solid #ff007f; padding-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 2px; margin-top: 0;">[verification_complete]</h2>
+      <p style="font-size: 1rem; line-height: 1.5; color: #a0aec0;">Greetings Operator,</p>
+      <p style="font-size: 1rem; line-height: 1.5; color: #a0aec0;">Your email address has been successfully verified on the core database grid. Your profile status is now active.</p>
+      
+      <div style="text-align: center; margin: 2.5rem 0;">
+        <a href="${baseUrl}" style="background-color: transparent; color: #ff007f; border: 2px solid #ff007f; padding: 0.8rem 2rem; font-size: 1rem; font-weight: bold; text-decoration: none; text-transform: uppercase; letter-spacing: 2px; display: inline-block; box-shadow: 0 0 10px rgba(255, 0, 127, 0.3); transition: all 0.3s ease;">
+          LOGIN TO PANEL
+        </a>
+      </div>
+      
+      <p style="font-size: 0.85rem; color: #718096; margin-top: 2rem;">If the button above does not work, copy and paste this link in your browser:<br/><a href="${baseUrl}" style="color: #00ffff; text-decoration: underline;">${baseUrl}</a></p>
+      <hr style="border: 0; border-top: 1px solid rgba(255, 0, 127, 0.2); margin: 2rem 0;" />
+      <p style="font-size: 0.75rem; color: #4a5568; text-align: center; margin-bottom: 0;">qw3rty.ai // Automated Security Dispatch</p>
+    </div>
+  `;
+
+  await sendEmail({ to: email, subject, text, html });
+}
 
 // ─── POSTGRESQL POOL CONFIG ───
 const pool = new Pool({
@@ -80,9 +190,9 @@ app.use((req, res, next) => {
 
 // Cookie helper
 const setSessionCookie = (res, token) => {
-  let cookieStr = `token=${token}; Path=/; HttpOnly; SameSite=Strict`;
+  let cookieStr = `token=${token}; Path=/; HttpOnly; SameSite=Lax`;
   if (process.env.NODE_ENV === 'production') {
-    cookieStr += '; Secure';
+    cookieStr += '; Secure; Domain=.qw3rty.ai';
   }
   const expires = new Date(Date.now() + 24 * 60 * 60 * 1000);
   cookieStr += `; Expires=${expires.toUTCString()}`;
@@ -90,7 +200,11 @@ const setSessionCookie = (res, token) => {
 };
 
 const clearSessionCookie = (res) => {
-  res.setHeader('Set-Cookie', 'token=; Path=/; HttpOnly; SameSite=Strict; Expires=Thu, 01 Jan 1970 00:00:00 GMT');
+  let cookieStr = 'token=; Path=/; HttpOnly; SameSite=Lax; Expires=Thu, 01 Jan 1970 00:00:00 GMT';
+  if (process.env.NODE_ENV === 'production') {
+    cookieStr += '; Domain=.qw3rty.ai';
+  }
+  res.setHeader('Set-Cookie', cookieStr);
 };
 
 // ─── AUTH MIDDLEWARE ───
@@ -169,6 +283,37 @@ function verifyTOTP(secret, code, window = 1) {
 app.use(express.static(path.join(__dirname, 'public'), { index: false }));
 
 app.get('/', (req, res) => {
+  const host = req.headers.host || '';
+  const token = req.cookies.token;
+  let isAuthenticated = false;
+  if (token) {
+    try {
+      jwt.verify(token, JWT_SECRET);
+      isAuthenticated = true;
+    } catch (err) {
+      // Token is invalid/expired
+    }
+  }
+
+  const isProduction = host.includes('qw3rty.ai');
+  const isAgentSubdomain = host.startsWith('agent.');
+
+  if (isProduction) {
+    if (isAgentSubdomain) {
+      if (!isAuthenticated) {
+        const protocol = req.secure || req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
+        const apexHost = host.replace(/^agent\./, '');
+        return res.redirect(`${protocol}://${apexHost}/`);
+      }
+    } else {
+      // On apex domain (qw3rty.ai)
+      if (isAuthenticated) {
+        const protocol = req.secure || req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
+        return res.redirect(`${protocol}://agent.${host}/`);
+      }
+    }
+  }
+
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
@@ -181,14 +326,45 @@ app.post('/api/auth/register', async (req, res) => {
     return res.status(400).json({ error: 'Missing credentials fields' });
   }
   try {
-    const result = await runInUserContext(null, async (client) => {
+    const userId = await runInUserContext(null, async (client) => {
       const r = await client.query(
         'SELECT register_user($1, $2, $3, $4) AS user_id',
         [email, username, password, name || null]
       );
       return r.rows[0].user_id;
     });
-    res.json({ success: true, userId: result });
+
+    // Generate unique alphanumeric verification code
+    const code = generateAlphanumericCode(8);
+    const codeHash = crypto.createHash('sha256').update(code).digest('hex');
+
+    await runInUserContext(userId, async (client) => {
+      await client.query(
+        "UPDATE verification_codes SET is_used = TRUE WHERE user_id = $1 AND purpose = 'email_verification' AND is_used = FALSE",
+        [userId]
+      );
+      await client.query(
+        "INSERT INTO verification_codes (user_id, code_hash, purpose, expires_at) VALUES ($1, $2, 'email_verification', now() + INTERVAL '1 hour')",
+        [userId, codeHash]
+      );
+      await client.query(
+        "INSERT INTO audit_logs (user_id, action, target_resource, details) VALUES ($1, 'verification_code.created', 'verification_codes', '{\"purpose\": \"email_verification\"}'::jsonb)",
+        [userId]
+      );
+    });
+
+    // Send code email
+    await sendVerificationCodeEmail(email, code);
+
+    // Issue 1-hour temp token for verifying email
+    const tempToken = jwt.sign({ tempUserId: userId }, JWT_SECRET, { expiresIn: '1h' });
+
+    res.json({ 
+      success: true, 
+      status: 'email_unverified', 
+      email, 
+      tempToken 
+    });
   } catch (err) {
     console.error('Registration error:', err);
     res.status(500).json({ error: err.message || 'Database error during registration' });
@@ -235,6 +411,42 @@ app.post('/api/auth/login', async (req, res) => {
       });
     }
 
+    if (result.status === 'email_unverified') {
+      const userId = result.user_id;
+      const email = result.email;
+
+      // Generate unique alphanumeric verification code
+      const code = generateAlphanumericCode(8);
+      const codeHash = crypto.createHash('sha256').update(code).digest('hex');
+
+      await runInUserContext(userId, async (client) => {
+        await client.query(
+          "UPDATE verification_codes SET is_used = TRUE WHERE user_id = $1 AND purpose = 'email_verification' AND is_used = FALSE",
+          [userId]
+        );
+        await client.query(
+          "INSERT INTO verification_codes (user_id, code_hash, purpose, expires_at) VALUES ($1, $2, 'email_verification', now() + INTERVAL '1 hour')",
+          [userId, codeHash]
+        );
+        await client.query(
+          "INSERT INTO audit_logs (user_id, action, target_resource, details) VALUES ($1, 'verification_code.created', 'verification_codes', '{\"purpose\": \"email_verification\"}'::jsonb)",
+          [userId]
+        );
+      });
+
+      // Send verification code email
+      await sendVerificationCodeEmail(email, code);
+
+      // Issue 1-hour temp token for email verification
+      const tempToken = jwt.sign({ tempUserId: userId }, JWT_SECRET, { expiresIn: '1h' });
+
+      return res.json({
+        status: 'email_unverified',
+        tempToken,
+        email
+      });
+    }
+
     if (result.status === 'success') {
       if (result.is_mfa_enabled) {
         // Issue 5-minute temp token to pass MFA challenge
@@ -253,6 +465,61 @@ app.post('/api/auth/login', async (req, res) => {
   } catch (err) {
     console.error('Login error:', err);
     res.status(500).json({ error: err.message || 'Database error during login' });
+  }
+});
+
+// POST /api/auth/email/verify
+app.post('/api/auth/email/verify', async (req, res) => {
+  const { code, tempToken } = req.body;
+  if (!code || !tempToken) {
+    return res.status(400).json({ error: 'Missing code or temp token' });
+  }
+  try {
+    const decoded = jwt.verify(tempToken, JWT_SECRET);
+    const userId = decoded.tempUserId;
+    if (!userId) {
+      return res.status(400).json({ error: 'Invalid temp token context' });
+    }
+
+    const isValid = await runInUserContext(userId, async (client) => {
+      // 1. Verify code
+      const verifyRes = await client.query(
+        "SELECT verify_verification_code($1, 'email_verification', $2) AS is_valid",
+        [userId, code]
+      );
+      const ok = verifyRes.rows[0].is_valid;
+      if (!ok) return false;
+
+      // 2. Mark email as verified
+      await client.query(
+        "UPDATE users SET is_email_verified = TRUE WHERE id = $1",
+        [userId]
+      );
+
+      // 3. Fetch user email to send welcome mail
+      const emailRes = await client.query(
+        "SELECT email FROM users WHERE id = $1",
+        [userId]
+      );
+      return emailRes.rows[0].email;
+    });
+
+    if (isValid) {
+      // Send welcome/verified email
+      const protocol = req.secure || req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
+      const baseUrl = `${protocol}://${req.headers.host}`;
+      await sendWelcomeVerifiedEmail(isValid, baseUrl);
+
+      // Sign final session JWT and log the user in immediately
+      const token = jwt.sign({ userId }, JWT_SECRET, { expiresIn: '1d' });
+      setSessionCookie(res, token);
+      res.json({ success: true });
+    } else {
+      res.status(400).json({ error: 'Invalid or expired verification code' });
+    }
+  } catch (err) {
+    console.error('Email verify error:', err);
+    res.status(400).json({ error: 'Invalid or expired verification session' });
   }
 });
 
