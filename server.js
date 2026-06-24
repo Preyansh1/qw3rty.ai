@@ -708,6 +708,7 @@ app.post('/api/auth/password-check', pwdCheckLimiter, async (req, res) => {
 
 // POST /api/auth/register
 app.post('/api/auth/register', authLimiter, async (req, res) => {
+  return res.status(403).json({ error: 'Registration is temporarily suspended on this console.' });
   const { email, username, password, name } = req.body;
   if (!email || !username || !password) {
     return res.status(400).json({ error: 'Missing credentials fields' });
@@ -1658,6 +1659,16 @@ app.get('/api/auth/oauth/google/callback', async (req, res) => {
     const avatarUrl = profile.picture;
     const username = email.split('@')[0] + '_google';
 
+    // Check if user already exists
+    const userExists = await runInUserContext(null, async (client) => {
+      const r = await client.query('SELECT id FROM users WHERE email = LOWER(TRIM($1))', [email]);
+      return r.rows.length > 0;
+    });
+
+    if (!userExists) {
+      return res.redirect('/?error=registration_suspended');
+    }
+
     // 3. Register or Link user in PostgreSQL DB
     const userId = await runInUserContext(null, async (client) => {
       const r = await client.query(
@@ -1781,6 +1792,16 @@ app.get('/api/auth/oauth/github/callback', async (req, res) => {
 
     if (!email) {
       email = profile.email || `${username}@github.placeholder`;
+    }
+
+    // Check if user already exists
+    const userExists = await runInUserContext(null, async (client) => {
+      const r = await client.query('SELECT id FROM users WHERE email = LOWER(TRIM($1))', [email]);
+      return r.rows.length > 0;
+    });
+
+    if (!userExists) {
+      return res.redirect('/?error=registration_suspended');
     }
 
     // 4. Register or Link user in PostgreSQL DB
