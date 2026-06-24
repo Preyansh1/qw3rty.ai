@@ -46,26 +46,10 @@
       height: 100%;
       position: relative;
       background-color: var(--black);
-      background-image: 
-        radial-gradient(circle at 50% 50%, rgba(11, 13, 18, 0.5) 0%, var(--black) 100%),
-        linear-gradient(rgba(0, 255, 209, 0.02) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(0, 255, 209, 0.02) 1px, transparent 1px);
-      background-size: 100% 100%, 30px 30px, 30px 30px;
     }
 
     .grid-overlay {
-      position: absolute;
-      inset: 0;
-      background: repeating-linear-gradient(
-        0deg,
-        transparent,
-        transparent 2px,
-        rgba(255, 255, 255, 0.01) 2px,
-        rgba(255, 255, 255, 0.01) 4px
-      );
-      pointer-events: none;
-      opacity: 0.8;
-      z-index: 1;
+      display: none;
     }
 
     /* ─── SIDEBAR CONTAINER ─── */
@@ -336,7 +320,7 @@
       right: -13px;
       width: 26px;
       height: 26px;
-      background: #0b0d12;
+      background: var(--black);
       border: 1px solid rgba(0, 255, 209, 0.25);
       border-radius: 50%;
       color: var(--cyan);
@@ -375,7 +359,7 @@
       transform: translate(-50%, 150%);
       width: calc(100% - 4rem);
       max-width: 900px;
-      background: rgba(5, 6, 8, 0.95);
+      background: var(--black);
       border: 1px solid var(--cyan);
       border-radius: 4px;
       padding: 1.5rem 2rem;
@@ -454,9 +438,8 @@
       pointer-events: auto;
     }
     .cookie-modal-content {
-      background: rgba(10, 11, 14, 0.98);
+      background: var(--black);
       border: 1px solid var(--purple);
-      border-radius: 4px;
       max-width: 500px;
       width: 100%;
       padding: 2.5rem;
@@ -560,7 +543,7 @@
     .modal-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(5, 6, 8, 0.85);
+      background: rgba(0, 0, 0, 0.85);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
       z-index: 1000;
@@ -577,7 +560,7 @@
       pointer-events: auto;
     }
     .modal-container {
-      background: rgba(11, 13, 18, 0.95);
+      background: var(--black);
       border: 1px solid var(--border);
       border-radius: 6px;
       max-width: 600px;
@@ -703,7 +686,7 @@
       gap: 0.4rem;
     }
     .audit-box {
-      background: rgba(5, 6, 8, 0.6);
+      background: rgba(0, 0, 0, 0.6);
       border: 1px solid rgba(255, 255, 255, 0.05);
       border-radius: 4px;
       padding: 0.8rem;
@@ -894,7 +877,7 @@
       letter-spacing: 1px;
     }
     .form-input {
-      background: rgba(5, 6, 8, 0.8);
+      background: rgba(0, 0, 0, 0.8);
       border: 1px solid rgba(255, 255, 255, 0.1);
       border-radius: 4px;
       padding: 0.75rem 1rem;
@@ -978,7 +961,7 @@
     }
 
     .mfa-status-card {
-      background: rgba(5, 6, 8, 0.6);
+      background: rgba(0, 0, 0, 0.6);
       border: 1px solid rgba(255, 255, 255, 0.05);
       border-radius: 6px;
       padding: 1.5rem;
