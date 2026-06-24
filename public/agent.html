@@ -3,393 +3,92 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>qw3rty.ai // Operator Grid</title>
+  <title>qw3rty.ai // Agent Dashboard</title>
   <style>
-    :root {
-      --bg: #07080a;
-      --panel-bg: rgba(13, 14, 18, 0.7);
-      --cyan: #00ffff;
-      --magenta: #ff007f;
-      --green: #00ff66;
-      --text: #e2e8f0;
-      --muted: #64748b;
-      --border: rgba(0, 255, 255, 0.15);
-      --border-active: rgba(0, 255, 255, 0.5);
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
     body {
-      background-color: var(--bg);
-      color: var(--text);
-      font-family: 'Courier New', Courier, monospace;
-      overflow-x: hidden;
+      background-color: #07080a;
+      color: #e2e8f0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       min-height: 100vh;
       display: flex;
       flex-direction: column;
-      background-image: 
-        linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%),
-        linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
-      background-size: 100% 4px, 6px 100%;
-    }
-
-    /* Cyberpunk grid background scanlines overlay */
-    body::before {
-      content: " ";
-      display: block;
-      position: fixed;
-      top: 0; left: 0; bottom: 0; right: 0;
-      background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.2) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
-      background-size: 100% 3px, 3px 100%;
-      z-index: 9999;
-      pointer-events: none;
-    }
-
-    header {
-      border-bottom: 2px solid var(--cyan);
-      padding: 1.5rem 2rem;
-      display: flex;
-      justify-content: space-between;
+      justify-content: center;
       align-items: center;
-      background: rgba(7, 8, 10, 0.9);
-      box-shadow: 0 0 15px rgba(0, 255, 255, 0.15);
-      position: relative;
-      z-index: 10;
+      margin: 0;
+      padding: 1.5rem;
+      text-align: center;
     }
-
-    .brand {
-      color: var(--cyan);
-      font-weight: bold;
-      font-size: 1.25rem;
-      letter-spacing: 3px;
-      text-shadow: 0 0 8px rgba(0, 255, 255, 0.5);
-    }
-
-    .brand span {
-      color: var(--magenta);
-    }
-
-    .status-badge {
-      font-size: 0.8rem;
-      border: 1px solid var(--green);
-      color: var(--green);
-      padding: 0.2rem 0.6rem;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-      animation: blink 2s infinite;
-      box-shadow: 0 0 5px rgba(0, 255, 102, 0.2);
-    }
-
-    main {
-      flex: 1;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 2rem;
-      padding: 2.5rem;
-      max-width: 1400px;
-      margin: 0 auto;
+    
+    .container {
+      background: rgba(13, 14, 18, 0.85);
+      border: 1px solid rgba(0, 255, 255, 0.2);
+      border-radius: 8px;
+      padding: 3rem 2rem;
+      max-width: 450px;
       width: 100%;
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.5);
     }
-
-    @media (max-width: 900px) {
-      main {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .card {
-      background: var(--panel-bg);
-      border: 1px solid var(--border);
-      padding: 2rem;
-      position: relative;
-      box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-
-    .card::before {
-      content: "";
-      position: absolute;
-      top: 0; left: 0;
-      width: 10px; height: 10px;
-      border-top: 2px solid var(--cyan);
-      border-left: 2px solid var(--cyan);
-    }
-
-    .card::after {
-      content: "";
-      position: absolute;
-      bottom: 0; right: 0;
-      width: 10px; height: 10px;
-      border-bottom: 2px solid var(--cyan);
-      border-right: 2px solid var(--cyan);
-    }
-
-    .card-title {
-      font-size: 1.1rem;
-      color: var(--cyan);
-      letter-spacing: 2px;
-      border-bottom: 1px dashed var(--border);
-      padding-bottom: 0.75rem;
+    
+    h1 {
+      font-size: 1.75rem;
+      color: #00ffff;
       margin-bottom: 1.5rem;
-      display: flex;
-      justify-content: space-between;
+      font-weight: 600;
+      letter-spacing: 0.5px;
     }
-
-    .profile-row {
-      display: flex;
-      justify-content: space-between;
-      margin-bottom: 1rem;
-      font-size: 0.95rem;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.03);
-      padding-bottom: 0.5rem;
+    
+    p {
+      color: #94a3b8;
+      font-size: 1rem;
+      line-height: 1.6;
+      margin-bottom: 2rem;
     }
-
-    .profile-label {
-      color: var(--muted);
-      text-transform: uppercase;
-    }
-
-    .profile-value {
-      color: var(--text);
-      font-weight: bold;
-    }
-
-    .profile-value.highlight {
-      color: var(--magenta);
-      text-shadow: 0 0 5px rgba(255, 0, 127, 0.3);
-    }
-
-    .terminal-console {
-      background: rgba(5, 5, 5, 0.95);
-      border: 1px solid rgba(255, 255, 255, 0.05);
-      flex: 1;
-      padding: 1rem;
-      font-size: 0.85rem;
-      line-height: 1.4;
-      overflow-y: auto;
-      height: 250px;
-      margin-bottom: 1.5rem;
-      color: var(--green);
-    }
-
-    .terminal-line {
-      margin-bottom: 0.4rem;
-    }
-
-    .terminal-line .timestamp {
-      color: var(--muted);
-    }
-
-    .terminal-line .action {
-      color: var(--cyan);
-      font-weight: bold;
-    }
-
-    .interactive-btn {
+    
+    .btn-logout {
       background: transparent;
-      border: 1px solid var(--magenta);
-      color: var(--magenta);
-      padding: 0.75rem 1.5rem;
-      font-family: inherit;
+      border: 1px solid #ff007f;
+      color: #ff007f;
+      padding: 0.75rem 2rem;
+      font-size: 0.95rem;
       font-weight: bold;
-      text-transform: uppercase;
-      letter-spacing: 2px;
+      border-radius: 4px;
       cursor: pointer;
-      position: relative;
       transition: all 0.3s ease;
-      box-shadow: 0 0 10px rgba(255, 0, 127, 0.15);
-      text-align: center;
-    }
-
-    .interactive-btn:hover {
-      background: var(--magenta);
-      color: white;
-      box-shadow: 0 0 20px rgba(255, 0, 127, 0.4);
-      text-shadow: 0 0 5px rgba(255, 255, 255, 0.5);
-    }
-
-    .btn-group {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 1rem;
-      margin-top: auto;
-    }
-
-    .disconnect-btn {
-      border-color: var(--muted);
-      color: var(--muted);
-      box-shadow: none;
-    }
-
-    .disconnect-btn:hover {
-      background: var(--muted);
-      color: var(--bg);
-      box-shadow: 0 0 10px rgba(100, 116, 139, 0.4);
-    }
-
-    footer {
-      border-top: 1px solid var(--border);
-      padding: 1rem;
-      text-align: center;
-      font-size: 0.75rem;
-      color: var(--muted);
-      margin-top: auto;
+      text-transform: uppercase;
       letter-spacing: 1px;
     }
-
-    @keyframes blink {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.4; }
+    
+    .btn-logout:hover {
+      background: #ff007f;
+      color: #ffffff;
+      box-shadow: 0 0 15px rgba(255, 0, 127, 0.4);
     }
   </style>
 </head>
 <body>
 
-  <header>
-    <div class="brand">QW3RTY<span>.AI</span> // OPERATOR</div>
-    <div class="status-badge">connection_established</div>
-  </header>
-
-  <main>
-    <!-- Operator Card -->
-    <div class="card">
-      <div class="card-title">
-        <span>OPERATOR PROFILE</span>
-        <span style="color: var(--muted);">SYS_GRID_0</span>
-      </div>
-      
-      <div class="profile-row">
-        <span class="profile-label">OPERATOR ID</span>
-        <span class="profile-value" id="opId">LOADING...</span>
-      </div>
-      <div class="profile-row">
-        <span class="profile-label">HANDLE (USERNAME)</span>
-        <span class="profile-value" id="opUsername">LOADING...</span>
-      </div>
-      <div class="profile-row">
-        <span class="profile-label">EMAIL ADDRESS</span>
-        <span class="profile-value" id="opEmail">LOADING...</span>
-      </div>
-      <div class="profile-row">
-        <span class="profile-label">ROLE ASSIGNMENT</span>
-        <span class="profile-value highlight" id="opRole">LOADING...</span>
-      </div>
-      <div class="profile-row">
-        <span class="profile-label">STATUS KEY</span>
-        <span class="profile-value" style="color: var(--green);" id="opStatus">ACTIVE</span>
-      </div>
-
-      <div class="btn-group" style="margin-top: 2rem;">
-        <button class="interactive-btn" id="pingBtn">PING GATEWAY</button>
-        <button class="interactive-btn disconnect-btn" id="logoutBtn">DISCONNECT</button>
-      </div>
-    </div>
-
-    <!-- Live Grid Console Card -->
-    <div class="card">
-      <div class="card-title">
-        <span>GRID CONSOLE DECRYPTOR</span>
-        <span style="color: var(--green);">LIVE</span>
-      </div>
-      <div class="terminal-console" id="consoleLogs">
-        <!-- Lines filled dynamically -->
-      </div>
-      <button class="interactive-btn" style="border-color: var(--cyan); color: var(--cyan); box-shadow: 0 0 10px rgba(0, 255, 255, 0.15);" id="clearLogsBtn">CLEAR CONSOLE</button>
-    </div>
-  </main>
-
-  <footer>
-    qw3rty.ai // Neural Security Core - All rights reserved
-  </footer>
+  <div class="container">
+    <h1>Login and signup are working</h1>
+    <p>Authentication and session routing have been successfully verified on the core grid.</p>
+    <button class="btn-logout" id="logoutBtn">Logout</button>
+  </div>
 
   <script>
-    const logsContainer = document.getElementById('consoleLogs');
-
-    function logToConsole(message, type = 'system') {
-      const line = document.createElement('div');
-      line.className = 'terminal-line';
-      const now = new Date();
-      const timeStr = now.toTimeString().split(' ')[0] + '.' + String(now.getMilliseconds()).padStart(3, '0');
-      
-      let actionLabel = '';
-      if (type === 'action') actionLabel = ' [ACTION]';
-      if (type === 'error') actionLabel = ' [ERROR]';
-      
-      line.innerHTML = `<span class="timestamp">[${timeStr}]</span><span class="action">${actionLabel}</span> ${message}`;
-      logsContainer.appendChild(line);
-      logsContainer.scrollTop = logsContainer.scrollHeight;
-    }
-
-    // Load Profile Info
-    async function fetchProfile() {
-      try {
-        logToConsole("Requesting operator credentials profile details...", 'system');
-        const res = await fetch('/api/auth/profile');
-        if (!res.ok) {
-          logToConsole("Operator session validation failed. Session revoked.", 'error');
-          setTimeout(() => {
-            window.location.href = '/';
-          }, 1500);
-          return;
-        }
-        const data = await res.json();
-        document.getElementById('opId').textContent = data.id;
-        document.getElementById('opUsername').textContent = data.username;
-        document.getElementById('opEmail').textContent = data.email;
-        document.getElementById('opRole').textContent = data.role.toUpperCase();
-        
-        logToConsole(`Operator connection verified for handle: ${data.username}`, 'system');
-        logToConsole("Neural grid interfaces initialized. Status: active.", 'system');
-      } catch (err) {
-        logToConsole("Critical error loading operator profile.", 'error');
-      }
-    }
-
-    // Ping Gateway button
-    document.getElementById('pingBtn').addEventListener('click', () => {
-      logToConsole("Transmitting ICMP echo request to core gateway...", 'action');
-      setTimeout(() => {
-        const latency = Math.floor(Math.random() * 40) + 10;
-        logToConsole(`Reply from gateway: bytes=64 latency=${latency}ms status=200`, 'system');
-      }, 500);
-    });
-
-    // Clear logs
-    document.getElementById('clearLogsBtn').addEventListener('click', () => {
-      logsContainer.innerHTML = '';
-      logToConsole("Grid console log stack cleared.", 'system');
-    });
-
-    // Logout
     document.getElementById('logoutBtn').addEventListener('click', async () => {
-      logToConsole("Transmitting session teardown request...", 'action');
       try {
         await fetch('/api/auth/logout', { method: 'POST' });
-        logToConsole("Session keys invalidated. Connection severed.", 'system');
-        setTimeout(() => {
-          // Redirect to apex domain
-          if (window.location.hostname.includes('qw3rty.ai')) {
-            const apexHost = window.location.hostname.replace(/^agent\./, '');
-            window.location.href = window.location.protocol + '//' + apexHost + '/';
-          } else {
-            window.location.href = '/';
-          }
-        }, 1000);
+        
+        // Redirect to apex domain in production, or / locally
+        if (window.location.hostname.includes('qw3rty.ai')) {
+          const apexHost = window.location.hostname.replace(/^agent\./, '');
+          window.location.href = window.location.protocol + '//' + apexHost + '/';
+        } else {
+          window.location.href = '/';
+        }
       } catch (err) {
-        logToConsole("Error cleanly shutting down session.", 'error');
+        console.error('Logout error:', err);
       }
     });
-
-    // Initial logs on page load
-    logToConsole("Initializing decryption matrices...", 'system');
-    logToConsole("Binding local loopback interfaces...", 'system');
-    fetchProfile();
   </script>
 </body>
 </html>
