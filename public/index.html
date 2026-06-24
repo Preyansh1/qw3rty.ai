@@ -1559,7 +1559,7 @@
       flex-direction: column;
       gap: 0.4rem;
     }
-    .sidebar-group:has(ul:empty) {
+    .sidebar-group:has(ul:not(:has(li))) {
       display: none;
     }
 
@@ -4307,9 +4307,6 @@
     }
 
     function initShowcaseInteractive() {
-      // Handled by top-level interactive bindings
-    }
-
       const mockupSessionsHistory = {};
       let mockupActiveSessionId = '';
 
@@ -4769,8 +4766,6 @@
       // 8. Chat Send Interactive Dispatch Loop
       const chatInput = document.getElementById('mockupChatInput');
       const sendBtn = document.getElementById('mockupSendBtn');
-      const exploitLog = document.getElementById('mockupExploitLog');
-      const customChatLog = document.getElementById('mockupCustomChatLog');
       
       let isWaitingForResponse = false;
 
