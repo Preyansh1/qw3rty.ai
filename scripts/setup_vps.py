@@ -135,9 +135,9 @@ JWT_SECRET=super_jwt_secret_key_2026
         print("\nInstalling python packages inside venv...")
         run_ssh_command(ssh, f"{TARGET_DIR}/venv/bin/pip install psycopg2-binary qdrant-client python-dotenv")
 
-        # 8. Initialize schemas & collections on VPS using venv python (clearing all previous user data)
+        # 8. Initialize schemas & collections on VPS using venv python
         print("\nInitializing database tables and vector store collections...")
-        run_ssh_command(ssh, f"{TARGET_DIR}/venv/bin/python {TARGET_DIR}/scripts/clear_databases.py")
+        run_ssh_command(ssh, f"{TARGET_DIR}/venv/bin/python {TARGET_DIR}/scripts/init_databases.py")
 
         # 9. Run authentication & security tests on VPS
         print("\nRunning database authentication and security test suite on VPS...")

@@ -322,22 +322,31 @@
 
     .logo-char.magenta { color: var(--magenta); }
 
-    .logo.glitching .logo-char:not(.magenta)::before,
-    .logo.glitching .logo-char:not(.magenta)::after {
-      content: attr(data-char);
-      position: absolute;
-      left: 0;
-      top: 0;
-    }
-
     .logo-char-wrap {
       position: relative;
       display: inline-block;
+      will-change: transform, opacity;
     }
 
-    .logo-char-wrap .logo-char {
+    .logo-char-wrap .logo-char-orig {
       position: relative;
       z-index: 1;
+    }
+
+    .logo-char-glitch {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      text-align: center;
+      display: none;
+      z-index: 2;
+      color: var(--white);
+    }
+
+    .logo-char-wrap .logo-char-glitch.magenta {
+      color: var(--magenta);
     }
 
     .logo.glitching .logo-char-wrap::before,
@@ -347,19 +356,22 @@
       left: 0;
       top: 0;
       width: 100%;
+      height: 100%;
+      text-align: center;
       pointer-events: none;
+      z-index: 3;
     }
 
     .logo.glitching .logo-char-wrap::before {
       color: var(--cyan);
-      transform: translate(-4px, 0);
+      transform: translate3d(-4px, 0, 0);
       clip-path: inset(0 0 55% 0);
       opacity: 0.85;
     }
 
     .logo.glitching .logo-char-wrap::after {
       color: var(--magenta);
-      transform: translate(4px, 0);
+      transform: translate3d(4px, 0, 0);
       clip-path: inset(45% 0 0 0);
       opacity: 0.85;
     }
@@ -623,7 +635,8 @@
       justify-content: center;
       opacity: 0;
       visibility: hidden;
-      transition: opacity 0.4s ease, visibility 0.4s ease;
+      transition: opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+      will-change: opacity, visibility;
     }
 
     .auth-overlay.open {
@@ -640,6 +653,13 @@
       position: relative;
       box-shadow: 0 0 35px rgba(0, 255, 209, 0.08);
       font-family: var(--font-mono);
+      transform: scale(0.9) translate3d(0, 20px, 0);
+      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+      will-change: transform;
+    }
+
+    .auth-overlay.open .auth-container {
+      transform: scale(1) translate3d(0, 0, 0);
     }
 
     .auth-container::before {
@@ -1031,7 +1051,8 @@
       justify-content: center;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.3s ease;
+      transition: opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+      will-change: opacity;
       padding: 1.5rem;
     }
     #cookieSettingsModal.open {
@@ -1048,6 +1069,12 @@
       box-shadow: 0 0 35px rgba(123, 47, 255, 0.25);
       text-align: left;
       position: relative;
+      transform: scale(0.9) translate3d(0, 20px, 0);
+      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+      will-change: transform;
+    }
+    #cookieSettingsModal.open .cookie-modal-content {
+      transform: scale(1) translate3d(0, 0, 0);
     }
     .cookie-modal-content::before {
       content: "";
@@ -3097,18 +3124,26 @@
         const wrap = document.createElement('span');
         wrap.className = 'logo-char-wrap';
         wrap.dataset.char = c;
-        const span = document.createElement('span');
-        span.className = 'logo-char' + (m ? ' magenta' : '');
-        span.textContent = c;
-        wrap.appendChild(span);
+        
+        // Original character (defines flow width)
+        const spanOrig = document.createElement('span');
+        spanOrig.className = 'logo-char logo-char-orig' + (m ? ' magenta' : '');
+        spanOrig.textContent = c;
+        wrap.appendChild(spanOrig);
+
+        // Glitch overlay character (absolute positioned, no layout flow impact)
+        const spanGlitch = document.createElement('span');
+        spanGlitch.className = 'logo-char logo-char-glitch' + (m ? ' magenta' : '');
+        spanGlitch.textContent = c;
+        wrap.appendChild(spanGlitch);
 
         logo.appendChild(wrap);
       });
     }
 
     function slamLogo() {
-      const chars = document.querySelectorAll('.logo-char');
-      chars.forEach((char, i) => {
+      const wraps = document.querySelectorAll('.logo-char-wrap');
+      wraps.forEach((wrap, i) => {
         const dirs = [
           { x: -200, y: -100, r: -45 },
           { x: 200, y: 100, r: 45 },
@@ -3117,7 +3152,7 @@
           { x: 150, y: -150, r: -90 },
         ];
         const d = dirs[i % dirs.length];
-        gsap.fromTo(char,
+        gsap.fromTo(wrap,
           { x: d.x, y: d.y, rotation: d.r, opacity: 0, scale: 0, force3D: true },
           {
             x: 0, y: 0, rotation: 0, opacity: 1, scale: 1,
@@ -3132,15 +3167,24 @@
 
     function initLogoGlitch() {
       const logo = document.getElementById('logo');
-      const chars = document.querySelectorAll('.logo-char-wrap .logo-char');
+      const wraps = document.querySelectorAll('.logo-char-wrap');
 
       function fireGlitch() {
         logo.classList.add('glitching');
-        chars.forEach(char => {
+        wraps.forEach(wrap => {
           if (Math.random() > 0.6) {
-            const orig = char.textContent;
-            char.textContent = glitchSymbols[Math.floor(Math.random() * glitchSymbols.length)];
-            setTimeout(() => { char.textContent = orig; }, 80 + Math.random() * 120);
+            const orig = wrap.querySelector('.logo-char-orig');
+            const glitch = wrap.querySelector('.logo-char-glitch');
+            if (orig && glitch) {
+              glitch.textContent = glitchSymbols[Math.floor(Math.random() * glitchSymbols.length)];
+              glitch.style.display = 'block';
+              orig.style.visibility = 'hidden';
+              
+              setTimeout(() => {
+                glitch.style.display = 'none';
+                orig.style.visibility = 'visible';
+              }, 80 + Math.random() * 120);
+            }
           }
         });
         setTimeout(() => logo.classList.remove('glitching'), 200);
