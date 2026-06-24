@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /agent.html
+Disallow: /agent
+
+Sitemap: https://qw3rty.ai/sitemap.xml
