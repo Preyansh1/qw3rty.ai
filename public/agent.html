@@ -967,10 +967,8 @@
       color: var(--muted);
       line-height: 1.4;
     }
-    .mfa-btn {
-      align-self: flex-start;
-    }
-  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</style>
 </head>
 <body>
 
@@ -1670,15 +1668,26 @@
             mfaSecretTotp = data.secret;
             document.getElementById('totpSecretKey').textContent = data.secret;
 
-            // Dynamically generate QR code
+            // Dynamically generate QR code locally
             try {
               const profileResponse = await fetch('/api/auth/profile');
               const profile = profileResponse.ok ? await profileResponse.json() : {};
               const username = profile.username || profile.email || 'operator';
               const issuer = 'qw3rty.ai';
               const otpauth = `otpauth://totp/${encodeURIComponent(issuer)}:${encodeURIComponent(username)}?secret=${data.secret}&issuer=${encodeURIComponent(issuer)}`;
-              const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=10&data=${encodeURIComponent(otpauth)}`;
-              document.getElementById('totpQrImage').src = qrUrl;
+              
+              const qrContainer = document.getElementById('totpQrImageContainer');
+              if (qrContainer) {
+                qrContainer.innerHTML = '';
+                new QRCode(qrContainer, {
+                  text: otpauth,
+                  width: 200,
+                  height: 200,
+                  colorDark : "#000000",
+                  colorLight : "#ffffff",
+                  correctLevel : QRCode.CorrectLevel.M
+                });
+              }
             } catch (qrErr) {
               console.error('Failed to generate QR code:', qrErr);
             }
@@ -2054,8 +2063,8 @@
           
           <!-- Centered QR Code Neon Container -->
           <div style="display: flex; justify-content: center; margin-bottom: 1.5rem;">
-            <div style="background: #ffffff; padding: 12px; border-radius: 6px; border: 2px solid var(--cyan); box-shadow: 0 0 20px rgba(0, 255, 209, 0.3); width: 224px; height: 224px; display: flex; justify-content: center; align-items: center;">
-              <img id="totpQrImage" src="" alt="Scan QR Code" style="width: 200px; height: 200px; display: block; image-rendering: pixelated;" />
+            <div id="totpQrImageContainer" style="background: #ffffff; padding: 12px; border-radius: 6px; border: 2px solid var(--cyan); box-shadow: 0 0 20px rgba(0, 255, 209, 0.3); width: 224px; height: 224px; display: flex; justify-content: center; align-items: center;">
+              <!-- QRCode.js will render the canvas and image locally here -->
             </div>
           </div>
 
